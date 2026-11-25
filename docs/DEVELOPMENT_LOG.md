@@ -463,3 +463,13 @@ runtime and tests.
 - Traversal dibatasi 10.000 jalur dan kedalaman 64 serta menggunakan visited-state untuk menghindari siklus.
 - Ini resolver awal, belum mencakup seluruh equivalence/effective relationship rules, validasi context, default member enforcement, atau full XBRL Dimensions conformance.
 - Tidak ada data dummy, test/lint/build, atau migrasi.
+
+
+## 2026-11-25 — Pemeriksaan struktural XBRL context dimensions
+
+- QName dimension dan explicit member pada context instance kini di-resolve menggunakan deklarasi namespace dokumen instance.
+- Tambahkan pemeriksaan dimension duplikat, konsep dimension, explicit member, keanggotaan domain/member network, dan larangan melaporkan default member secara eksplisit.
+- Typed member menyimpan QName root element dan dibandingkan dengan konsep typedDomainRef yang ter-resolve.
+- Hasil per context memisahkan invalid, needs_review, dan structurally_unchecked; bukti taxonomy yang tidak tersedia ditandai unknown, bukan dianggap valid.
+- Applicability hypercube terhadap primary item belum dapat diputuskan karena parser belum menghubungkan fakta dengan context dalam tahap ini; contextElement/closed dan validasi XML Schema typed content juga belum lengkap.
+- Tidak ada data dummy, test/lint/build, atau migrasi.
