@@ -408,3 +408,11 @@ runtime and tests.
 - Menambahkan QName hasil resolusi namespace untuk atribut konsep `type` dan `substitutionGroup`, sambil mempertahankan nilai lexical asli.
 - Kandidat entry point berbasis nama file tetap dipisahkan dari deklarasi entry point paket; keduanya tidak otomatis dianggap mapping final.
 - Tidak ada data dummy, test/lint/build, atau migrasi. Semua migrasi tetap ditahan sampai akhir proyek.
+
+
+## 2026-11-25 — Resolusi dokumen entry point dan dependensi schema
+
+- Deklarasi dokumen entry point pada taxonomy package kini disertai status resolusi ke anggota ZIP lokal serta indikasi apakah target merupakan XSD.
+- Referensi `xs:import`, `xs:include`, dan `xs:redefine` mempertahankan `schemaLocation` asli dan menambahkan target anggota ZIP bila ditemukan.
+- Resolusi tetap lokal, tidak mengunduh referensi, dan menolak URI eksternal atau path yang keluar dari arsip.
+- Tidak ada mapping fundamental otomatis, data dummy, test/lint/build, atau migrasi.
