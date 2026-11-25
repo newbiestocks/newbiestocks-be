@@ -335,3 +335,11 @@ runtime and tests.
 - README diperbarui agar menjelaskan rate limit, status migrasi reversal 020_portfolio_reversal yang belum diterapkan ke database lokal, dan penundaan test sesuai keputusan pengguna.
 - Kunci rate limit sekarang menggunakan HMAC-SHA256 dengan `APP_SECRET_KEY`; pesan validasi query GDELT diperbaiki agar rentang 2–200 karakter tampil benar.
 - Tidak menjalankan test, build, migrasi, atau mengakses database aktif sesuai instruksi pengguna. Perubahan perlu pemeriksaan manual setelah diambil; migrasi 020 tetap menunggu backup dan persetujuan eksplisit.
+
+
+## 2026-11-25 — Perbaikan penghitung kegagalan login
+
+- Memisahkan pemeriksaan batas dari pencatatan kegagalan. Pemeriksaan sekarang hanya membaca jumlah percobaan dalam jendela 15 menit; hitungan bertambah setelah autentikasi benar-benar gagal (HTTP 401). Login yang berhasil tidak lagi menghabiskan kuota percobaan.
+- File diubah: `app/modules/auth/service.py`, `app/modules/auth/repository.py`, dan `app/modules/auth/route.py`. Identitas klien dan email tetap disimpan sebagai HMAC, bukan nilai mentah.
+- Tidak ada migrasi database. Tidak menjalankan test, build, lint, atau migrasi sesuai keputusan saat ini; verifikasi dilakukan melalui pemeriksaan perubahan source saja.
+- Risiko tersisa: pencatatan kegagalan memakai jendela tetap 15 menit sejak percobaan pertama, bukan sliding window. Kebijakan lockout berbasis identitas juga perlu dipantau agar tidak menjadi sarana mengganggu login akun tertentu.
