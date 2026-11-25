@@ -68,8 +68,8 @@ Migrasi `003_favorites` menambahkan daftar pantauan per pengguna dan permission 
 Data historis dapat diimpor menggunakan CSV dari sumber yang pengguna memiliki hak untuk gunakan. Formatnya:
 
 ```csv
-symbol,market_date,close_price,source,source_timestamp
-BBCA,2025-01-02,9125.50,contoh-sumber,2025-01-02T16:00:00+07:00
+symbol,market_date,open_price,high_price,low_price,close_price,volume,source,source_timestamp
+BBCA,2025-01-02,9000,9200,8950,9125.50,1250000,contoh-sumber,2025-01-02T16:00:00+07:00
 ```
 
 Angka di atas hanya contoh format, bukan data pasar. Dari folder backend jalankan `.\.venv\Scripts\python.exe import_market.py lokasi-file.csv`. Baris yang sama berdasarkan simbol, tanggal, dan sumber dilewati; data lama tidak ditimpa. Impor dibatasi 10.000 baris dan memerlukan timestamp dengan zona waktu. Endpoint `GET /api/v1/market/overview` memerlukan permission `market.view` dan mengembalikan harga penutupan terakhir per simbol/sumber, sumber, waktu sumber, waktu impor, serta status `historical`. Tidak ada integrasi provider otomatis atau klaim realtime.
@@ -146,9 +146,13 @@ Hasil, parameter, versi strategi dan hash dataset disimpan per pengguna; `POST /
 
 `/api/v1/ws/notifications` menerima cookie sesi dan memeriksa origin, sesi serta `notification.manage`. Backend membatasi 50 koneksi per proses dan memeriksa perubahan/validitas sesi sekitar setiap 10 detik; ini bukan jaminan realtime. Socket hanya mengirim pemberitahuan perubahan, bukan isi atau token. Setelah tersambung kembali, frontend mengambil riwayat melalui REST untuk memulihkan data yang terlewat. Sesi yang dicabut ditolak pada pemeriksaan berikutnya. Vite meneruskan WebSocket selama development; reverse proxy production harus dikonfigurasi untuk upgrade WebSocket.
 
-## Screener historis
+## Stock Screener
 
-Menu Screener memakai satu sumber yang dipilih dan memfilter RSI 14 serta hubungan SMA 5/SMA 20. Batch dibatasi 25 simbol menurut abjad; simbol yang kurang histori dilewati dan jumlahnya ditampilkan. `POST /api/v1/screener/run` memerlukan `market.view` dan origin tepercaya. Ini hanya filter data historis, bukan rekomendasi, skor, atau probabilitas.
+Screener menyediakan lima strategi: Trend Following (close > SMA 20, SMA 20 > SMA 50, MACD line > signal), Momentum (RSI 14 50–70 dan MACD histogram positif), Breakout (close menembus high 20 sesi sebelumnya), Volume Spike (volume terbaru minimal 2× rata-rata 20 sesi sebelumnya), dan Custom Screener (kombinasi kriteria yang diizinkan). Semua strategi membaca satu sumber data per pencarian.
+
+Migrasi `021_market_screener` menambah kolom OHLCV dan tabel `market_indicator` untuk menyimpan snapshot indikator per simbol/sumber. Migrasi ini bergantung pada `020_portfolio_reversal`; keduanya belum diterapkan ke database lokal pada catatan terakhir. Setelah backup dan persetujuan, periksa `alembic current` lalu rencanakan upgrade secara manual. Jangan menjalankan migrasi otomatis dari aplikasi.
+
+Setelah migrasi diterapkan, `import_market.py` memperbarui snapshot untuk simbol/sumber yang diimpor. Untuk mengisi snapshot data lama satu kali, jalankan `.\\.venv\\Scripts\\python.exe refresh_market_indicators.py`. Perintah tersebut membaca histori maksimum 250 observasi per simbol/sumber dan menyimpan hasil perhitungan. Request `POST /api/v1/screener/run` hanya membaca snapshot database, dibatasi 25 simbol per batch, memerlukan `market.view` dan origin tepercaya. Data yang kurang tidak dianggap memenuhi filter; indikator tanpa OHLCV tidak tersedia. Ini hanya filter historis, bukan sinyal, probabilitas, atau rekomendasi.
 
 ## Kalender ekonomi
 
