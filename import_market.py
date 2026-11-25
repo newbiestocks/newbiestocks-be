@@ -65,4 +65,4 @@ with get_engine().begin() as connection:
                OR (market_close.volume IS NULL AND EXCLUDED.volume IS NOT NULL)"""), row)
         inserted += result.rowcount
     refreshed = sum(1 for symbol, source in pairs if refresh_indicator_snapshot(connection, symbol, source))
-print(f"{inserted} baris baru atau dilengkapi; {len(rows) - inserted} baris tidak berubah; {refreshed} snapshot indikator diperbarui.")
+print(f"{inserted} baris ditambahkan atau dilengkapi; {len(rows) - inserted} duplikat dilewati atau tidak berubah; {refreshed} snapshot indikator diperbarui.")
