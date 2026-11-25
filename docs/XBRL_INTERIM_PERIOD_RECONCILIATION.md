@@ -52,3 +52,8 @@ Metadata manifest harus tetap dipasangkan dengan hash dokumen asli, bukan hash f
 ## Batasan penting
 
 Kandidat delta **bukan** otomatis nilai kuartal. Dua tanggal kumulatif berurutan tidak membuktikan bahwa selisihnya merupakan kuartal fiskal standar. Tool tidak menyelesaikan comparative columns, restatement supersession, perubahan kebijakan akuntansi, konversi unit/mata uang, accuracy interval XBRL, atau TTM. Semua hasil `runtime_eligible=false`; tidak ada data yang ditulis ke `stock_fundamental` atau database lain.
+
+
+## Tahap kandidat TTM
+
+Output delta periode dapat diteruskan ke [XBRL_TTM_REVIEW.md](XBRL_TTM_REVIEW.md) untuk menyusun kandidat TTM dari empat interval berurutan. Kandidat dapat melintasi batas tahun buku dan tetap membawa waktu ketersediaan sumber. Ini bukan metrik final atau sinyal transaksi.
