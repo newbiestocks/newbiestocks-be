@@ -365,7 +365,7 @@ Preview mewajibkan klasifikasi issuer dan filing yang disetujui, taxonomy finger
 
 ### Portfolio intelligence (snapshot)
 
-`GET /api/v1/portfolios/{portfolio_id}/analytics?source=...` menggabungkan ledger portofolio dan satu sumber harga untuk menghitung equity, realized/unrealized P&L, return atas modal bersih, serta konsentrasi posisi. Data yang hilang tidak diisi nol. Dividen, sector allocation, historical drawdown, dan time-weighted return belum tersedia. Panduan: [docs/PORTFOLIO_INTELLIGENCE.md](docs/PORTFOLIO_INTELLIGENCE.md).
+`GET /api/v1/portfolios/{portfolio_id}/analytics?source=...` menggabungkan ledger portofolio dan satu sumber harga untuk menghitung equity, realized/unrealized P&L, return atas modal bersih, serta konsentrasi posisi. Data yang hilang tidak diisi nol. Dividen dapat dicatat manual; sector allocation memakai klasifikasi IDX-IC yang disetujui reviewer. Historical performance dan risk tersedia melalui endpoint terpisah. Panduan: [docs/PORTFOLIO_INTELLIGENCE.md](docs/PORTFOLIO_INTELLIGENCE.md).
 
 Endpoint `GET /api/v1/portfolios/{portfolio_id}/performance?source=...` merekonstruksi histori equity, TWR, volatilitas, dan drawdown dari ledger serta harga harian; metrik agregat ditahan jika coverage harga tidak lengkap. Lihat [docs/PORTFOLIO_INTELLIGENCE.md](docs/PORTFOLIO_INTELLIGENCE.md).
 
@@ -378,3 +378,6 @@ The existing SMA point-in-time backtest now reports expanded risk/performance me
 Model registry mendukung preview probabilitas logistic baseline yang belum dikalibrasi melalui endpoint research-only. Preview memeriksa training cutoff, timestamp ketersediaan data, feature version, dan artifact SHA-256; tidak menghasilkan sinyal transaksi. Lihat [docs/ML_BACKTESTING.md](docs/ML_BACKTESTING.md).
 
 Backtest mendukung SMA 5/20 crossover, EMA 9/21 crossover, dan RSI 14 mean-reversion (long/cash) dengan versi strategi tercatat. Lihat [docs/ML_BACKTESTING.md](docs/ML_BACKTESTING.md).
+
+
+Portfolio Intelligence mendukung pencatatan dividen tunai manual dan sector allocation dari klasifikasi IDX-IC yang disetujui reviewer. Registry sektor tidak diisi otomatis; simbol tanpa evidence approved tetap unclassified. Migrasi 024–025 ditambahkan tetapi belum dijalankan. Lihat [docs/PORTFOLIO_INTELLIGENCE.md](docs/PORTFOLIO_INTELLIGENCE.md).
