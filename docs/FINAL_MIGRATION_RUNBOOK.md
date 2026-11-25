@@ -6,7 +6,7 @@
 - The chain is linear: `001_identity` is the root; each later revision points to the immediately preceding revision; `025_issuer_classification` is the current head in this feature branch.
 - No migration was executed during this work.
 - This review is a source-level dependency audit, not a successful Alembic/PostgreSQL runtime validation.
-- Run the upgrade only after the dependent backend PRs have been merged into the branch being deployed.
+- Run the upgrade only after the final integrated backend PR has been merged into the deployment branch. The integrated PR contains the required application code and migration revisions; do not apply this runbook to a partial feature branch.
 
 ## Revision order
 
@@ -42,7 +42,7 @@ No schema migration was added for PRs #35–#40; those changes reuse the existin
 
 ## Before upgrading
 
-1. Merge the required backend PR dependency chain first. Do not upgrade from a branch that is missing the code corresponding to the migration head.
+1. Confirm the integrated backend PR is merged into the deployment branch and that its source contains the application code corresponding to migration head 025. If deploying without the integrated PR, merge every required feature PR in dependency order first.
 2. Confirm the backend `.env` points to the intended development database `newbie_stocks`, not the default `postgres` database.
 3. Stop API workers and background workers that may write to the database.
 4. Take a PostgreSQL backup and verify the backup file is non-empty.
@@ -105,4 +105,4 @@ Do not drop these tables or use downgrade as a routine rollback after production
 
 ## Not performed
 
-No local database access, migration execution, tests, lint, build, training, or backtest runtime was performed in this development sequence. The user should run the upgrade only after all dependent PRs are merged and the target database has been backed up.
+No local database access, migration execution, tests, lint, build, training, or backtest runtime was performed in this development sequence. Run the upgrade only after the integrated backend PR is merged, the target database identity is confirmed, and a verified backup is available.
