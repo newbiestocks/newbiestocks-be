@@ -10,10 +10,25 @@ from . import repository
 
 DUMMY_HASH = hash_password(secrets.token_urlsafe(24))  # Biaya verifikasi untuk akun yang tidak ada.
 
-def limit_attempts(client):
+def limit_attempts(client, identity=None):
+    """Batasi per alamat klien dan, bila tersedia, per identitas akun.
+
+    Kunci dipisahkan domainnya agar hash IP dan email tidak bertabrakan
+    secara semantik. Nilai mentah tidak pernah disimpan di tabel auth_attempt.
+    """
     now = datetime.now(timezone.utc)
-    client_hash = hashlib.sha256(client.encode()).hexdigest()
-    if repository.count_attempt(client_hash, now, now - timedelta(minutes=15)) > 10:
+    cutoff = now - timedelta(minutes=15)
+    keys = [f"client:{client or 'unknown'}"]
+    if identity:
+        normalized_identity = identity.strip().lower()
+        if normalized_identity:
+            keys.append(f"identity:{normalized_identity}")
+
+    attempts = [
+        repository.count_attempt(hashlib.sha256(key.encode("utf-8")).hexdigest(), now, cutoff)
+        for key in keys
+    ]
+    if any(count > 10 for count in attempts):
         raise HTTPException(429, "Terlalu banyak percobaan. Coba lagi nanti.")
 
 def register(email, password):
