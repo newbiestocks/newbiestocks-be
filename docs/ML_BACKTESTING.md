@@ -28,7 +28,7 @@ Benchmark buy-and-hold memakai asumsi biaya masuk dan tidak memasukkan biaya lik
 Training CLI:
 
 ```powershell
-.\.venv\Scripts\python.exe .\train_model.py --symbol BBCA --source api.co.id --version logistic-bbca-v2
+.\.venv\Scripts\python.exe -m scripts.research.train_model --symbol BBCA --source api.co.id --version logistic-bbca-v2
 ```
 
 Perintah hanya contoh pemanggilan; training tidak dijalankan dalam perubahan ini. Gunakan hanya jika dataset lokal memiliki observasi point-in-time yang cukup.

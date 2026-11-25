@@ -2,14 +2,14 @@
 
 ## Tujuan
 
-\`review_xbrl_ttm.py\` membuat kandidat TTM dari empat kandidat delta periode yang berurutan dan tidak memiliki celah tanggal. Identitas emiten, konsep, unit, dimensi, entitas, report scope, taxonomy version, dan entry point harus sama. Pengelompokan mengizinkan empat interval melewati batas tahun buku, karena TTM tidak selalu sama dengan fiscal year.
+\`scripts.xbrl.review_xbrl_ttm\` membuat kandidat TTM dari empat kandidat delta periode yang berurutan dan tidak memiliki celah tanggal. Identitas emiten, konsep, unit, dimensi, entitas, report scope, taxonomy version, dan entry point harus sama. Pengelompokan mengizinkan empat interval melewati batas tahun buku, karena TTM tidak selalu sama dengan fiscal year.
 
 ## Menjalankan
 
-Jalankan terlebih dahulu \`review_xbrl_interim_periods.py\`, kemudian:
+Jalankan terlebih dahulu \`scripts.xbrl.review_xbrl_interim_periods\`, kemudian:
 
 \`\`\`powershell
-.\\\\.venv\\\\Scripts\\\\python.exe .\\\\review_xbrl_ttm.py .\\\\data\\\\interim-period-review.json --output .\\\\data\\\\ttm-review.json
+.\\\\.venv\\\\Scripts\\\\python.exe -m scripts.xbrl.review_xbrl_ttm .\\\\data\\\\interim-period-review.json --output .\\\\data\\\\ttm-review.json
 \`\`\`
 
 ## Aturan kandidat

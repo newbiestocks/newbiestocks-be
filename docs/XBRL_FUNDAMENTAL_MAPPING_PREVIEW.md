@@ -2,11 +2,11 @@
 
 ## Tujuan
 
-Tool preview_xbrl_fundamentals.py menjadi jembatan terkendali dari fakta XBRL yang sudah diparse ke kamus metrik fundamental kanonis. Output hanya kandidat untuk review. Tool tidak mengimpor CSV, menulis stock_fundamental, memperbarui scoring, atau mengaktifkan mapping runtime.
+Tool scripts.xbrl.preview_xbrl_fundamentals menjadi jembatan terkendali dari fakta XBRL yang sudah diparse ke kamus metrik fundamental kanonis. Output hanya kandidat untuk review. Tool tidak mengimpor CSV, menulis stock_fundamental, memperbarui scoring, atau mengaktifkan mapping runtime.
 
 ## Input wajib
 
-1. JSON hasil parse_xbrl.py.
+1. JSON hasil scripts.xbrl.parse_xbrl.
 2. Mapping registry yang terikat pada taxonomy fingerprint yang tepat.
 3. Taxonomy catalog dari paket dan entry point yang sama.
 4. Kamus metrik fundamental kanonis.
@@ -25,7 +25,7 @@ Filing harus berstatus approved dan menyertakan filing type, audit status, resta
 ## Perintah
 
 ~~~powershell
-.\.venv\Scripts\python.exe .\preview_xbrl_fundamentals.py .\data\parsed-instance.json .\data\mapping-registry.json .\data\taxonomy-catalog.json .\config\fundamental_metric_dictionary.json .\config\xbrl_sector_accounting_review_policy.json .\data\issuer-classifications.json .\data\filing-approvals.json --output .\data\fundamental-mapping-preview.json
+.\.venv\Scripts\python.exe -m scripts.xbrl.preview_xbrl_fundamentals .\data\parsed-instance.json .\data\mapping-registry.json .\data\taxonomy-catalog.json .\config\fundamental_metric_dictionary.json .\config\xbrl_sector_accounting_review_policy.json .\data\issuer-classifications.json .\data\filing-approvals.json --output .\data\fundamental-mapping-preview.json
 ~~~
 
 Semua path adalah input lokal pengguna. Tidak ada data emiten, filing, mapping, atau angka finansial contoh yang disertakan.

@@ -32,13 +32,13 @@ Definisi:
 Preview tanpa mengubah database:
 
 ```powershell
-.\.venv\Scripts\python.exe .\import_fundamentals.py .\data\fundamentals.csv --dry-run
+.\.venv\Scripts\python.exe -m scripts.importers.import_fundamentals .\data\fundamentals.csv --dry-run
 ```
 
 Batasi satu label sumber:
 
 ```powershell
-.\.venv\Scripts\python.exe .\import_fundamentals.py .\data\fundamentals.csv --source "IDX Official Filing" --dry-run
+.\.venv\Scripts\python.exe -m scripts.importers.import_fundamentals .\data\fundamentals.csv --source "IDX Official Filing" --dry-run
 ```
 
 Jika ringkasan sudah diverifikasi, jalankan tanpa `--dry-run` untuk menyimpan. Konflik dengan unique key yang sudah ada dilewati, bukan ditimpa.

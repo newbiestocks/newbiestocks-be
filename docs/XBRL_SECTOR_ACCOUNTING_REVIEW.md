@@ -32,7 +32,7 @@ A profile is a review archetype, not a substitute for an issuer's official secto
 ## Validation
 
 ```powershell
-.\\.venv\\Scripts\\python.exe .\\validate_xbrl_mapping_registry.py .\\data\\mapping-registry.json .\\data\\taxonomy-catalog.json --sector-policy .\\config\\xbrl_sector_accounting_review_policy.json --output .\\data\\mapping-review.json
+.\\.venv\\Scripts\\python.exe -m scripts.xbrl.validate_xbrl_mapping_registry .\\data\\mapping-registry.json .\\data\\taxonomy-catalog.json --sector-policy .\\config\\xbrl_sector_accounting_review_policy.json --output .\\data\\mapping-review.json
 ```
 
 The validator remains read-only and always reports `runtime_eligible=0`. Complete metadata does not prove accounting equivalence. A separate runtime activation gate and independent review would be required in a later integration.

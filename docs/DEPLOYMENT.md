@@ -126,4 +126,4 @@ Konfigurasi aktif sekarang ada di `newbiestocks-be/.env`, dengan contoh di `newb
 
 ## Perubahan pilihan database
 
-Pengguna memilih satu database aplikasi bernama `newbie_stocks` dan tidak menggunakan database test. Nilai `TEST_DATABASE_URL` dikosongkan agar test tidak menyentuh data aplikasi. Script `scripts/unify_database.py` memerlukan akun administrator dan semua koneksi ke `newbiestock_dev` harus ditutup; script hanya mengganti nama dan memperbarui konfigurasi, tanpa membuat schema test atau menghapus data. Database aktif sudah diganti menjadi `newbie_stocks`; backend menggunakan konfigurasi tersebut.
+Pengguna memilih satu database aplikasi bernama `newbie_stocks` dan tidak menggunakan database test. Nilai `TEST_DATABASE_URL` dikosongkan agar test tidak menyentuh data aplikasi. Script `scripts.database.unify_database` memerlukan akun administrator dan semua koneksi ke `newbiestock_dev` harus ditutup; script hanya mengganti nama dan memperbarui konfigurasi, tanpa membuat schema test atau menghapus data. Database aktif sudah diganti menjadi `newbie_stocks`; backend menggunakan konfigurasi tersebut.

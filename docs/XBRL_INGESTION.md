@@ -8,12 +8,12 @@ Entry point taxonomy IDX 2020 mencakup general, property, infrastructure, financ
 
 ## Parser lokal
 
-Parser `parse_xbrl.py` membaca XBRL instance XML lokal, tidak melakukan HTTP request, tidak mengakses database, dan tidak mengeksekusi taxonomy linkbase. DTD/entity ditolak melalui `defusedxml`. Batas awal: file 100 MiB, 50.000 context, 100 dimensi per context, dan 250.000 fakta.
+Parser `scripts.xbrl.parse_xbrl` membaca XBRL instance XML lokal, tidak melakukan HTTP request, tidak mengakses database, dan tidak mengeksekusi taxonomy linkbase. DTD/entity ditolak melalui `defusedxml`. Batas awal: file 100 MiB, 50.000 context, 100 dimensi per context, dan 250.000 fakta.
 
 Contoh pemanggilan PowerShell:
 
 ```powershell
-.\.venv\Scripts\python.exe .\parse_xbrl.py .\data\filing.xml --symbol BBCA --source-url "https://alamat-resmi/dokumen-filing" --available-at "2026-10-30T08:00:00+07:00" --taxonomy-version IDX-2020 --entry-point financial_and_sharia --report-scope consolidated --output .\data\parsed\BBCA-filing.json
+.\.venv\Scripts\python.exe -m scripts.xbrl.parse_xbrl .\data\filing.xml --symbol BBCA --source-url "https://alamat-resmi/dokumen-filing" --available-at "2026-10-30T08:00:00+07:00" --taxonomy-version IDX-2020 --entry-point financial_and_sharia --report-scope consolidated --output .\data\parsed\BBCA-filing.json
 ```
 
 Nilai URL dan waktu di atas hanya placeholder format perintah, bukan dokumen atau waktu publikasi yang nyata. Gunakan URL filing dan timestamp yang benar-benar diverifikasi. Parser hanya menerima instance XML dengan root `xbrl`; Inline XBRL HTML dan paket taxonomy ZIP belum didukung. Context diindeks berdasarkan ID XBRLI yang unik; ID duplikat ditolak, fakta diberi status `resolved`/`unresolved`, dan dimensi XBRLDI mempertahankan lokasi `segment` atau `scenario`. Periode instant, duration, dan forever dibedakan; bentuk periode yang saling bertentangan ditolak. Hasil berstatus `parsed_unmapped`, bukan metrik fundamental yang siap dipakai. Output JSON menyimpan hash file, nama file, namespace konsep, konteks, status resolusi context, periode, dimensi beserta lokasi segment/scenario, unit, decimals/precision, nilai mentah, serta metadata filing.
@@ -42,4 +42,4 @@ Tidak ada data dummy atau mapping akun spekulatif yang ditambahkan pada tahap in
 
 ## Review periode dan lingkup filing
 
-Sebelum memakai fakta untuk mapping, lengkapi metadata filing dari sumber resmi: jenis annual/interim, periode mulai/akhir, consolidated/standalone, audit status, original/restated, dan bukti lingkup laporan. Gunakan `review_xbrl_filing_scope.py` sesuai panduan [XBRL_FILING_SCOPE_REVIEW.md](XBRL_FILING_SCOPE_REVIEW.md). Tool memasangkan manifest ke SHA-256 dokumen asli dan hanya membentuk grup kandidat yang sebanding berdasarkan emiten, periode, scope, versi taxonomy, dan entry point. Ia tidak menentukan filing authoritative, tidak menggabungkan annual/interim atau comparative columns, dan tidak mengaktifkan mapping.
+Sebelum memakai fakta untuk mapping, lengkapi metadata filing dari sumber resmi: jenis annual/interim, periode mulai/akhir, consolidated/standalone, audit status, original/restated, dan bukti lingkup laporan. Gunakan `scripts.xbrl.review_xbrl_filing_scope` sesuai panduan [XBRL_FILING_SCOPE_REVIEW.md](XBRL_FILING_SCOPE_REVIEW.md). Tool memasangkan manifest ke SHA-256 dokumen asli dan hanya membentuk grup kandidat yang sebanding berdasarkan emiten, periode, scope, versi taxonomy, dan entry point. Ia tidak menentukan filing authoritative, tidak menggabungkan annual/interim atau comparative columns, dan tidak mengaktifkan mapping.

@@ -2,12 +2,12 @@
 
 ## Tujuan
 
-`review_xbrl_facts.py` memeriksa kesiapan fakta hasil `parse_xbrl.py` sebelum pemetaan akun fundamental. Tool membuat ringkasan signature context, unit, periode, accuracy metadata (`decimals`/`precision`), nilai numerik yang sudah berhasil diparse, dan kelompok duplicate facts.
+`scripts.xbrl.review_xbrl_facts` memeriksa kesiapan fakta hasil `scripts.xbrl.parse_xbrl` sebelum pemetaan akun fundamental. Tool membuat ringkasan signature context, unit, periode, accuracy metadata (`decimals`/`precision`), nilai numerik yang sudah berhasil diparse, dan kelompok duplicate facts.
 
 ## Cara menjalankan
 
 ```powershell
-.\\.venv\\Scripts\\python.exe .\\review_xbrl_facts.py .\\data\\instance-parsed.json --output .\\data\\fact-normalization-review.json
+.\\.venv\\Scripts\\python.exe -m scripts.xbrl.review_xbrl_facts .\\data\\instance-parsed.json --output .\\data\\fact-normalization-review.json
 ```
 
 Nama file pada contoh adalah lokasi file lokal milik pengguna, bukan data contoh yang disediakan.

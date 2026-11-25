@@ -5,7 +5,7 @@ Aplikasi pengembangan analisis saham Indonesia dengan login, RBAC, data historis
 ## Persiapan Windows
 
 1. Pasang Python 3.10+, Node.js, dan PostgreSQL. Database aplikasi lokal bernama `newbie_stocks` dan saat ini menggunakan role PostgreSQL `newbiestock_dev`; akun tersebut bukan nama database. Pada instalasi baru, siapkan database dan akun dengan hak minimum. Aplikasi tidak membuat atau menghapus database secara otomatis.
-2. Salin `.env.example` menjadi `.env` di folder backend, atau jalankan `.\.venv\Scripts\python.exe scripts\setup_env.py` setelah membuat virtual environment untuk mengisi development dan test secara interaktif. Database test dinonaktifkan atas pilihan pengguna; jangan mengarahkan test ke database aplikasi.
+2. Salin `.env.example` menjadi `.env` di folder backend, atau jalankan `.\.venv\Scripts\python.exe -m scripts.dev.setup_env` setelah membuat virtual environment untuk mengisi development dan test secara interaktif. Database test dinonaktifkan atas pilihan pengguna; jangan mengarahkan test ke database aplikasi.
 3. Di PowerShell dari folder `newbiestocks-be`:
 
 ```powershell
@@ -47,7 +47,7 @@ Aplikasi ini bersifat informasi dan pembelajaran, tanpa eksekusi transaksi uang 
 Setelah menjalankan migrasi, buat akun melalui terminal dari folder `newbiestocks-be`:
 
 ```powershell
-.\.venv\Scripts\python.exe create_user.py
+.\.venv\Scripts\python.exe -m scripts.admin.create_user
 ```
 
 Masukkan email dan password minimal 8 karakter secara interaktif. Password tidak ditampilkan dan disimpan sebagai hash PBKDF2; pendaftaran juga tersedia dari halaman login. Buka halaman frontend untuk masuk. Logout meminta konfirmasi SweetAlert2. Sesi menggunakan cookie HttpOnly, berakhir setelah 12 jam, dan dihapus di server saat logout. Percobaan login yang gagal, permintaan pendaftaran, dan kegagalan verifikasi sandi saat mengganti sandi dibatasi berdasarkan alamat klien; kegagalan login dan pendaftaran duplikat juga dibatasi berdasarkan identitas email yang dinormalisasi selama jendela 15 menit. Kunci rate limit disimpan sebagai HMAC berbasis `APP_SECRET_KEY`, bukan hash tanpa kunci atau nilai mentah. Alamat klien berasal dari koneksi langsung; header `X-Forwarded-For` sengaja tidak dipercaya otomatis. Jika aplikasi ditempatkan di belakang reverse proxy, konfigurasi proxy tepercaya harus dirancang dan diverifikasi sebelum meneruskan alamat klien. Jangan menggunakan implementasi fondasi ini untuk produksi sebelum security review, RBAC, audit, manajemen sesi, dan perlindungan abuse lanjutan selesai.
@@ -55,7 +55,8 @@ Masukkan email dan password minimal 8 karakter secara interaktif. Password tidak
 
 ## Struktur aplikasi
 
-Backend `newbiestocks-be/app` memisahkan `core` untuk konfigurasi dan keamanan, `db` untuk koneksi, serta `modules/auth` untuk route, schema, service, dan repository. Frontend `newbiestocks-fe/src` memisahkan `pages`, `components`, `services`, `shared`, dan `assets/styles` agar tampilan dan logika mudah dirawat. Nama database dan akun PostgreSQL lama tetap digunakan agar data tidak berubah.
+Backend `app/` berisi kode runtime API: `core/` untuk konfigurasi/keamanan, `db/` untuk koneksi, dan `modules/` untuk fitur bisnis. Seluruh CLI dan proses operasional berada di `scripts/`, dikelompokkan menurut fungsi: `admin/`, `dev/`, `database/`, `importers/`, `market/`, `news/`, `research/`, dan `xbrl/`. Jalankan script sebagai modul dari root backend, misalnya `python -m scripts.market.sync_market BBCA`, agar import package konsisten. `migrations/` khusus Alembic, `tests/` khusus pengujian, `config/` berisi registry/policy, dan `docs/` berisi dokumentasi. File `main.py` di root hanya launcher development yang meneruskan ke `app.main:app`.
+
 
 ## Role dan daftar pantauan
 
@@ -72,7 +73,7 @@ symbol,market_date,open_price,high_price,low_price,close_price,volume,source,sou
 BBCA,2025-01-02,9000,9200,8950,9125.50,1250000,contoh-sumber,2025-01-02T16:00:00+07:00
 ```
 
-Angka di atas hanya contoh format, bukan data pasar. Dari folder backend jalankan `.\.venv\Scripts\python.exe import_market.py lokasi-file.csv`. Baris yang sama berdasarkan simbol, tanggal, dan sumber dilewati; data lama tidak ditimpa. Impor dibatasi 10.000 baris dan memerlukan timestamp dengan zona waktu. Endpoint `GET /api/v1/market/overview` memerlukan permission `market.view` dan mengembalikan harga penutupan terakhir per simbol/sumber, sumber, waktu sumber, waktu impor, serta status `historical`. Tidak ada klaim harga realtime pada endpoint historis ini.
+Angka di atas hanya contoh format, bukan data pasar. Dari folder backend jalankan `.\.venv\Scripts\python.exe -m scripts.market.import_market lokasi-file.csv`. Baris yang sama berdasarkan simbol, tanggal, dan sumber dilewati; data lama tidak ditimpa. Impor dibatasi 10.000 baris dan memerlukan timestamp dengan zona waktu. Endpoint `GET /api/v1/market/overview` memerlukan permission `market.view` dan mengembalikan harga penutupan terakhir per simbol/sumber, sumber, waktu sumber, waktu impor, serta status `historical`. Tidak ada klaim harga realtime pada endpoint historis ini.
 
 ### Sinkronisasi OHLCV dari Api.co.id
 
@@ -81,13 +82,13 @@ Adapter Daily memakai `GET https://use.api.co.id/idx/v2/chart/daily/{symbol}` da
 Untuk menguji satu ticker saja dari PowerShell:
 
 ```powershell
-.\\.venv\\Scripts\\python.exe .\\sync_market.py BBCA
+.\\.venv\\Scripts\\python.exe -m scripts.market.sync_market BBCA
 ```
 
 Rentang tanggal opsional dan batas halaman dapat ditentukan secara eksplisit:
 
 ```powershell
-.\\.venv\\Scripts\\python.exe .\\sync_market.py BBCA --from 2025-01-01 --to 2026-11-25 --max-pages 1
+.\\.venv\\Scripts\\python.exe -m scripts.market.sync_market BBCA --from 2025-01-01 --to 2026-11-25 --max-pages 1
 ```
 
 Setiap bar OHLCV divalidasi lalu di-upsert ke `market_close` dengan sumber `api.co.id`; snapshot indikator dihitung ulang dalam transaksi yang sama. Jika provider mengirim `data.meta.as_of`, nilai itu dipakai sebagai waktu sumber. Jika tidak, timestamp hanya menandai awal tanggal pasar (WIB), bukan waktu publikasi yang presisi. Sinkronisasi hanya berjalan saat perintah dijalankan; belum ada scheduler otomatis.
@@ -142,12 +143,12 @@ Pembelian baru untuk simbol yang masih memiliki posisi ditolak; tutup posisi ter
 
 Menu Berita menampilkan judul dan tautan yang tersimpan, tanpa menyalin isi artikel. Sumber: [The GDELT Project](https://www.gdeltproject.org/). `source_seen_at` adalah waktu teramati oleh GDELT, bukan waktu publikasi; `fetched_at` adalah waktu aplikasi menyimpan hasil. Data tidak dijamin lengkap atau realtime. Periksa ketentuan penerbit sebelum penggunaan ulang konten.
 
-Sinkronisasi berjalan secara eksplisit dan terpisah dari request halaman. Di folder backend, jalankan `.\.venv\Scripts\python.exe sync_news.py "Indonesia saham"` menggunakan jaringan yang dapat mengakses GDELT. Satu percobaan maksimal 50 hasil dari 24 jam terakhir; batas 30 detik antar percobaan ditegakkan di database, timeout dibatasi, dan data lama tetap tersimpan ketika gagal. Worker terpisah opsional dapat dijalankan dengan `.\.venv\Scripts\python.exe news_worker.py --query "Indonesia saham" --interval-minutes 15`; interval minimum lima menit dan worker harus dikelola sebagai satu proses. Worker tidak dimulai otomatis oleh server web. Endpoint `GET /api/v1/news` membaca cache, memerlukan `news.view`, dan menyediakan status sinkronisasi. Belum ada sentiment, pemetaan saham, atau sinyal berita.
+Sinkronisasi berjalan secara eksplisit dan terpisah dari request halaman. Di folder backend, jalankan `.\.venv\Scripts\python.exe -m scripts.news.sync_news "Indonesia saham"` menggunakan jaringan yang dapat mengakses GDELT. Satu percobaan maksimal 50 hasil dari 24 jam terakhir; batas 30 detik antar percobaan ditegakkan di database, timeout dibatasi, dan data lama tetap tersimpan ketika gagal. Worker terpisah opsional dapat dijalankan dengan `.\.venv\Scripts\python.exe -m scripts.news.news_worker --query "Indonesia saham" --interval-minutes 15`; interval minimum lima menit dan worker harus dikelola sebagai satu proses. Worker tidak dimulai otomatis oleh server web. Endpoint `GET /api/v1/news` membaca cache, memerlukan `news.view`, dan menyediakan status sinkronisasi. Belum ada sentiment, pemetaan saham, atau sinyal berita.
 
 
 ## Administrasi pengguna dan role
 
-Akun baru dan akun yang sudah ada tetap ber-role User. Untuk menetapkan Super Admin pertama, jalankan `.\.venv\Scripts\python.exe bootstrap_admin.py` dari folder backend, lalu masukkan email akun aktif dan sandinya langsung di terminal. Bootstrap hanya bekerja ketika belum ada Super Admin aktif; tindakan ini dicatat dalam audit. Jangan kirim sandi melalui chat.
+Akun baru dan akun yang sudah ada tetap ber-role User. Untuk menetapkan Super Admin pertama, jalankan `.\.venv\Scripts\python.exe -m scripts.admin.bootstrap_admin` dari folder backend, lalu masukkan email akun aktif dan sandinya langsung di terminal. Bootstrap hanya bekerja ketika belum ada Super Admin aktif; tindakan ini dicatat dalam audit. Jangan kirim sandi melalui chat.
 
 Menu Pengguna dan Role hanya muncul untuk akun dengan `user.view`; penggantian role dan permission memerlukan `role.manage` yang diverifikasi kembali di backend. Perubahan berlaku kepada semua pengguna yang memiliki role terkait, dicatat di `role_audit`, dan meminta konfirmasi. Super Admin aktif terakhir serta permission dasarnya dilindungi. Akun dapat dinonaktifkan dengan permission `user.update`; semua sesi akun tersebut dicabut. Audit administrasi tersedia dengan permission `system.audit`. Pendaftaran pengguna masih melalui halaman login.
 
@@ -170,11 +171,11 @@ Screener menyediakan lima strategi: Trend Following (close > SMA 20, SMA 20 > SM
 
 Migrasi `021_market_screener` menambah kolom OHLCV dan tabel `market_indicator` untuk menyimpan snapshot indikator per simbol/sumber. Migrasi ini bergantung pada `020_portfolio_reversal`; keduanya belum diterapkan ke database lokal pada catatan terakhir. Setelah backup dan persetujuan, periksa `alembic current` lalu rencanakan upgrade secara manual. Jangan menjalankan migrasi otomatis dari aplikasi.
 
-Setelah migrasi diterapkan, `import_market.py` memperbarui snapshot untuk simbol/sumber yang diimpor. Untuk mengisi snapshot data lama satu kali, jalankan `.\\.venv\\Scripts\\python.exe refresh_market_indicators.py`. Perintah tersebut membaca histori maksimum 250 observasi per simbol/sumber dan menyimpan hasil perhitungan. Request `POST /api/v1/screener/run` hanya membaca snapshot database, dibatasi 25 simbol per batch, memerlukan `market.view` dan origin tepercaya. Data yang kurang tidak dianggap memenuhi filter; indikator tanpa OHLCV tidak tersedia. Ini hanya filter historis, bukan sinyal, probabilitas, atau rekomendasi.
+Setelah migrasi diterapkan, `scripts.market.import_market` memperbarui snapshot untuk simbol/sumber yang diimpor. Untuk mengisi snapshot data lama satu kali, jalankan `.\\.venv\\Scripts\\python.exe -m scripts.market.refresh_market_indicators`. Perintah tersebut membaca histori maksimum 250 observasi per simbol/sumber dan menyimpan hasil perhitungan. Request `POST /api/v1/screener/run` hanya membaca snapshot database, dibatasi 25 simbol per batch, memerlukan `market.view` dan origin tepercaya. Data yang kurang tidak dianggap memenuhi filter; indikator tanpa OHLCV tidak tersedia. Ini hanya filter historis, bukan sinyal, probabilitas, atau rekomendasi.
 
 ## Kalender ekonomi
 
-Kalender memakai data yang diimpor operator dari sumber yang memiliki izin. Impor dengan `.\.venv\Scripts\python.exe import_calendar.py file.csv` dari folder backend. Contoh format (data ilustrasi, bukan jadwal sesungguhnya):
+Kalender memakai data yang diimpor operator dari sumber yang memiliki izin. Impor dengan `.\.venv\Scripts\python.exe -m scripts.importers.import_calendar file.csv` dari folder backend. Contoh format (data ilustrasi, bukan jadwal sesungguhnya):
 
 ```csv
 title,region,scheduled_at,importance,source,source_url
@@ -185,7 +186,7 @@ Tanggal wajib memiliki zona waktu dan `importance` adalah `low`, `medium`, atau 
 
 ## Data fundamental point-in-time
 
-Metrik fundamental hanya berasal dari CSV yang diimpor operator, tidak diverifikasi otomatis. Jalankan `.\.venv\Scripts\python.exe import_fundamentals.py file.csv` dari backend. Format contoh berikut hanya ilustrasi, bukan data emiten:
+Metrik fundamental hanya berasal dari CSV yang diimpor operator, tidak diverifikasi otomatis. Jalankan `.\.venv\Scripts\python.exe -m scripts.importers.import_fundamentals file.csv` dari backend. Format contoh berikut hanya ilustrasi, bukan data emiten:
 
 ```csv
 symbol,fiscal_period,metric,value,unit,source,source_url,available_at
@@ -204,7 +205,7 @@ Notifikasi dalam aplikasi bersifat opt-in dan awalnya nonaktif. Aktifkan atau ma
 Registry model tersedia untuk pengguna berizin `model.manage`. Training baseline logistik berjalan di luar proses web, contohnya:
 
 ```powershell
-.\.venv\Scripts\python.exe train_model.py --symbol BBCA --source "nama-sumber" --version "baseline-v1"
+.\.venv\Scripts\python.exe -m scripts.research.train_model --symbol BBCA --source "nama-sumber" --version "baseline-v1"
 ```
 
 Opsional `--cutoff` menerima timestamp ISO 8601 dengan zona waktu, tidak boleh di masa depan. Training membutuhkan minimal 100 sampel point-in-time dengan label matang dan kedua kelas pada train maupun test. Fitur memakai return 5/20 observasi dan rasio SMA 5/20; target adalah arah penutupan lima observasi ke depan tanpa biaya. Data fitur harus tersedia sebelum tengah malam WIB setelah tanggal observasi. Pemisahan 80/20 berdasarkan waktu dengan purge label yang tumpang tindih, serta normalisasi yang dipelajari hanya dari data train. Dataset, versi fitur, cutoff, hyperparameter, hash artifact, jumlah sampel dan metrik agregat holdout dicatat.
@@ -238,10 +239,10 @@ Worker market berjalan terpisah dari FastAPI dan hanya memproses ticker yang dis
 
 ```powershell
 # Satu siklus untuk ticker yang dipilih
-.\.venv\Scripts\python.exe .\market_data_worker.py BBCA BBRI --run-once
+.\.venv\Scripts\python.exe -m scripts.market.market_data_worker BBCA BBRI --run-once
 
 # Worker berulang; langsung menjalankan siklus pertama, lalu setiap 24 jam
-.\.venv\Scripts\python.exe .\market_data_worker.py BBCA BBRI --interval-minutes 1440
+.\.venv\Scripts\python.exe -m scripts.market.market_data_worker BBCA BBRI --interval-minutes 1440
 ```
 
 Interval minimum 60 menit, default 1440 menit. Maksimum 50 ticker per worker; default satu halaman per ticker untuk mengendalikan kuota. Setiap halaman memakai request provider. Jalankan hanya satu instance worker terkelola. Hentikan dengan Ctrl+C. Worker tidak otomatis aktif ketika API FastAPI dimulai.
@@ -278,44 +279,44 @@ Menu Perbandingan Sumber dan endpoint `GET /api/v1/stocks/{symbol}/prices/compar
 
 ## Impor fundamental dengan provenance
 
-Impor laporan fundamental melalui `import_fundamentals.py` mendukung validasi awal `--dry-run`, pengecekan label sumber, URL dokumen, waktu publikasi (`available_at`), waktu pengambilan (`fetched_at`), dan deduplikasi observasi identik. Panduan format CSV, penggunaan sumber resmi, dan batas ekstraksi XBRL/PDF ada di [`docs/FUNDAMENTAL_IMPORT.md`](docs/FUNDAMENTAL_IMPORT.md).
+Impor laporan fundamental melalui `scripts.importers.import_fundamentals` mendukung validasi awal `--dry-run`, pengecekan label sumber, URL dokumen, waktu publikasi (`available_at`), waktu pengambilan (`fetched_at`), dan deduplikasi observasi identik. Panduan format CSV, penggunaan sumber resmi, dan batas ekstraksi XBRL/PDF ada di [`docs/FUNDAMENTAL_IMPORT.md`](docs/FUNDAMENTAL_IMPORT.md).
 
 
 ## Fondasi ingestion XBRL IDX
 
-Backend menyediakan parser read-only untuk instance XBRL XML lokal melalui `parse_xbrl.py`. Parser mempertahankan QName konsep, context/periode, dimensi, unit, nilai mentah, decimals/precision, hash file, dan provenance filing. Parser tidak mengunduh dokumen, tidak menulis database, tidak melakukan mapping akun, dan tidak menghasilkan metrik fundamental atau sinyal transaksi. Panduan penggunaan, batasan, dan rancangan migrasi ada di [docs/XBRL_INGESTION.md](docs/XBRL_INGESTION.md).
+Backend menyediakan parser read-only untuk instance XBRL XML lokal melalui `scripts.xbrl.parse_xbrl`. Parser mempertahankan QName konsep, context/periode, dimensi, unit, nilai mentah, decimals/precision, hash file, dan provenance filing. Parser tidak mengunduh dokumen, tidak menulis database, tidak melakukan mapping akun, dan tidak menghasilkan metrik fundamental atau sinyal transaksi. Panduan penggunaan, batasan, dan rancangan migrasi ada di [docs/XBRL_INGESTION.md](docs/XBRL_INGESTION.md).
 
 Migrasi draft `023_xbrl_ingestion` menyiapkan tabel dokumen dan fakta mentah. **Migrasi belum dijalankan**; periksa revision database dan backup terlebih dahulu. Hasil parser tetap berstatus `parsed_unmapped` sampai mapping taxonomy versi/entry point direview.
 
 
 ## Katalog taxonomy XBRL
 
-`catalog_xbrl_taxonomy.py` membaca ZIP taxonomy lokal tanpa ekstraksi file atau akses jaringan, lalu menghasilkan katalog konsep, label, relasi schema/linkbase, serta metadata dan deklarasi entry point dari `taxonomyPackage.xml` bila tersedia. Resolver locator, dokumen entry point, dan referensi schema dibatasi ke anggota ZIP lokal; QName `type`/`substitutionGroup` menyertakan bentuk ter-resolve, dan katalog mempertahankan metadata dimensi/hypercube serta atribut definition arc. Relationship set dikelompokkan berdasarkan role/arcrole; standard XBRL Dimensions arcs diklasifikasikan memakai QName taxonomy, termasuk typedDomainRef; resolver terbatas menerapkan priority/prohibition dan traversal targetRole untuk membentuk jalur dimensi/member, tanpa mengklaim validasi hypercube penuh. Context instance lokal juga dapat dibaca termasuk periode serta dimensi eksplisit/typed; validator struktural awal memeriksa QName dimension/member, duplicate dimension, domain/member network, default member, dan typedDomainRef. Pemeriksaan applicability hypercube terhadap konsep fakta belum dilakukan. Output tetap `taxonomy_catalog_unreviewed`; belum ada mapping fundamental. Panduan dan batasannya ada di [docs/XBRL_TAXONOMY_CATALOG.md](docs/XBRL_TAXONOMY_CATALOG.md).
+`scripts.xbrl.catalog_xbrl_taxonomy` membaca ZIP taxonomy lokal tanpa ekstraksi file atau akses jaringan, lalu menghasilkan katalog konsep, label, relasi schema/linkbase, serta metadata dan deklarasi entry point dari `taxonomyPackage.xml` bila tersedia. Resolver locator, dokumen entry point, dan referensi schema dibatasi ke anggota ZIP lokal; QName `type`/`substitutionGroup` menyertakan bentuk ter-resolve, dan katalog mempertahankan metadata dimensi/hypercube serta atribut definition arc. Relationship set dikelompokkan berdasarkan role/arcrole; standard XBRL Dimensions arcs diklasifikasikan memakai QName taxonomy, termasuk typedDomainRef; resolver terbatas menerapkan priority/prohibition dan traversal targetRole untuk membentuk jalur dimensi/member, tanpa mengklaim validasi hypercube penuh. Context instance lokal juga dapat dibaca termasuk periode serta dimensi eksplisit/typed; validator struktural awal memeriksa QName dimension/member, duplicate dimension, domain/member network, default member, dan typedDomainRef. Pemeriksaan applicability hypercube terhadap konsep fakta belum dilakukan. Output tetap `taxonomy_catalog_unreviewed`; belum ada mapping fundamental. Panduan dan batasannya ada di [docs/XBRL_TAXONOMY_CATALOG.md](docs/XBRL_TAXONOMY_CATALOG.md).
 
 
 ## Evaluasi applicability fakta dan hypercube XBRL
 
-`validate_xbrl_applicability.py` menggabungkan JSON hasil parser instance dengan katalog taxonomy lokal untuk menghubungkan QName fakta (kandidat primary item), context, relasi `all`/`notAll`, hypercube, dan dimensi. Pemeriksaan awal meliputi contextElement, required/default dimensions, explicit member pada jaringan dimensi, `usable=false`, dan dimensi tambahan pada closed hypercube. Hasil per fakta memisahkan invalid, unknown, dan structurally_satisfied. Ini bukan validator XBRL penuh, bukan mapping fundamental, dan tidak boleh digunakan langsung untuk scoring atau sinyal transaksi. Tool hanya membaca file lokal dan tidak mengakses database/jaringan. Panduan: [docs/XBRL_FACT_HYPERCUBE.md](docs/XBRL_FACT_HYPERCUBE.md).
+`scripts.xbrl.validate_xbrl_applicability` menggabungkan JSON hasil parser instance dengan katalog taxonomy lokal untuk menghubungkan QName fakta (kandidat primary item), context, relasi `all`/`notAll`, hypercube, dan dimensi. Pemeriksaan awal meliputi contextElement, required/default dimensions, explicit member pada jaringan dimensi, `usable=false`, dan dimensi tambahan pada closed hypercube. Hasil per fakta memisahkan invalid, unknown, dan structurally_satisfied. Ini bukan validator XBRL penuh, bukan mapping fundamental, dan tidak boleh digunakan langsung untuk scoring atau sinyal transaksi. Tool hanya membaca file lokal dan tidak mengakses database/jaringan. Panduan: [docs/XBRL_FACT_HYPERCUBE.md](docs/XBRL_FACT_HYPERCUBE.md).
 
 
 ## Review normalisasi fakta XBRL
 
-`review_xbrl_facts.py` membuat signature context/unit/periode dan menandai metadata nilai serta kelompok duplicate facts untuk review sebelum mapping fundamental. Nilai raw tidak diubah, tidak ada pembulatan/konversi unit, dan duplicate group bukan keputusan valid/invalid. Tool lokal/read-only tanpa DB/jaringan. Panduan: [docs/XBRL_FACT_NORMALIZATION.md](docs/XBRL_FACT_NORMALIZATION.md).
+`scripts.xbrl.review_xbrl_facts` membuat signature context/unit/periode dan menandai metadata nilai serta kelompok duplicate facts untuk review sebelum mapping fundamental. Nilai raw tidak diubah, tidak ada pembulatan/konversi unit, dan duplicate group bukan keputusan valid/invalid. Tool lokal/read-only tanpa DB/jaringan. Panduan: [docs/XBRL_FACT_NORMALIZATION.md](docs/XBRL_FACT_NORMALIZATION.md).
 
 
 ## Registry mapping akun XBRL per sektor
 
-`validate_xbrl_mapping_registry.py` memeriksa struktur registry mapping konsep taxonomy ke metrik fundamental per sektor, mengikat registry ke fingerprint katalog konsep, dan mensyaratkan evidence/reviewer/unit/dimensions policy untuk status approved. Tidak ada mapping IDX yang diisi tanpa bukti taxonomy dan filing. Mapping yang belum approved tidak eligible untuk runtime. Tool hanya validasi file lokal, tidak mengaktifkan mapping atau menulis database. Panduan: [docs/IDX_XBRL_SECTOR_MAPPING.md](docs/IDX_XBRL_SECTOR_MAPPING.md).
+`scripts.xbrl.validate_xbrl_mapping_registry` memeriksa struktur registry mapping konsep taxonomy ke metrik fundamental per sektor, mengikat registry ke fingerprint katalog konsep, dan mensyaratkan evidence/reviewer/unit/dimensions policy untuk status approved. Tidak ada mapping IDX yang diisi tanpa bukti taxonomy dan filing. Mapping yang belum approved tidak eligible untuk runtime. Tool hanya validasi file lokal, tidak mengaktifkan mapping atau menulis database. Panduan: [docs/IDX_XBRL_SECTOR_MAPPING.md](docs/IDX_XBRL_SECTOR_MAPPING.md).
 
 
 ## Review IDX XBRL issuer entry point
 
-`review_idx_entry_points.py` memeriksa file CSV assignment emiten ke delapan entry point taxonomy IDX, termasuk tanggal efektif dan provenance. Hasil selalu `needs_review` dan tidak eligible untuk runtime sampai diverifikasi terhadap daftar resmi. Entry point pelaporan XBRL dipisahkan dari klasifikasi sektor IDX-IC. Panduan: [docs/IDX_XBRL_ENTRY_POINT_REVIEW.md](docs/IDX_XBRL_ENTRY_POINT_REVIEW.md).
+`scripts.xbrl.review_idx_entry_points` memeriksa file CSV assignment emiten ke delapan entry point taxonomy IDX, termasuk tanggal efektif dan provenance. Hasil selalu `needs_review` dan tidak eligible untuk runtime sampai diverifikasi terhadap daftar resmi. Entry point pelaporan XBRL dipisahkan dari klasifikasi sektor IDX-IC. Panduan: [docs/IDX_XBRL_ENTRY_POINT_REVIEW.md](docs/IDX_XBRL_ENTRY_POINT_REVIEW.md).
 
 
 ## Fundamental metric dictionary for XBRL review
 
-`config/fundamental_metric_dictionary.json` mendefinisikan semantik internal untuk seluruh kode metrik yang diterima importer fundamental. Jalankan `validate_fundamental_metric_dictionary.py` terhadap registry untuk memblokir pemetaan langsung bagi metrik turunan atau metrik yang definisinya belum tuntas. Ini bukan registry mapping akun IDX; semua hasil tetap perlu review akuntansi dan tidak eligible runtime. Lihat [docs/FUNDAMENTAL_METRIC_DICTIONARY.md](docs/FUNDAMENTAL_METRIC_DICTIONARY.md).
+`config/fundamental_metric_dictionary.json` mendefinisikan semantik internal untuk seluruh kode metrik yang diterima importer fundamental. Jalankan `scripts.xbrl.validate_fundamental_metric_dictionary` terhadap registry untuk memblokir pemetaan langsung bagi metrik turunan atau metrik yang definisinya belum tuntas. Ini bukan registry mapping akun IDX; semua hasil tetap perlu review akuntansi dan tidak eligible runtime. Lihat [docs/FUNDAMENTAL_METRIC_DICTIONARY.md](docs/FUNDAMENTAL_METRIC_DICTIONARY.md).
 
 
 ## Sector accounting review policy for XBRL
@@ -325,43 +326,43 @@ Migrasi draft `023_xbrl_ingestion` menyiapkan tabel dokumen dan fakta mentah. **
 
 ## XBRL filing scope review
 
-`review_xbrl_filing_scope.py` memeriksa metadata filing yang dipasangkan dengan hash SHA-256 dokumen asli dari output parser. Tool membedakan annual/interim, consolidated/standalone, audited/reviewed/unaudited, original/restated, periode, taxonomy version, dan entry point. Ia hanya membentuk grup kandidat perbandingan yang benar-benar sebanding secara metadata; tidak memilih filing otomatis dan seluruh hasil runtime-ineligible. Panduan: [docs/XBRL_FILING_SCOPE_REVIEW.md](docs/XBRL_FILING_SCOPE_REVIEW.md).
+`scripts.xbrl.review_xbrl_filing_scope` memeriksa metadata filing yang dipasangkan dengan hash SHA-256 dokumen asli dari output parser. Tool membedakan annual/interim, consolidated/standalone, audited/reviewed/unaudited, original/restated, periode, taxonomy version, dan entry point. Ia hanya membentuk grup kandidat perbandingan yang benar-benar sebanding secara metadata; tidak memilih filing otomatis dan seluruh hasil runtime-ineligible. Panduan: [docs/XBRL_FILING_SCOPE_REVIEW.md](docs/XBRL_FILING_SCOPE_REVIEW.md).
 
 
 ## XBRL interim period reconciliation
 
-`review_xbrl_interim_periods.py` meninjau context durasi kumulatif YTD dan menghasilkan kandidat delta antar-periode dengan provenance dan waktu publikasi kedua filing. Delta tidak disetujui sebagai nilai kuartal secara otomatis. Tambahkan `fiscal_year_start` dan `period_basis` pada manifest. Panduan: [docs/XBRL_INTERIM_PERIOD_RECONCILIATION.md](docs/XBRL_INTERIM_PERIOD_RECONCILIATION.md).
+`scripts.xbrl.review_xbrl_interim_periods` meninjau context durasi kumulatif YTD dan menghasilkan kandidat delta antar-periode dengan provenance dan waktu publikasi kedua filing. Delta tidak disetujui sebagai nilai kuartal secara otomatis. Tambahkan `fiscal_year_start` dan `period_basis` pada manifest. Panduan: [docs/XBRL_INTERIM_PERIOD_RECONCILIATION.md](docs/XBRL_INTERIM_PERIOD_RECONCILIATION.md).
 
 
 ## XBRL TTM candidate review
 
-`review_xbrl_ttm.py` menyusun kandidat trailing twelve months dari empat delta durasi yang tepat berurutan, konsisten secara emiten/konsep/unit/dimensi/scope/taxonomy, dan dapat melintasi batas tahun buku. Hasil tetap review-only dan runtime-ineligible. Panduan: [docs/XBRL_TTM_REVIEW.md](docs/XBRL_TTM_REVIEW.md).
+`scripts.xbrl.review_xbrl_ttm` menyusun kandidat trailing twelve months dari empat delta durasi yang tepat berurutan, konsisten secara emiten/konsep/unit/dimensi/scope/taxonomy, dan dapat melintasi batas tahun buku. Hasil tetap review-only dan runtime-ineligible. Panduan: [docs/XBRL_TTM_REVIEW.md](docs/XBRL_TTM_REVIEW.md).
 
 ### XBRL fundamental mapping preview
 
 Setelah fakta XBRL, taxonomy, klasifikasi issuer, persetujuan filing, dan bukti mapping direview, buat preview metrik kanonis yang hanya untuk review:
 
 ~~~powershell
-.\.venv\Scripts\python.exe .\preview_xbrl_fundamentals.py .\data\parsed-instance.json .\data\mapping-registry.json .\data\taxonomy-catalog.json .\config\fundamental_metric_dictionary.json .\config\xbrl_sector_accounting_review_policy.json .\data\issuer-classifications.json .\data\filing-approvals.json --output .\data\fundamental-mapping-preview.json
+.\.venv\Scripts\python.exe -m scripts.xbrl.preview_xbrl_fundamentals .\data\parsed-instance.json .\data\mapping-registry.json .\data\taxonomy-catalog.json .\config\fundamental_metric_dictionary.json .\config\xbrl_sector_accounting_review_policy.json .\data\issuer-classifications.json .\data\filing-approvals.json --output .\data\fundamental-mapping-preview.json
 ~~~
 
 Preview mewajibkan klasifikasi issuer dan filing yang disetujui, taxonomy fingerprint/QName persis, izin kamus metrik, report scope, period basis, unit persis, dan allowlist dimensi. Tool tidak menulis stock_fundamental; semua kandidat tetap needs_human_review dan runtime_eligible=false. Lihat docs/XBRL_FUNDAMENTAL_MAPPING_PREVIEW.md.
 
 ### Fundamental calculation engine (review only)
 
-`calculate_fundamental_metrics.py` menghitung kandidat ROE berbasis rata-rata ekuitas awal/akhir periode, DER generik dengan pembatasan sektor, growth periode berdurasi yang bersebelahan, PER, dan PBV dari observasi approved. Semua hasil tetap `needs_human_review` dan `runtime_eligible=false`; tidak ada database/provider access. Panduan: [docs/FUNDAMENTAL_CALCULATION_ENGINE.md](docs/FUNDAMENTAL_CALCULATION_ENGINE.md).
+`scripts.research.calculate_fundamental_metrics` menghitung kandidat ROE berbasis rata-rata ekuitas awal/akhir periode, DER generik dengan pembatasan sektor, growth periode berdurasi yang bersebelahan, PER, dan PBV dari observasi approved. Semua hasil tetap `needs_human_review` dan `runtime_eligible=false`; tidak ada database/provider access. Panduan: [docs/FUNDAMENTAL_CALCULATION_ENGINE.md](docs/FUNDAMENTAL_CALCULATION_ENGINE.md).
 
 ### Unified stock scoring (review only)
 
-`unified_stock_scoring.py` menggabungkan domain score fundamental, technical, valuation, dan risk dengan bobot/threshold policy yang disetujui per sektor. Tidak ada bobot atau threshold default yang ditebak. Skor risk wajib, coverage ditampilkan, dan risk veto dapat menahan kandidat BUY/HOLD. Semua label tetap review-only dan runtime-ineligible. Panduan: [docs/UNIFIED_STOCK_SCORING.md](docs/UNIFIED_STOCK_SCORING.md).
+`scripts.research.unified_stock_scoring` menggabungkan domain score fundamental, technical, valuation, dan risk dengan bobot/threshold policy yang disetujui per sektor. Tidak ada bobot atau threshold default yang ditebak. Skor risk wajib, coverage ditampilkan, dan risk veto dapat menahan kandidat BUY/HOLD. Semua label tetap review-only dan runtime-ineligible. Panduan: [docs/UNIFIED_STOCK_SCORING.md](docs/UNIFIED_STOCK_SCORING.md).
 
 ### News intelligence review (offline)
 
-`review_news_intelligence.py` memeriksa source/domain allowlist, deduplikasi, exact issuer aliases, kategori event, dan keyword sentiment yang explainable. Semua hasil tetap review-only; script tidak mengambil berita atau membuat trading signal. Panduan: [docs/NEWS_INTELLIGENCE_REVIEW.md](docs/NEWS_INTELLIGENCE_REVIEW.md).
+`scripts.research.review_news_intelligence` memeriksa source/domain allowlist, deduplikasi, exact issuer aliases, kategori event, dan keyword sentiment yang explainable. Semua hasil tetap review-only; script tidak mengambil berita atau membuat trading signal. Panduan: [docs/NEWS_INTELLIGENCE_REVIEW.md](docs/NEWS_INTELLIGENCE_REVIEW.md).
 
 ### IHSG & market intelligence (review only)
 
-`review_market_intelligence.py` menghitung benchmark SMA20/SMA50, return dan volatilitas, regime candidate, market/sector breadth, volume, serta traded value dari snapshot lokal yang sudah memiliki provenance. Tidak ada provider fetch atau database writes; hasil tetap review-only. Panduan: [docs/IHSG_MARKET_INTELLIGENCE_REVIEW.md](docs/IHSG_MARKET_INTELLIGENCE_REVIEW.md).
+`scripts.research.review_market_intelligence` menghitung benchmark SMA20/SMA50, return dan volatilitas, regime candidate, market/sector breadth, volume, serta traded value dari snapshot lokal yang sudah memiliki provenance. Tidak ada provider fetch atau database writes; hasil tetap review-only. Panduan: [docs/IHSG_MARKET_INTELLIGENCE_REVIEW.md](docs/IHSG_MARKET_INTELLIGENCE_REVIEW.md).
 
 ### Portfolio intelligence (snapshot)
 

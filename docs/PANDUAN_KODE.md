@@ -28,10 +28,10 @@ Backend berjalan dari folder `newbiestocks-be` dengan `.\.venv\Scripts\python.ex
 
 ## Data pasar, fundamental, dan berita
 
-- `import_market.py` mengimpor penutupan historis CSV. `app/modules/market/` membaca harga, menghitung indikator dan menjalankan filter screener. Data diberi sumber, waktu sumber, waktu impor, dan label historis. Grafik menampilkan satu sumber pada halaman hasil aktif.
-- `import_fundamentals.py` mengimpor metrik berversi. Query `as_of` memeriksa waktu tersedia dan waktu impor sehingga data yang baru diimpor tidak dianggap telah tersedia di masa lalu.
-- `import_calendar.py` mengimpor jadwal dan sumber. Waktu UI dikonversi ke `Asia/Jakarta`; jadwal belum diperbarui otomatis.
-- `sync_news.py` dan `news_worker.py` adalah proses terpisah untuk GDELT. Halaman berita membaca database, tidak memanggil provider pada setiap kunjungan. Koneksi GDELT nyata dari lingkungan pengembangan ini belum berhasil diverifikasi.
+- `scripts.market.import_market` mengimpor penutupan historis CSV. `app/modules/market/` membaca harga, menghitung indikator dan menjalankan filter screener. Data diberi sumber, waktu sumber, waktu impor, dan label historis. Grafik menampilkan satu sumber pada halaman hasil aktif.
+- `scripts.importers.import_fundamentals` mengimpor metrik berversi. Query `as_of` memeriksa waktu tersedia dan waktu impor sehingga data yang baru diimpor tidak dianggap telah tersedia di masa lalu.
+- `scripts.importers.import_calendar` mengimpor jadwal dan sumber. Waktu UI dikonversi ke `Asia/Jakarta`; jadwal belum diperbarui otomatis.
+- `scripts.news.sync_news` dan `scripts.news.news_worker` adalah proses terpisah untuk GDELT. Halaman berita membaca database, tidak memanggil provider pada setiap kunjungan. Koneksi GDELT nyata dari lingkungan pengembangan ini belum berhasil diverifikasi.
 
 ## Portofolio, risiko, dan simulasi
 
@@ -42,7 +42,7 @@ Backend berjalan dari folder `newbiestocks-be` dengan `.\.venv\Scripts\python.ex
 
 ## Model dan notifikasi
 
-- `app/modules/models/` dan `train_model.py`: registry dan baseline logistik untuk riset. Training berjalan di luar request web; fitur point-in-time, pemisahan waktu, purge dan metadata evaluasi dicatat. Model belum dikalibrasi atau digunakan sebagai sinyal.
+- `app/modules/models/` dan `scripts.research.train_model`: registry dan baseline logistik untuk riset. Training berjalan di luar request web; fitur point-in-time, pemisahan waktu, purge dan metadata evaluasi dicatat. Model belum dikalibrasi atau digunakan sebagai sinyal.
 - `app/modules/notification/`: notifikasi in-app, preferensi opt-in, audit preferensi, dan WebSocket. WebSocket hanya memberi sinyal perubahan; data diambil ulang melalui REST. Channel eksternal belum tersedia.
 
 ## Menambahkan fitur

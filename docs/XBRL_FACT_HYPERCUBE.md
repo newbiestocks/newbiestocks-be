@@ -2,7 +2,7 @@
 
 ## Tujuan
 
-`validate_xbrl_applicability.py` menghubungkan JSON hasil `parse_xbrl.py` dengan JSON katalog dari `catalog_xbrl_taxonomy.py`. Tool ini mengidentifikasi QName fakta sebagai kandidat primary item, mencari relasi `all`/`notAll`, lalu mengevaluasi dimensi context terhadap jalur hypercube-dimension dan dimension-member yang berhasil dibangun katalog.
+`scripts.xbrl.validate_xbrl_applicability` menghubungkan JSON hasil `scripts.xbrl.parse_xbrl` dengan JSON katalog dari `scripts.xbrl.catalog_xbrl_taxonomy`. Tool ini mengidentifikasi QName fakta sebagai kandidat primary item, mencari relasi `all`/`notAll`, lalu mengevaluasi dimensi context terhadap jalur hypercube-dimension dan dimension-member yang berhasil dibangun katalog.
 
 Tool bersifat lokal dan read-only. Tidak ada request jaringan, koneksi database, penulisan ke tabel fundamental, atau penggunaan data dummy.
 
@@ -11,9 +11,9 @@ Tool bersifat lokal dan read-only. Tidak ada request jaringan, koneksi database,
 Jalankan parser instance dan katalog taxonomy terlebih dahulu. Contoh nama file berikut hanya placeholder lokasi file lokal yang telah diperoleh secara sah:
 
 ```powershell
-.\.venv\Scripts\python.exe .\parse_xbrl.py .\data\filing-instance.xml --symbol BBCA --source-url https://example.invalid/filing.xml --available-at 2026-11-25T10:00:00+07:00 --output .\data\instance-parsed.json
-.\.venv\Scripts\python.exe .\catalog_xbrl_taxonomy.py .\data\idx-taxonomy-2020.zip --output .\data\taxonomy-catalog.json
-.\.venv\Scripts\python.exe .\validate_xbrl_applicability.py .\data\instance-parsed.json .\data\taxonomy-catalog.json --output .\data\fact-applicability.json
+.\.venv\Scripts\python.exe -m scripts.xbrl.parse_xbrl .\data\filing-instance.xml --symbol BBCA --source-url https://example.invalid/filing.xml --available-at 2026-11-25T10:00:00+07:00 --output .\data\instance-parsed.json
+.\.venv\Scripts\python.exe -m scripts.xbrl.catalog_xbrl_taxonomy .\data\idx-taxonomy-2020.zip --output .\data\taxonomy-catalog.json
+.\.venv\Scripts\python.exe -m scripts.xbrl.validate_xbrl_applicability .\data\instance-parsed.json .\data\taxonomy-catalog.json --output .\data\fact-applicability.json
 ```
 
 URL `example.invalid` hanya placeholder dokumentasi dan tidak boleh dipakai sebagai provenance filing sebenarnya. Ganti dengan URL dokumen filing yang benar-benar menjadi sumber file.

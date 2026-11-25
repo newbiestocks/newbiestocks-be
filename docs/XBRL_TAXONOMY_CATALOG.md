@@ -2,7 +2,7 @@
 
 ## Tujuan
 
-`catalog_xbrl_taxonomy.py` membaca ZIP taxonomy lokal untuk membuat katalog konsep dan relasi dari schema/linkbase. Tool ini tidak mengunduh paket, tidak mengekstrak file ke disk, tidak mengakses database, dan tidak menghasilkan mapping fundamental.
+`scripts.xbrl.catalog_xbrl_taxonomy` membaca ZIP taxonomy lokal untuk membuat katalog konsep dan relasi dari schema/linkbase. Tool ini tidak mengunduh paket, tidak mengekstrak file ke disk, tidak mengakses database, dan tidak menghasilkan mapping fundamental.
 
 IDX mencantumkan IDX Taxonomy 2020 sebagai paket final yang diterbitkan 23 Oktober 2020, berikut sample instance, summary, panduan, daftar akun, formula asersi, dan daftar entry point. Halaman resmi IDX juga menjelaskan delapan kelompok entry point industri. Periksa halaman XBRL resmi dan ketentuan penggunaan sebelum memperoleh atau memproses paket: https://www.idx.co.id/id/perusahaan-tercatat/xbrl
 
@@ -11,7 +11,7 @@ IDX mencantumkan IDX Taxonomy 2020 sebagai paket final yang diterbitkan 23 Oktob
 Simpan ZIP taxonomy resmi yang diperoleh secara sah ke folder lokal. Jangan mengubah isi ZIP. Jalankan dari PowerShell:
 
 ```powershell
-.\.venv\Scripts\python.exe .\catalog_xbrl_taxonomy.py .\data\idx-taxonomy-2020.zip --output .\data\taxonomy-catalog.json
+.\.venv\Scripts\python.exe -m scripts.xbrl.catalog_xbrl_taxonomy .\data\idx-taxonomy-2020.zip --output .\data\taxonomy-catalog.json
 ```
 
 Nama file di atas contoh lokasi lokal, bukan file yang disediakan atau diverifikasi oleh aplikasi. Jangan mengunggah dokumen filing emiten ke repositori publik.

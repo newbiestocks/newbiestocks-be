@@ -2,7 +2,7 @@
 import argparse
 import time
 from datetime import datetime, timezone
-from sync_news import SyncError, sync_once
+from scripts.news.sync_news import SyncError, sync_once
 
 def main():
     parser = argparse.ArgumentParser(description='Worker berita; jalankan hanya pada satu proses terkelola.')

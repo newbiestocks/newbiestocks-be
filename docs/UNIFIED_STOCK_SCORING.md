@@ -2,7 +2,7 @@
 
 ## Tujuan
 
-`unified_stock_scoring.py` menggabungkan skor fundamental, technical, valuation, dan risk yang telah dihitung oleh upstream engine terpisah. Tool hanya menerapkan policy sektor yang telah disetujui reviewer. Tool tidak menghitung domain score mentah, tidak mengakses database/provider, dan tidak mengirim order.
+`scripts.research.unified_stock_scoring` menggabungkan skor fundamental, technical, valuation, dan risk yang telah dihitung oleh upstream engine terpisah. Tool hanya menerapkan policy sektor yang telah disetujui reviewer. Tool tidak menghitung domain score mentah, tidak mengakses database/provider, dan tidak mengirim order.
 
 ## Input lokal
 
@@ -16,7 +16,7 @@ Tidak disertakan bobot atau threshold sektor bawaan. Pemilik kebijakan harus men
 ## Perintah PowerShell
 
 ```powershell
-.\.venv\Scripts\python.exe .\unified_stock_scoring.py .\data\domain-scores.json .\data\score-approvals.json .\config\sector-scoring-policy.json .\data\issuer-classifications.json --as-of 2026-11-25T16:00:00+07:00 --output .\data\unified-scoring-review.json
+.\.venv\Scripts\python.exe -m scripts.research.unified_stock_scoring .\data\domain-scores.json .\data\score-approvals.json .\config\sector-scoring-policy.json .\data\issuer-classifications.json --as-of 2026-11-25T16:00:00+07:00 --output .\data\unified-scoring-review.json
 ```
 
 Tanggal hanya menunjukkan format timestamp, bukan input pasar.

@@ -48,14 +48,14 @@ def sync_symbols(symbols, max_pages):
         print("Sinkronisasi Api.co.id lain masih berjalan; siklus ini dilewati.", flush=True)
         return False
     command = [
-        sys.executable, "sync_market.py", *symbols,
+        sys.executable, "-m", "scripts.market.sync_market", *symbols,
         "--max-pages", str(max_pages),
     ]
     try:
         result = subprocess.run(command, check=False)
         success = result.returncode == 0
     except OSError as exc:
-        print(f"Gagal menjalankan sync_market.py ({type(exc).__name__}).", flush=True)
+        print(f"Gagal menjalankan modul scripts.market.sync_market ({type(exc).__name__}).", flush=True)
         success = False
     finish_run(success)
     return success

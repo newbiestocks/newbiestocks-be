@@ -2,7 +2,7 @@
 
 ## Tujuan
 
-`review_market_intelligence.py` menghitung ringkasan benchmark pasar, kandidat regime teknikal, market breadth, sector breadth, volume, dan nilai transaksi dari snapshot harian yang disiapkan secara lokal.
+`scripts.research.review_market_intelligence` menghitung ringkasan benchmark pasar, kandidat regime teknikal, market breadth, sector breadth, volume, dan nilai transaksi dari snapshot harian yang disiapkan secara lokal.
 
 Tool tidak mengambil data dari IDX/provider, tidak scraping, tidak mengakses database, dan tidak menghasilkan sinyal transaksi.
 
@@ -29,7 +29,7 @@ Sumber harus memiliki evidence review internal. Script tidak memverifikasi keben
 ## PowerShell
 
 ```powershell
-.\.venv\Scripts\python.exe .\review_market_intelligence.py .\data\market-snapshot.json --as-of 2026-11-25T16:00:00+07:00 --output .\data\market-intelligence-review.json
+.\.venv\Scripts\python.exe -m scripts.research.review_market_intelligence .\data\market-snapshot.json --as-of 2026-11-25T16:00:00+07:00 --output .\data\market-intelligence-review.json
 ```
 
 Timestamp hanya contoh format, bukan data pasar aktual.

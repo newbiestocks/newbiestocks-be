@@ -2,11 +2,11 @@
 
 ## Tujuan
 
-`review_xbrl_interim_periods.py` mengidentifikasi fakta durasi kumulatif (YTD) dan membuat kandidat selisih antara dua tanggal akhir kumulatif. Contohnya, nilai YTD Juni dikurangi YTD Maret dapat menjadi kandidat nilai April–Juni. Hasil tidak pernah otomatis dianggap sebagai angka kuartal yang sah.
+`scripts.xbrl.review_xbrl_interim_periods` mengidentifikasi fakta durasi kumulatif (YTD) dan membuat kandidat selisih antara dua tanggal akhir kumulatif. Contohnya, nilai YTD Juni dikurangi YTD Maret dapat menjadi kandidat nilai April–Juni. Hasil tidak pernah otomatis dianggap sebagai angka kuartal yang sah.
 
 ## Manifest tambahan
 
-Manifest dari `review_xbrl_filing_scope.py` perlu menambahkan dua field untuk setiap filing:
+Manifest dari `scripts.xbrl.review_xbrl_filing_scope` perlu menambahkan dua field untuk setiap filing:
 
 - `fiscal_year_start`: awal tahun buku emiten yang diverifikasi dari sumber.
 - `period_basis`: `ytd`, `quarter`, `annual`, atau `unknown`.
@@ -36,7 +36,7 @@ Metadata manifest harus tetap dipasangkan dengan hash dokumen asli, bukan hash f
 ## Menjalankan
 
 ```powershell
-.\\.venv\\Scripts\\python.exe .\\review_xbrl_interim_periods.py .\\data\\parsed .\\data\\filing-manifest.json --output .\\data\\interim-period-review.json
+.\\.venv\\Scripts\\python.exe -m scripts.xbrl.review_xbrl_interim_periods .\\data\\parsed .\\data\\filing-manifest.json --output .\\data\\interim-period-review.json
 ```
 
 ## Cara kerja
