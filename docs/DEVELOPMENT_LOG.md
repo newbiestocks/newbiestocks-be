@@ -443,3 +443,13 @@ runtime and tests.
 - Metadata context menyimpan entity identifier/scheme, bentuk periode instant/duration/forever, serta dimensi dengan lokasi segment atau scenario.
 - Fakta menyimpan status resolusi context `resolved` atau `unresolved`; context yang tidak ditemukan tetap ditandai, tidak dibuat-buat.
 - Tidak ada pemetaan akun, pengubahan nilai, data dummy, test/lint/build, atau migrasi.
+
+
+## 2026-11-25 — Resolusi taxonomy dimensi XBRL
+
+- Klasifikasi substitutionGroup untuk dimensionItem, hypercubeItem, dan domainItem kini menggunakan QName yang di-resolve ke namespace XBRL Dimensions, bukan suffix prefix lexical.
+- `typedDomainRef` diselesaikan setelah semua schema diindeks dan menggunakan path ZIP lengkap + fragment untuk menghindari benturan ID lintas direktori.
+- `typedDomainRef` dengan referensi lokal tanpa path dapat diselesaikan terhadap schema asal.
+- Tambahkan katalog relasi standard XBRL Dimensions (all/notAll/hypercube-dimension/dimension-domain/domain-member/dimension-default) beserta jenis endpoint, targetRole, contextElement, closed, usable, priority, dan use.
+- Hasil tetap metadata taxonomy; belum ada traversal targetRole, effective relationship resolution, atau validasi context/hypercube.
+- Tidak ada data dummy, test/lint/build, atau migrasi.
