@@ -1,14 +1,19 @@
 """Otorisasi metadata model."""
+import re
+
 from fastapi import HTTPException
 from app.modules.auth import repository as auth_repository
 from app.modules.auth import service as auth_service
 
+
 def authorize(token):
     user = auth_service.current_user(token)
-    if not user: raise HTTPException(401, 'Silakan login')
-    _, permissions = auth_repository.account_permissions(user['id'])
-    if 'model.manage' not in permissions: raise HTTPException(403, 'Anda tidak memiliki izin melihat model')
-    return user['id']
+    if not user:
+        raise HTTPException(401, "Silakan login")
+    _, permissions = auth_repository.account_permissions(user["id"])
+    if "model.manage" not in permissions:
+        raise HTTPException(403, "Anda tidak memiliki izin melihat model")
+    return user["id"]
 
 
 def preview(token, model_id, as_of):
@@ -16,6 +21,7 @@ def preview(token, model_id, as_of):
     import hashlib
     import json
     from datetime import timedelta, timezone
+
     from app.modules.market.service import authorize as authorize_market
     from . import repository, training
 
@@ -61,11 +67,82 @@ def preview(token, model_id, as_of):
         "latest_source_timestamp": latest["source_timestamp"],
         "latest_fetched_at": latest["fetched_at"],
         "probability_up_5_observations_uncalibrated": round(probability, 6),
-        "features": {
-            name: round(value, 8)
-            for name, value in zip(training.FEATURES, features)
-        },
+        "features": {name: round(value, 8) for name, value in zip(training.FEATURES, features)},
         "artifact_hash": artifact_hash,
         "status": "research_preview_only",
         "interpretation": "Probabilitas model yang belum dikalibrasi; bukan confidence, sinyal, rekomendasi, atau prediksi yang diaktifkan.",
+    }
+
+
+def train_research_model(token, symbol, source, cutoff):
+    """Train and persist a point-in-time research artifact; never activate it as a signal."""
+    import hashlib
+    import json
+    from datetime import timezone
+
+    from app.modules.market.service import authorize as authorize_market
+    from . import repository, training
+
+    authorize(token)
+    authorize_market(token)
+
+    symbol = symbol.strip().upper()
+    source = source.strip()
+    if not re.fullmatch(r"[A-Z0-9.^-]{1,16}", symbol) or not source or len(source) > 100:
+        raise HTTPException(422, "Simbol atau sumber data tidak valid")
+    if cutoff.utcoffset() is None:
+        raise HTTPException(422, "Cutoff wajib memiliki zona waktu")
+
+    try:
+        rows = repository.load_prices(symbol, source, cutoff)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from None
+    if len(rows) < 125:
+        raise HTTPException(422, "Minimal 125 sesi harga point-in-time diperlukan untuk membentuk 100 sampel sebelum evaluasi")
+    try:
+        artifact, evaluation = training.fit(rows, cutoff)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from None
+
+    dataset_payload = [
+        {
+            "market_date": str(row["market_date"]),
+            "close_price": str(row["close_price"]),
+            "source_timestamp": str(row["source_timestamp"]),
+            "fetched_at": str(row["fetched_at"]),
+        }
+        for row in rows
+    ]
+    dataset_hash = hashlib.sha256(
+        json.dumps(dataset_payload, sort_keys=True, separators=(",", ":")).encode()
+    ).hexdigest()
+    artifact_hash = hashlib.sha256(
+        json.dumps(artifact, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
+    ).hexdigest()
+    cutoff_tag = cutoff.astimezone(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    version = f"logistic-baseline-{symbol.lower()}-{cutoff_tag}-{dataset_hash[:8]}"
+    repository.save_model({
+        "version": version,
+        "model_type": "logistic_baseline",
+        "symbol": symbol,
+        "source": source,
+        "feature_version": training.FEATURE_VERSION,
+        "cutoff": cutoff,
+        "dataset_hash": dataset_hash,
+        "artifact_hash": artifact_hash,
+        "artifact": artifact,
+        "evaluation": evaluation,
+    })
+    return {
+        "version": version,
+        "model_type": "logistic_baseline",
+        "status": "research",
+        "symbol": symbol,
+        "source": source,
+        "training_cutoff": cutoff,
+        "feature_version": training.FEATURE_VERSION,
+        "dataset_hash": dataset_hash,
+        "artifact_hash": artifact_hash,
+        "evaluation": evaluation,
+        "interpretation": "Model tersimpan untuk evaluasi riset; belum aktif, belum terkalibrasi, dan tidak menghasilkan sinyal BUY/HOLD/SELL.",
     }
