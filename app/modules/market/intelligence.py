@@ -1,6 +1,6 @@
 """Conservative, explainable daily signals from one validated OHLCV source."""
 import json
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from decimal import Decimal
 from zoneinfo import ZoneInfo
 
@@ -135,7 +135,33 @@ def evaluate_symbol(symbol: str, source: str, signal_date: date | None = None):
     else:
         risks.append("High 20 sesi sebelumnya belum tersedia.")
 
-    score = min(Decimal("100"), score)
+    # Optional fundamental confirmation: only consume already-reported, point-in-time ratios.
+    # Missing fundamentals do not get imputed and do not block an otherwise valid technical read.
+    fundamental = service.fundamental_score(symbol, None, datetime.now(timezone.utc))
+    fundamental_rows = [
+        item for item in fundamental.get("scores", [])
+        if item.get("score") is not None and item.get("status") in ("partial", "calculated")
+    ]
+    fundamental_values = [Decimal(str(item["score"])) for item in fundamental_rows]
+    if len(fundamental_values) > 1 and max(fundamental_values) - min(fundamental_values) > Decimal("25"):
+        return _no_signal(symbol, source, as_of, market_date, source_timestamp,
+            "Skor fundamental lintas sumber berbeda lebih dari 25 poin; perlu rekonsiliasi.")
+    if fundamental_values:
+        fundamental_score = sum(fundamental_values, Decimal("0")) / Decimal(len(fundamental_values))
+        source_labels = ", ".join(sorted({item["source"] for item in fundamental_rows}))
+        if fundamental_score >= Decimal("75"):
+            score += 5
+            rationale.append(f"Konfirmasi fundamental relatif kuat ({fundamental_score:.2f}; sumber: {source_labels}).")
+        elif fundamental_score <= Decimal("35"):
+            score -= 5
+            rationale.append(f"Konfirmasi fundamental lemah ({fundamental_score:.2f}; sumber: {source_labels}).")
+            risks.append("Skor fundamental rendah; perhatikan kualitas dan keberlanjutan kinerja emiten.")
+        else:
+            rationale.append(f"Fundamental netral/campuran ({fundamental_score:.2f}; sumber: {source_labels}).")
+    else:
+        risks.append("Data fundamental point-in-time belum tersedia; skor teknikal tidak mendapat konfirmasi fundamental.")
+
+    score = max(Decimal("0"), min(Decimal("100"), score))
     if score >= 70 and close > sma20 and macd_hist > 0 and rsi <= 70:
         signal = "BUY"
     elif score <= 30 and close < sma20 and macd_hist <= 0:
@@ -148,7 +174,7 @@ def evaluate_symbol(symbol: str, source: str, signal_date: date | None = None):
         risks.append("Riwayat belum mencapai 200 sesi; SMA200 tidak digunakan sebagai konfirmasi.")
     risks.extend([
         "Sinyal berbasis OHLCV historis satu sumber; bukan jaminan hasil atau perintah transaksi.",
-        "Fundamental, berita, kondisi indeks, likuiditas, dan aksi korporasi belum menjadi konfirmasi pada skor teknikal ini.",
+        "Sentimen berita, kondisi indeks/makro, likuiditas, dan aksi korporasi belum menjadi komponen skor.",
     ])
     return {
         "symbol": symbol, "signal_date": as_of, "target_date": None, "source": source,
