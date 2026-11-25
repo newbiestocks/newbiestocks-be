@@ -29,7 +29,13 @@ def register(payload: RegisterInput, request: Request):
 @router.post("/login")
 def login(payload: LoginInput, request: Request, response: Response):
     check_request(request, payload.email)
-    token, user = service.login(payload.email, payload.password)
+    try:
+        token, user = service.login(payload.email, payload.password)
+    except HTTPException as exc:
+        if exc.status_code == 401:
+            client = request.client.host if request.client else "unknown"
+            service.record_failed_attempts(client, payload.email)
+        raise
     settings = get_settings()
     response.set_cookie(COOKIE, token, max_age=43200, httponly=True, secure=settings.session_cookie_secure, samesite=settings.session_cookie_samesite, path="/")
     return {"data": user}
