@@ -358,3 +358,7 @@ Preview mewajibkan klasifikasi issuer dan filing yang disetujui, taxonomy finger
 ### News intelligence review (offline)
 
 `review_news_intelligence.py` memeriksa source/domain allowlist, deduplikasi, exact issuer aliases, kategori event, dan keyword sentiment yang explainable. Semua hasil tetap review-only; script tidak mengambil berita atau membuat trading signal. Panduan: [docs/NEWS_INTELLIGENCE_REVIEW.md](docs/NEWS_INTELLIGENCE_REVIEW.md).
+
+### IHSG & market intelligence (review only)
+
+`review_market_intelligence.py` menghitung benchmark SMA20/SMA50, return dan volatilitas, regime candidate, market/sector breadth, volume, serta traded value dari snapshot lokal yang sudah memiliki provenance. Tidak ada provider fetch atau database writes; hasil tetap review-only. Panduan: [docs/IHSG_MARKET_INTELLIGENCE_REVIEW.md](docs/IHSG_MARKET_INTELLIGENCE_REVIEW.md).
