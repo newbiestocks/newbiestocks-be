@@ -7,7 +7,7 @@
 ## Cara menjalankan
 
 ```powershell
-.\\.venv\\Scripts\\python.exe .\-m scripts.xbrl.review_xbrl_facts .\\data\\instance-parsed.json --output .\\data\\fact-normalization-review.json
+.\\.venv\\Scripts\\python.exe -m scripts.xbrl.review_xbrl_facts .\\data\\instance-parsed.json --output .\\data\\fact-normalization-review.json
 ```
 
 Nama file pada contoh adalah lokasi file lokal milik pengguna, bukan data contoh yang disediakan.
