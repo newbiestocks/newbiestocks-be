@@ -316,3 +316,8 @@ Migrasi draft `023_xbrl_ingestion` menyiapkan tabel dokumen dan fakta mentah. **
 ## Fundamental metric dictionary for XBRL review
 
 `config/fundamental_metric_dictionary.json` mendefinisikan semantik internal untuk seluruh kode metrik yang diterima importer fundamental. Jalankan `validate_fundamental_metric_dictionary.py` terhadap registry untuk memblokir pemetaan langsung bagi metrik turunan atau metrik yang definisinya belum tuntas. Ini bukan registry mapping akun IDX; semua hasil tetap perlu review akuntansi dan tidak eligible runtime. Lihat [docs/FUNDAMENTAL_METRIC_DICTIONARY.md](docs/FUNDAMENTAL_METRIC_DICTIONARY.md).
+
+
+## Sector accounting review policy for XBRL
+
+`config/xbrl_sector_accounting_review_policy.json` provides review checklists for banking, insurance, securities, financing, and non-financial operating issuers. These are accounting review archetypes, **not official IDX-IC sector codes** and not issuer classifications. The XBRL mapping validator accepts `--sector-policy` and requires effective-dated issuer classification and accounting evidence before a mapping can be marked reviewed. It never enables runtime mappings. See [docs/XBRL_SECTOR_ACCOUNTING_REVIEW.md](docs/XBRL_SECTOR_ACCOUNTING_REVIEW.md).
