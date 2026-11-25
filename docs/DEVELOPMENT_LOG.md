@@ -573,3 +573,12 @@ runtime and tests.
 - Growth memerlukan durasi sama, report scope/mata uang sama, dan periode bersebelahan; PER/PBV memerlukan timestamp harga dan share basis cocok.
 - Menjaga observation IDs, filing refs, SHA-256, serta available_at; hasil selalu needs_human_review dan runtime_eligible=false.
 - Tidak ada database, provider/network, importer, scoring, dummy data, tests, lint, build, atau migration.
+
+## Unified stock scoring (review only)
+
+- Menambahkan agregator domain score fundamental, technical, valuation, dan risk berdasarkan policy sektor yang disetujui.
+- Approval skor diikat ke symbol/domain/value/source_ref/available_at; timestamp dibatasi as-of.
+- Wajib klasifikasi emiten dan policy sektor approved, bobot empat domain tepat berjumlah 1, risk score, serta minimum weight coverage.
+- Menampilkan coverage; missing domain tidak dianggap bernilai nol. Risk veto dapat menahan label BUY/HOLD candidate.
+- Tidak mengisi bobot/threshold sektor tanpa metodologi dan review; seluruh hasil needs_human_review dan runtime_eligible=false.
+- Tidak ada database, provider/network, order, dummy data, test, lint, build, atau migration.
