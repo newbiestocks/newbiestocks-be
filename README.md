@@ -374,3 +374,5 @@ Endpoint `GET /api/v1/portfolios/{portfolio_id}/risk?source=...` menambahkan his
 ### ML & backtesting research
 
 The existing SMA point-in-time backtest now reports expanded risk/performance metrics and a buy-and-hold reference. Logistic research training uses a purged time holdout plus expanding-window walk-forward evaluation. All outputs remain research-only. See [docs/ML_BACKTESTING.md](docs/ML_BACKTESTING.md).
+
+Model registry mendukung preview probabilitas logistic baseline yang belum dikalibrasi melalui endpoint research-only. Preview memeriksa training cutoff, timestamp ketersediaan data, feature version, dan artifact SHA-256; tidak menghasilkan sinyal transaksi. Lihat [docs/ML_BACKTESTING.md](docs/ML_BACKTESTING.md).
