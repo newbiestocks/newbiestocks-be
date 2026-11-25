@@ -2,7 +2,7 @@
 
 ## Tujuan dan batasan
 
-Endpoint `GET /api/v1/stocks/{symbol}/fundamentals/score` menghitung skor heuristik 0–100 dari metrik fundamental yang telah diimpor dan tersedia pada waktu acuan. Skor dihitung **terpisah untuk setiap sumber**; data dari dua penerbit tidak digabung. Observasi tetap tunduk pada filter point-in-time `available_at` dan `fetched_at`.
+Endpoint `GET /api/v1/stocks/{symbol}/fundamentals/score` menghitung skor heuristik 0–100 dari metrik fundamental yang telah diimpor dan tersedia pada waktu acuan. Skor dihitung **terpisah untuk setiap sumber dan satu periode fiskal terbaru**; data dari dua penerbit atau periode laporan berbeda tidak digabung. Jika metrik pada periode terbaru belum cukup, sistem tidak mengambil rasio dari periode lama untuk melengkapi skor. Observasi tetap tunduk pada filter point-in-time `available_at` dan `fetched_at`.
 
 Scoring tidak membuat nilai fundamental baru. Metrik yang tidak tersedia, memiliki angka tidak valid, atau unit yang tidak dikenali tidak diberi skor. Skor baru diterbitkan jika minimal dua dari empat kategori tersedia; status `partial` menunjukkan hanya dua kategori tersedia. Kurang dari dua kategori menghasilkan `insufficient_data` dan `score: null`.
 
