@@ -183,7 +183,7 @@ def main():
         policy = read_json(args.sector_policy, "sector review policy") if args.sector_policy else None
         result = validate(read_json(args.registry, "registry"), read_json(args.taxonomy_catalog, "taxonomy catalog"), policy)
         args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+        args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     except (OSError, ValueError, json.JSONDecodeError) as exc:
         raise SystemExit(str(exc)) from None
     print(json.dumps(result["summary"], ensure_ascii=False))
