@@ -23,7 +23,15 @@ def check_request(request, identity=None):
 @router.post("/register", status_code=201)
 def register(payload: RegisterInput, request: Request):
     check_request(request, payload.email)
-    service.register(payload.email, payload.password)
+    try:
+        service.register(payload.email, payload.password)
+    except HTTPException as exc:
+        if exc.status_code == 409:
+            client = request.client.host if request.client else "unknown"
+            service.record_attempts(client, payload.email)
+        raise
+    client = request.client.host if request.client else "unknown"
+    service.record_attempts(client, payload.email)
     return {"data": {"message": "Akun berhasil dibuat. Silakan masuk."}}
 
 @router.post("/login")
@@ -34,7 +42,7 @@ def login(payload: LoginInput, request: Request, response: Response):
     except HTTPException as exc:
         if exc.status_code == 401:
             client = request.client.host if request.client else "unknown"
-            service.record_failed_attempts(client, payload.email)
+            service.record_attempts(client, payload.email)
         raise
     settings = get_settings()
     response.set_cookie(COOKIE, token, max_age=43200, httponly=True, secure=settings.session_cookie_secure, samesite=settings.session_cookie_samesite, path="/")
@@ -65,7 +73,13 @@ def profile(newbiestock_session: str | None = Cookie(default=None)):
 @router.post("/password/change")
 def change_password(payload: ChangePasswordInput, request: Request, newbiestock_session: str | None = Cookie(default=None)):
     check_request(request)  # Origin dan batas percobaan melindungi sandi.
-    service.change_password(newbiestock_session, payload.current_password, payload.new_password)
+    try:
+        service.change_password(newbiestock_session, payload.current_password, payload.new_password)
+    except HTTPException as exc:
+        if exc.status_code in (400, 422):
+            client = request.client.host if request.client else "unknown"
+            service.record_attempts(client)
+        raise
     return {"data": {"status": "password_changed"}}
 
 
