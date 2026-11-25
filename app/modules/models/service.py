@@ -69,3 +69,76 @@ def preview(token, model_id, as_of):
         "status": "research_preview_only",
         "interpretation": "Probabilitas model yang belum dikalibrasi; bukan confidence, sinyal, rekomendasi, atau prediksi yang diaktifkan.",
     }
+
+
+def train_research_model(token, symbol, source, cutoff):
+    """Train and persist a point-in-time research artifact; never activate it as a signal."""
+    import hashlib
+    import json
+    from datetime import timezone
+    from app.modules.market import repository as market_repository
+    from . import repository, training
+
+    authorize(token)
+    from app.modules.market.service import authorize as authorize_market
+    authorize_market(token)
+
+    symbol = symbol.strip().upper()
+    source = source.strip()
+    if not symbol or len(symbol) > 16 or not source or len(source) > 100:
+        raise HTTPException(422, "Simbol atau sumber data tidak valid")
+    if cutoff.utcoffset() is None:
+        raise HTTPException(422, "Cutoff wajib memiliki zona waktu")
+
+    rows = repository.load_prices(symbol, source, cutoff)
+    if len(rows) < 121:
+        raise HTTPException(422, "Riwayat harga belum cukup untuk training point-in-time")
+    try:
+        artifact, evaluation = training.fit(rows, cutoff)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from None
+
+    # Persist only reproducible research artifacts. Model activation and trade signals
+    # require a separate approval process and broader cross-sectional validation.
+    dataset_payload = [
+        {
+            "market_date": str(row["market_date"]),
+            "close_price": str(row["close_price"]),
+            "source_timestamp": row["source_timestamp"].isoformat(),
+            "fetched_at": row["fetched_at"].isoformat(),
+        }
+        for row in rows
+    ]
+    dataset_hash = hashlib.sha256(
+        json.dumps(dataset_payload, sort_keys=True, separators=(",", ":")).encode()
+    ).hexdigest()
+    artifact_hash = hashlib.sha256(
+        json.dumps(artifact, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
+    ).hexdigest()
+    cutoff_tag = cutoff.astimezone(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    version = f"logistic-baseline-{symbol.lower()}-{cutoff_tag}"
+    repository.save_model({
+        "version": version,
+        "model_type": "logistic_baseline",
+        "symbol": symbol,
+        "source": source,
+        "feature_version": training.FEATURE_VERSION,
+        "cutoff": cutoff,
+        "dataset_hash": dataset_hash,
+        "artifact_hash": artifact_hash,
+        "artifact": artifact,
+        "evaluation": evaluation,
+    })
+    return {
+        "version": version,
+        "model_type": "logistic_baseline",
+        "status": "research",
+        "symbol": symbol,
+        "source": source,
+        "training_cutoff": cutoff,
+        "feature_version": training.FEATURE_VERSION,
+        "dataset_hash": dataset_hash,
+        "artifact_hash": artifact_hash,
+        "evaluation": evaluation,
+        "interpretation": "Model tersimpan untuk evaluasi riset; belum aktif, belum terkalibrasi, dan tidak menghasilkan sinyal BUY/HOLD/SELL.",
+    }
