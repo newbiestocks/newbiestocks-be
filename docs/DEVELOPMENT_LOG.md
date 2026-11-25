@@ -565,3 +565,11 @@ runtime and tests.
 - Semua output tetap needs_human_review dan runtime_eligible=false; tidak memanggil importer, scoring, database, atau migration.
 - Tidak ada mapping konsep IDX atau klasifikasi issuer aktual yang diisi karena paket taxonomy resmi dan bukti filing issuer belum divalidasi.
 - Tidak ada dummy data, test, lint, build, atau migration.
+
+## Fundamental calculation engine (review only)
+
+- Menambahkan kalkulator offline untuk ROE, DER, revenue/earnings growth, PER, dan PBV dari observasi kanonis yang memiliki approval terpisah.
+- ROE mensyaratkan ekuitas instant pembuka dan penutup periode untuk rata-rata ekuitas; DER generik diblokir untuk banking, insurance, dan securities.
+- Growth memerlukan durasi sama, report scope/mata uang sama, dan periode bersebelahan; PER/PBV memerlukan timestamp harga dan share basis cocok.
+- Menjaga observation IDs, filing refs, SHA-256, serta available_at; hasil selalu needs_human_review dan runtime_eligible=false.
+- Tidak ada database, provider/network, importer, scoring, dummy data, tests, lint, build, atau migration.
