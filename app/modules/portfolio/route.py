@@ -92,3 +92,16 @@ def get_performance_history(
     from app.modules.market.service import authorize as authorize_market
     authorize_market(newbiestock_session)
     return {"data": repository.performance_history(uid, portfolio_id, source, limit)}
+
+
+@router.get("/{portfolio_id}/risk")
+def get_risk_exposure(
+    portfolio_id: int,
+    source: str = Query(..., min_length=1, max_length=100),
+    lookback: int = Query(250, ge=60, le=500),
+    newbiestock_session: str | None = Cookie(default=None),
+):
+    uid = service.authorize(newbiestock_session, 'portfolio.view')
+    from app.modules.market.service import authorize as authorize_market
+    authorize_market(newbiestock_session)
+    return {"data": repository.risk_exposure(uid, portfolio_id, source, lookback)}
