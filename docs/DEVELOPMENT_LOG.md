@@ -652,3 +652,13 @@ runtime and tests.
 - Semua sinyal memakai histori yang tersedia sebelum sesi eksekusi; fill/stop dan risk sizing yang sudah ada tetap berlaku.
 - Versi strategi berbeda disimpan pada riwayat backtest; tidak ada migrasi skema karena parameter/hasil berada pada JSON dan strategy_version string.
 - Tidak ada optimasi parameter, short/leverage, provider calls, dummy data, test, lint, build, atau migration.
+
+
+## Dividend ledger and issuer sector classification
+
+- Menambahkan arah mutasi kas `DIVIDEND`; penerimaan menambah kas dan hasil investasi, bukan modal eksternal. Reversal dividen juga tidak dihitung sebagai deposit/withdrawal pada TWR.
+- Migration 024 memperluas constraint cash ledger; migration 025 menambahkan registry klasifikasi IDX-IC dengan effective dates, HTTPS source, availability, evidence, status review, reviewer, dan audit.
+- Importer CSV memasukkan klasifikasi sebagai pending; tidak ada emiten/sektor contoh atau inferensi otomatis.
+- Endpoint admin permissioned mendukung review approve/reject dengan audit trail.
+- Sector allocation hanya menghitung klasifikasi approved yang efektif; konflik dan emiten tanpa klasifikasi ditampilkan terpisah.
+- Kedua migration belum dijalankan. Tidak ada data emiten dummy, test, lint, atau build.
