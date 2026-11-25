@@ -20,7 +20,8 @@ Nama file di atas contoh lokasi lokal, bukan file yang disediakan atau diverifik
 
 Output memuat:
 - SHA-256 dan ukuran arsip, jumlah anggota, schema, dan file linkbase.
-- Metadata `META-INF/taxonomyPackage.xml` bila tersedia: nama, versi, penerbit, tanggal publikasi, deskripsi, serta entry point dan dokumen entry point yang dinyatakan paket.
+- Metadata `META-INF/taxonomyPackage.xml` bila tersedia: nama, versi, penerbit, tanggal publikasi, deskripsi, serta entry point dan dokumen entry point yang dinyatakan paket. Setiap dokumen entry point ditampilkan dengan hasil resolusi ke anggota ZIP lokal.
+- Referensi `xs:import`, `xs:include`, dan `xs:redefine` menyimpan nilai `schemaLocation` asli serta target anggota ZIP yang berhasil di-resolve.
 - Target namespace, referensi import/include/redefine schema.
 - Konsep global XSD: QName, namespace, local name, schema ID, type, substitution group, abstract, nillable, period type, dan balance bila dideklarasikan langsung pada appinfo.
 - Label berdasarkan bahasa/role serta relasi presentation, calculation, dan definition yang locator-nya dapat di-resolve.
@@ -31,6 +32,7 @@ Output memuat:
 - ZIP dibaca langsung; tidak ada path extraction. Batas arsip 250 MiB, anggota 50 MiB, total ukuran tidak terkompresi 500 MiB, dan 20.000 anggota.
 - DTD/entity ditolak oleh defusedxml. Tidak ada HTTP, schema fetch, atau linkbase fetch.
 - Resolver locator hanya menerima URI relatif yang menunjuk anggota ZIP lokal dan ID schema yang tepat; URI eksternal, query, path keluar arsip, dan target yang tidak ditemukan tidak diikuti.
+- Referensi dokumen entry point dan `schemaLocation` juga hanya di-resolve ke anggota ZIP lokal; nilai asli tetap disimpan agar keputusan resolusi dapat diaudit.
 - QName lexical untuk atribut `type` dan `substitutionGroup` di-resolve menggunakan deklarasi namespace root schema; nilai lexical asli tetap dipertahankan.
 - Katalog belum menafsirkan seluruh XBRL specification. Custom arcrole, formula, table linkbase, typed dimension semantics, dan seluruh aturan taxonomy package belum dinormalisasi.
 - QName pada atribut XSD/linkbase lain yang belum didukung dapat tetap memerlukan resolusi khusus.
