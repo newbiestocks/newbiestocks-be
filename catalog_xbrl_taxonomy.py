@@ -399,6 +399,135 @@ def build_dimension_relationships(relationships, concepts):
     )
 
 
+
+def effective_dimension_arcs(relationships):
+    """Apply priority/prohibition to equivalent standard dimension arcs."""
+    grouped = defaultdict(list)
+    for relation in relationships:
+        arcrole = relation.get("arcrole") or ""
+        if "xbrl.org/int/dim/arcrole/" not in arcrole:
+            continue
+        key = (
+            relation.get("link_role"),
+            arcrole,
+            relation.get("source"),
+            relation.get("target"),
+        )
+        grouped[key].append(relation)
+
+    effective = []
+    suppressed = []
+    for key, arcs in sorted(grouped.items(), key=lambda item: tuple(value or "" for value in item[0])):
+        def priority(arc):
+            raw = arc.get("arc_attributes", {}).get("priority", "0")
+            try:
+                return int(raw)
+            except (TypeError, ValueError):
+                return 0
+
+        highest = max(priority(arc) for arc in arcs)
+        top = [arc for arc in arcs if priority(arc) == highest]
+        if any(arc.get("arc_attributes", {}).get("use") == "prohibited" for arc in top):
+            suppressed.extend(arcs)
+            continue
+        effective.extend(arc for arc in top if arc.get("arc_attributes", {}).get("use") != "prohibited")
+        suppressed.extend(arc for arc in arcs if arc not in top)
+
+    return effective, suppressed
+
+
+def build_dimension_network(relationships, concepts, max_paths=10000, max_depth=64):
+    """Build bounded dimensional relationship paths; does not validate contexts."""
+    known = {item["qname"]: item for item in concepts}
+    classified = build_dimension_relationships(relationships, concepts)
+    effective, suppressed = effective_dimension_arcs(relationships)
+
+    by_role_source = defaultdict(list)
+    for arc in effective:
+        arcrole = arc.get("arcrole") or ""
+        suffix = arcrole.rsplit("/", 1)[-1]
+        if suffix in ("hypercube-dimension", "dimension-domain", "domain-member"):
+            by_role_source[(arc.get("link_role"), arc.get("source"))].append(arc)
+
+    paths = []
+    truncated = False
+    starts = [
+        arc for arc in effective
+        if (arc.get("arcrole") or "").rsplit("/", 1)[-1] in ("all", "notAll")
+    ]
+    for start in starts:
+        relation_type = (start.get("arcrole") or "").rsplit("/", 1)[-1]
+        stack = [{
+            "node": start.get("target"),
+            "role": start.get("target_role") or start.get("link_role"),
+            "chain": [{
+                "relation_type": relation_type,
+                "source": start.get("source"),
+                "target": start.get("target"),
+                "link_role": start.get("link_role"),
+                "target_role": start.get("target_role"),
+                "context_element": start.get("context_element"),
+                "closed": start.get("closed"),
+            }],
+            "visited": frozenset({(start.get("link_role"), start.get("source"), start.get("target"), relation_type)}),
+        }]
+        while stack:
+            state = stack.pop()
+            if len(state["chain"]) >= max_depth:
+                continue
+            next_arcs = by_role_source.get((state["role"], state["node"]), [])
+            for arc in next_arcs:
+                suffix = (arc.get("arcrole") or "").rsplit("/", 1)[-1]
+                marker = (arc.get("link_role"), arc.get("source"), arc.get("target"), suffix)
+                if marker in state["visited"]:
+                    continue
+                chain = state["chain"] + [{
+                    "relation_type": suffix,
+                    "source": arc.get("source"),
+                    "target": arc.get("target"),
+                    "link_role": arc.get("link_role"),
+                    "target_role": arc.get("target_role"),
+                    "usable": arc.get("usable"),
+                }]
+                if suffix == "hypercube-dimension":
+                    paths.append({
+                        "primary_item": start.get("source"),
+                        "hypercube": start.get("target"),
+                        "arc_type": relation_type,
+                        "link_role": start.get("link_role"),
+                        "context_element": start.get("context_element"),
+                        "closed": start.get("closed"),
+                        "dimension": arc.get("target"),
+                        "dimension_kind": known.get(arc.get("target"), {}).get("concept_kind", "unresolved"),
+                        "relationship_chain": chain,
+                    })
+                    if len(paths) >= max_paths:
+                        truncated = True
+                        stack.clear()
+                        break
+                else:
+                    stack.append({
+                        "node": arc.get("target"),
+                        "role": arc.get("target_role") or arc.get("link_role"),
+                        "chain": chain,
+                        "visited": state["visited"] | {marker},
+                    })
+            if truncated:
+                break
+        if truncated:
+            break
+
+    return {
+        "effective_arc_count": len(effective),
+        "suppressed_arc_count": len(suppressed),
+        "dimension_path_count": len(paths),
+        "dimension_paths_truncated": truncated,
+        "dimension_paths": paths,
+        "classification_count": len(classified),
+        "note": "Traversal terbatas mengikuti targetRole; bukan validasi XBRL Dimensions penuh atau evaluasi context.",
+    }
+
+
 def build_catalog(path):
     size = path.stat().st_size
     if size <= 0 or size > MAX_ARCHIVE_BYTES:
@@ -505,6 +634,7 @@ def build_catalog(path):
             "relationship_sets": build_relationship_sets(relationships),
             "dimension_relationship_count": len(build_dimension_relationships(relationships, concepts)),
             "dimension_relationships": build_dimension_relationships(relationships, concepts),
+            "dimension_network": build_dimension_network(relationships, concepts),
             "instance_context_count": len(instance_contexts),
             "instance_contexts": instance_contexts,
             "mapping": {
