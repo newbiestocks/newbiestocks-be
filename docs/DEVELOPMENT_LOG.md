@@ -483,3 +483,12 @@ runtime and tests.
 - Status per fakta memisahkan invalid, needs_review/unknown, unresolved context, primary item yang tidak dikenal, serta fakta tanpa relasi hypercube.
 - Hasil hanya inspeksi struktural. Aturan XBRL relationship/effective relationship lengkap, conjunction antar ELR, typed-domain schema, dan full conformance belum dijamin.
 - Tidak ada data dummy, test/lint/build, atau migrasi. Belum ada klaim validasi menggunakan paket IDX dan filing nyata.
+
+
+## 2026-11-25 — Review normalisasi nilai fakta XBRL
+
+- Menambahkan pemeriksaan read-only atas signature entitas, periode, dimensi, unit, nilai raw/numeric, serta metadata `decimals` dan `precision`.
+- Duplicate facts dikelompokkan berdasarkan konsep, context, unit, dan language; nilai identik maupun konflik tetap berstatus needs_review, bukan keputusan conformance.
+- Nilai asli tidak diubah/dibulatkan dan tidak ada konversi skala atau unit otomatis.
+- Tidak ada koneksi database, request jaringan, data dummy, test/lint/build, atau migrasi.
+- Belum ada validasi terhadap paket taxonomy dan filing IDX nyata; hasil belum untuk fundamental scoring atau sinyal transaksi.
