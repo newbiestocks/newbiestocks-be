@@ -2,11 +2,11 @@
 
 ## Status
 
-- Migration chain source metadata has been reviewed from revision 001 through 025.
-- The chain is linear: `001_identity` is the root; each later revision points to the immediately preceding revision; `025_issuer_classification` is the current head in this feature branch.
+- Migration chain source metadata has been reviewed from revision 001 through 026.
+- The chain is linear: `001_identity` is the root; each later revision points to the immediately preceding revision; `026_market_intelligence` is the current head on `main`.
 - No migration was executed during this work.
 - This review is a source-level dependency audit, not a successful Alembic/PostgreSQL runtime validation.
-- Run the upgrade only after the final integrated backend PR has been merged into the deployment branch. The integrated PR contains the required application code and migration revisions; do not apply this runbook to a partial feature branch.
+- Run the upgrade only from the integrated `main` branch containing the application code and migration revisions 001–026; do not apply this runbook to a partial feature branch.
 
 ## Revision order
 
@@ -36,13 +36,13 @@
 | 022 | `022_source_preferences` | Per-user data-source preferences |
 | 023 | `023_xbrl_ingestion` | Raw XBRL document/fact storage |
 | 024 | `024_portfolio_dividends` | Cash ledger supports DIVIDEND |
-| 025 | `025_issuer_classification` | Evidence-backed IDX-IC issuer classification and review permission |
+| 025 | `025_issuer_classification` | Evidence-backed IDX-IC issuer classification and review permission |\n| 026 | `026_market_intelligence` | Active IDX issuer universe and daily market signal history |
 
-No schema migration was added for PRs #35–#40; those changes reuse the existing portfolio/backtest/model structures. PR #41 adds revisions 024–025.
+Revisions 024–025 add portfolio dividend ledger support and evidence-backed issuer classification. Revision 026 adds the issuer universe and persisted Market Intelligence signal history.
 
 ## Before upgrading
 
-1. Confirm the integrated backend PR is merged into the deployment branch and that its source contains the application code corresponding to migration head 025. If deploying without the integrated PR, merge every required feature PR in dependency order first.
+1. Confirm deployment uses the integrated backend `main` branch and contains the application code corresponding to migration head `026_market_intelligence`.
 2. Confirm the backend `.env` points to the intended development database `newbie_stocks`, not the default `postgres` database.
 3. Stop API workers and background workers that may write to the database.
 4. Take a PostgreSQL backup and verify the backup file is non-empty.
@@ -77,13 +77,13 @@ After verifying the backup and confirming that the intended branch contains revi
 .\.venv\Scripts\python.exe -m alembic current
 ```
 
-The expected current revision is `025_issuer_classification` for this feature set.
+The expected current revision is `026_market_intelligence` for the current `main` feature set.
 
 ## Post-upgrade checks
 
 Use DBeaver or psql to confirm:
 
-- `alembic_version` records `025_issuer_classification`.
+- `alembic_version` records `026_market_intelligence`.\n- `idx_issuer_universe` exists and contains only symbols imported from the explicitly supplied official-universe CSV.\n- `market_signal` exists and stores per-symbol, per-date, per-source signal snapshots.
 - `portfolio_cash_entry` accepts only DEPOSIT, WITHDRAW, or DIVIDEND.
 - `issuer_classification` exists and is initially empty; no issuer/sector records are seeded.
 - Permission `issuer.classification.manage` exists and is assigned to Super Admin.
@@ -99,10 +99,10 @@ Several revisions intentionally refuse destructive downgrade after data has been
 - 021 refuses when OHLCV or indicator snapshots exist.
 - 023 refuses when XBRL documents/facts exist.
 - 024 refuses when DIVIDEND entries exist.
-- 025 refuses when issuer classification evidence exists.
+- 025 refuses when issuer classification evidence exists.\n- 026 removes the universe and signal history tables; back up and confirm retention requirements before any downgrade.
 
 Do not drop these tables or use downgrade as a routine rollback after production data has been collected. Prepare a forward-fix migration and backup/restore plan instead.
 
 ## Not performed
 
-No local database access, migration execution, tests, lint, build, training, or backtest runtime was performed in this development sequence. Run the upgrade only after the integrated backend PR is merged, the target database identity is confirmed, and a verified backup is available.
+No local database access, migration execution, tests, lint, build, training, or backtest runtime was performed in this development sequence. The revision chain was reviewed from source only; PostgreSQL/Alembic runtime validation remains required. Run the upgrade only after the integrated backend PR is merged, the target database identity is confirmed, and a verified backup is available.
