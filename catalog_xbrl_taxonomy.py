@@ -1,0 +1,259 @@
+"""Bangun katalog taxonomy XBRL dari ZIP lokal, tanpa ekstraksi file atau akses jaringan."""
+import argparse
+from collections import defaultdict
+from pathlib import PurePosixPath
+import hashlib
+import json
+from pathlib import Path
+import re
+import zipfile
+
+from defusedxml import ElementTree as SafeET
+
+MAX_ARCHIVE_BYTES = 250 * 1024 * 1024
+MAX_MEMBER_BYTES = 50 * 1024 * 1024
+MAX_TOTAL_UNCOMPRESSED = 500 * 1024 * 1024
+MAX_MEMBERS = 20_000
+MAX_CONCEPTS = 100_000
+XLINK = "{http://www.w3.org/1999/xlink}"
+XML_LANG = "{http://www.w3.org/XML/1998/namespace}lang"
+XBRLI = "{http://www.xbrl.org/2003/instance}"
+XBRLDT = "{http://xbrl.org/2005/xbrldt}"
+LINK = "{http://www.xbrl.org/2003/linkbase}"
+XS = "{http://www.w3.org/2001/XMLSchema}"
+
+
+def sha256_file(path):
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def safe_member_name(name):
+    path = PurePosixPath(name)
+    return not path.is_absolute() and ".." not in path.parts and "\\" not in name
+
+
+def read_member(archive, info):
+    if info.file_size > MAX_MEMBER_BYTES:
+        raise ValueError(f"anggota ZIP terlalu besar: {info.filename}")
+    if not safe_member_name(info.filename):
+        raise ValueError(f"path ZIP tidak aman: {info.filename}")
+    return archive.read(info)
+
+
+def qname(namespace, local):
+    return f"{{{namespace}}}{local}" if namespace else local
+
+
+def resolve_href(href, schema_ids):
+    if not href or "#" not in href:
+        return None
+    file_part, fragment = href.rsplit("#", 1)
+    candidates = [fragment]
+    if file_part:
+        candidates.insert(0, f"{PurePosixPath(file_part).name}#{fragment}")
+    for candidate in candidates:
+        if candidate in schema_ids:
+            return schema_ids[candidate]
+    return None
+
+
+def parse_schema(name, root):
+    target_ns = root.attrib.get("targetNamespace", "")
+    concepts = []
+    ids = {}
+    for node in root.findall(f"{XS}element"):
+        local = node.attrib.get("name")
+        if not local:
+            continue
+        concept = {
+            "qname": qname(target_ns, local),
+            "namespace_uri": target_ns,
+            "local_name": local,
+            "schema_file": name,
+            "schema_id": node.attrib.get("id"),
+            "type": node.attrib.get("type"),
+            "substitution_group": node.attrib.get("substitutionGroup"),
+            "abstract": node.attrib.get("abstract", "false").lower() == "true",
+            "nillable": node.attrib.get("nillable", "false").lower() == "true",
+            "period_type": None,
+            "balance": None,
+        }
+        for annotation in node.findall(f"{XS}annotation/{XS}appinfo/*"):
+            kind = annotation.tag
+            if kind == f"{XBRLI}periodType":
+                concept["period_type"] = annotation.attrib.get("periodType")
+            elif kind == f"{XBRLI}balance":
+                concept["balance"] = annotation.attrib.get("balance")
+        concepts.append(concept)
+        if concept["schema_id"]:
+            ids[f"{PurePosixPath(name).name}#{concept['schema_id']}"] = concept["qname"]
+            ids[concept["schema_id"]] = concept["qname"]
+    return target_ns, concepts, ids
+
+
+def parse_linkbase(name, root, schema_ids, labels, relationships):
+    for link in root.iter():
+        if link.tag not in (f"{LINK}labelLink", f"{LINK}presentationLink",
+                            f"{LINK}calculationLink", f"{LINK}definitionLink"):
+            continue
+        locators = {}
+        resources = {}
+        for child in list(link):
+            if child.tag == f"{LINK}loc":
+                locators[child.attrib.get(f"{XLINK}label")] = resolve_href(
+                    child.attrib.get(f"{XLINK}href"), schema_ids
+                )
+            elif child.tag == f"{LINK}label":
+                resources[child.attrib.get(f"{XLINK}label")] = {
+                    "text": "".join(child.itertext()).strip(),
+                    "language": child.attrib.get(XML_LANG),
+                    "role": child.attrib.get(f"{XLINK}role"),
+                }
+        for child in list(link):
+            if child.tag == f"{LINK}labelArc":
+                concept = locators.get(child.attrib.get(f"{XLINK}from"))
+                label = resources.get(child.attrib.get(f"{XLINK}to"))
+                if concept and label and label["text"]:
+                    labels[concept].append({
+                        **label,
+                        "linkbase_file": name,
+                        "link_role": link.attrib.get(f"{XLINK}role"),
+                    })
+            elif child.tag in (f"{LINK}presentationArc", f"{LINK}calculationArc",
+                               f"{LINK}definitionArc"):
+                source = locators.get(child.attrib.get(f"{XLINK}from"))
+                target = locators.get(child.attrib.get(f"{XLINK}to"))
+                if source and target:
+                    relationships.append({
+                        "kind": child.tag.rsplit("}", 1)[-1].replace("Arc", ""),
+                        "source": source,
+                        "target": target,
+                        "link_role": link.attrib.get(f"{XLINK}role"),
+                        "arcrole": child.attrib.get(f"{XLINK}arcrole"),
+                        "order": child.attrib.get("order"),
+                        "weight": child.attrib.get("weight"),
+                        "preferred_label": child.attrib.get("preferredLabel"),
+                        "context_element": child.attrib.get(f"{XBRLDT}contextElement"),
+                        "linkbase_file": name,
+                    })
+
+
+def build_catalog(path):
+    size = path.stat().st_size
+    if size <= 0 or size > MAX_ARCHIVE_BYTES:
+        raise ValueError(f"ukuran ZIP harus 1 byte sampai {MAX_ARCHIVE_BYTES} byte")
+    archive_hash = sha256_file(path)
+    with zipfile.ZipFile(path) as archive:
+        infos = [item for item in archive.infolist() if not item.is_dir()]
+        if len(infos) > MAX_MEMBERS:
+            raise ValueError("jumlah anggota ZIP melebihi batas")
+        total = sum(item.file_size for item in infos)
+        if total > MAX_TOTAL_UNCOMPRESSED:
+            raise ValueError("total ukuran hasil dekompresi ZIP melebihi batas")
+        for item in infos:
+            if not safe_member_name(item.filename):
+                raise ValueError(f"path ZIP tidak aman: {item.filename}")
+            if item.file_size > MAX_MEMBER_BYTES:
+                raise ValueError(f"anggota ZIP terlalu besar: {item.filename}")
+        schemas = {}
+        schema_ids = {}
+        concepts = []
+        taxonomy_namespaces = set()
+        schema_names = {item.filename for item in infos if item.filename.lower().endswith(".xsd")}
+        linkbase_names = {item.filename for item in infos if item.filename.lower().endswith((".xml", ".xbrl")) and item.filename not in schema_names}
+        for name in sorted(schema_names):
+            root = SafeET.fromstring(read_member(archive, archive.getinfo(name)))
+            if root.tag != f"{XS}schema":
+                continue
+            namespace, found, ids = parse_schema(name, root)
+            schemas[name] = {"target_namespace": namespace}
+            if namespace:
+                taxonomy_namespaces.add(namespace)
+            concepts.extend(found)
+            schema_ids.update(ids)
+            for child in root:
+                if child.tag in (f"{XS}import", f"{XS}include", f"{XS}redefine"):
+                    schemas[name].setdefault("references", []).append({
+                        "kind": child.tag.rsplit("}", 1)[-1],
+                        "namespace": child.attrib.get("namespace"),
+                        "schema_location": child.attrib.get("schemaLocation"),
+                    })
+        if len(concepts) > MAX_CONCEPTS:
+            raise ValueError("jumlah konsep melebihi batas")
+        labels = defaultdict(list)
+        relationships = []
+        for name in sorted(linkbase_names):
+            raw = read_member(archive, archive.getinfo(name))
+            if not raw.lstrip().startswith(b"<"):
+                continue
+            try:
+                root = SafeET.fromstring(raw)
+            except Exception:
+                # Bukan XML taxonomy/linkbase; lewati tanpa mengeksekusi atau mengambil referensi eksternal.
+                continue
+            parse_linkbase(name, root, schema_ids, labels, relationships)
+
+        for concept in concepts:
+            concept["labels"] = sorted(
+                labels.get(concept["qname"], []),
+                key=lambda item: (item.get("language") or "", item.get("role") or "", item["text"]),
+            )
+        entry_points = []
+        for name in sorted(infos, key=lambda item: item.filename):
+            if name.filename.lower().endswith((".xsd", ".xml")) and (
+                "entry" in name.filename.lower() or "ep-" in name.filename.lower()
+            ):
+                entry_points.append(name.filename)
+        return {
+            "archive": {
+                "file_name": path.name,
+                "file_size": size,
+                "sha256": archive_hash,
+                "member_count": len(infos),
+                "taxonomy_schema_count": len(schemas),
+                "linkbase_file_count": len(linkbase_names),
+            },
+            "catalog_status": "taxonomy_catalog_unreviewed",
+            "network_access": False,
+            "archive_extraction": False,
+            "schemas": schemas,
+            "entry_point_candidates": entry_points,
+            "namespaces": sorted(taxonomy_namespaces),
+            "concept_count": len(concepts),
+            "concepts": sorted(concepts, key=lambda item: item["qname"]),
+            "relationship_count": len(relationships),
+            "relationships": relationships,
+            "mapping": {
+                "status": "not_applied",
+                "note": "Katalog taxonomy bukan mapping metrik fundamental yang disetujui.",
+            },
+        }
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description="Baca katalog schema/linkbase XBRL dari ZIP taxonomy lokal; tanpa ekstraksi atau jaringan."
+    )
+    parser.add_argument("archive", type=Path, help="ZIP taxonomy resmi yang sudah diperoleh secara sah")
+    parser.add_argument("--output", type=Path, required=True, help="Path JSON katalog")
+    args = parser.parse_args()
+    try:
+        result = build_catalog(args.archive)
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    except (OSError, ValueError, zipfile.BadZipFile, RuntimeError) as exc:
+        raise SystemExit(str(exc)) from None
+    print(
+        f"Katalog selesai: {result['concept_count']} konsep, "
+        f"{result['relationship_count']} relasi, output={args.output}"
+    )
+    print("READ ONLY: tidak ada ekstraksi ZIP, request jaringan, atau perubahan database.")
+    print("STATUS: taxonomy_catalog_unreviewed; mapping metrik tidak diterapkan.")
+
+
+if __name__ == "__main__":
+    main()
