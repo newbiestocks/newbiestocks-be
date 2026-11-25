@@ -10,7 +10,7 @@ import subprocess
 import sys
 import time
 from pathlib import Path
-from datetime import date, timedelta
+from datetime import timedelta
 
 from sqlalchemy import text
 
