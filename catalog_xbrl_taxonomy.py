@@ -435,11 +435,6 @@ def build_catalog(path):
                 taxonomy_namespaces.add(namespace)
             concepts.extend(found)
             schema_ids.update(ids)
-            for concept in found:
-                if concept.get("typed_domain_ref"):
-                    concept["typed_domain_qname"] = resolve_href(
-                        concept["typed_domain_ref"], name, schema_ids, archive_names
-                    )
             for child in root:
                 if child.tag in (f"{XS}import", f"{XS}include", f"{XS}redefine"):
                     schemas[name].setdefault("references", []).append({
@@ -450,6 +445,12 @@ def build_catalog(path):
                             child.attrib.get("schemaLocation"), name, archive_names
                         ),
                     })
+        # Resolve typedDomainRef only after all schemas have populated the full archive-path ID index.
+        for concept in concepts:
+            if concept.get("typed_domain_ref"):
+                concept["typed_domain_qname"] = resolve_href(
+                    concept["typed_domain_ref"], concept["schema_file"], schema_ids, archive_names
+                )
         if len(concepts) > MAX_CONCEPTS:
             raise ValueError("jumlah konsep melebihi batas")
         labels = defaultdict(list)
