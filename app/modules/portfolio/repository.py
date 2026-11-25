@@ -367,13 +367,17 @@ def analytics(user_id, portfolio_id, source):
                 ),
                 latest AS (
                     SELECT * FROM eligible WHERE effective_from=latest_effective_from
+                ),
+                conflict_counts AS (
+                    SELECT symbol, COUNT(DISTINCT sector_code || '|' || sector_name) AS sector_conflicts
+                    FROM latest GROUP BY symbol
                 )
-                SELECT symbol, sector_code, sector_name, source_url, evidence_ref,
-                       available_at, reviewed_at,
-                       COUNT(DISTINCT sector_code || '|' || sector_name)
-                           OVER (PARTITION BY symbol) AS sector_conflicts
+                SELECT latest.symbol, latest.sector_code, latest.sector_name,
+                       latest.source_url, latest.evidence_ref, latest.available_at,
+                       latest.reviewed_at, conflict_counts.sector_conflicts
                 FROM latest
-                ORDER BY symbol, available_at DESC, reviewed_at DESC, id DESC
+                JOIN conflict_counts USING (symbol)
+                ORDER BY latest.symbol, latest.available_at DESC, latest.reviewed_at DESC, latest.id DESC
             """), {"market_date": latest_market_date, **sector_params}).mappings().all()
             sector_by_symbol = {}
             conflict_symbols = set()
