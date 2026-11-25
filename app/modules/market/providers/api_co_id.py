@@ -32,6 +32,7 @@ def fetch_daily(symbol: str, start: date | None = None, end: date | None = None,
     rows = []
     pages = 0
     next_cursor = None
+    source_as_of = None
     with httpx.Client(timeout=httpx.Timeout(20.0, connect=10.0), follow_redirects=False) as client:
         while pages < max_pages:
             if next_cursor:
@@ -58,9 +59,10 @@ def fetch_daily(symbol: str, start: date | None = None, end: date | None = None,
                 raise ApiCoIdError("Format data.data Daily bukan array.")
             rows.extend(page_rows)
             meta = wrapper.get("meta") or {}
+            source_as_of = meta.get("as_of") or source_as_of
             next_cursor = meta.get("cursor")
             pages += 1
             if not next_cursor:
                 break
 
-    return rows, pages, bool(next_cursor)
+    return rows, pages, bool(next_cursor), source_as_of
