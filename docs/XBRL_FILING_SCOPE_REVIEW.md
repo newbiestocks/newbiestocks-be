@@ -61,3 +61,8 @@ Filing annual/interim, audited/unaudited, original/restated tetap ditampilkan se
 - Context period diringkas untuk inspeksi; validasi lengkap terhadap aturan filing belum dilakukan.
 
 Tidak ada filing contoh, dummy data, database, test/lint/build, atau migrasi yang disertakan.
+
+
+## Rekonsiliasi YTD dan periode interim
+
+Setelah filing scope direview, tambahkan `fiscal_year_start` dan `period_basis` pada manifest untuk menjalankan [XBRL_INTERIM_PERIOD_RECONCILIATION.md](XBRL_INTERIM_PERIOD_RECONCILIATION.md). Tool membedakan context duration yang dimulai pada awal tahun buku dari durasi lainnya, lalu membuat kandidat selisih kumulatif. Nilai hasil bukan otomatis nilai kuartal; waktu publikasi kedua sumber tetap dibawa untuk menjaga analisis as-of.
