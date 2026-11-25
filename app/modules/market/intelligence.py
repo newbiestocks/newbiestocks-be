@@ -1,6 +1,6 @@
 """Conservative, explainable daily signals from one validated OHLCV source."""
 import json
-from datetime import date, datetime, timezone
+from datetime import date, datetime
 from decimal import Decimal
 from zoneinfo import ZoneInfo
 
@@ -173,15 +173,6 @@ def _no_signal(symbol, source, signal_date, market_date, source_timestamp, reaso
 def publish_daily(symbols=None, sources=None, signal_date=None):
     """Persist one immutable daily decision per symbol and source."""
     as_of = signal_date or datetime.now(WIB).date()
-    params = {}
-    where = []
-    if symbols:
-        where.append("symbol = ANY(:symbols)")
-        params["symbols"] = list(symbols)
-    if sources:
-        where.append("source = ANY(:sources)")
-        params["sources"] = list(sources)
-    predicate = ("WHERE " + " AND ".join(where)) if where else ""
     default_source = sources[0] if sources else "yahoo.finance"
     with get_engine().connect() as connection:
         pairs = connection.execute(text("""SELECT u.symbol, COALESCE(mc.source,:default_source) AS source
