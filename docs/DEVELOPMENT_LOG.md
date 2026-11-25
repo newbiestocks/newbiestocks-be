@@ -425,3 +425,12 @@ runtime and tests.
 - Relasi linkbase kini mempertahankan atribut arc lengkap selain metadata inti, termasuk targetRole, contextElement, closed, usable, priority/use, dan atribut lain untuk audit.
 - Ini belum melakukan traversal targetRole atau validasi applicability hypercube/dimension; data tetap metadata mentah dan belum menjadi mapping fundamental.
 - Tidak ada data dummy, test/lint/build, atau migrasi.
+
+
+## 2026-11-25 — Relationship set dan context instance XBRL
+
+- Tambahkan pengelompokan relationship set berdasarkan kind, extended link role, dan arcrole tanpa membuang atribut arc.
+- Jika ZIP berisi XBRL instance XML, katalog mengekstrak context ID, identifier entitas, instant/startDate/endDate/forever, explicitMember, typedMember, segment, dan scenario.
+- Typed member dipertahankan sebagai XML mentah; tidak dilakukan interpretasi nilai dimensi atau mapping akun.
+- Context extraction dibatasi 100.000 context; pembacaan tetap lokal, read-only, dan menggunakan parser XML yang menolak DTD/entity.
+- Tidak ada data dummy, test/lint/build, atau migrasi. Semua migrasi ditahan sampai akhir proyek.
