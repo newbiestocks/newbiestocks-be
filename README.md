@@ -250,6 +250,10 @@ Status sinkronisasi worker dicatat pada `provider_sync` untuk provider `api.co.i
 
 Kuota tidak dapat dijamin habis pada angka tertentu: jumlah request bergantung ticker dan halaman yang diambil. Hindari memasukkan seluruh saham tanpa kebutuhan. Sinkronisasi harian bukan feed real-time.
 
+## Fundamental Scoring
+
+Endpoint `GET /api/v1/stocks/{symbol}/fundamentals/score` menghasilkan skor heuristik 0–100 per sumber dari ROE, growth, DER, PER, dan PBV yang benar-benar diimpor. Sumber tidak dicampur. Nilai hanya dihitung jika minimal dua kategori tersedia; selain itu `score` bernilai null. Unit yang tidak dikenali dan metrik yang tidak tersedia tidak dinilai. Ambang adalah heuristik awal, belum disesuaikan sektor, dan bukan sinyal BUY/HOLD/SELL atau rekomendasi. Detail bobot, ambang, cakupan, dan caveat ada di `docs/FUNDAMENTAL_SCORING.md`.
+
 ## Ringkasan fundamental point-in-time
 
 Endpoint `GET /api/v1/stocks/{symbol}/fundamentals/summary` menampilkan satu observasi terakhir untuk setiap kombinasi metrik dan sumber berdasarkan periode fiskal, waktu ketersediaan, serta waktu impor. Parameter `source` dan `as_of` opsional; `as_of` wajib memiliki zona waktu dan tidak boleh berada di masa depan. Data yang baru diimpor setelah waktu acuan tidak akan muncul. Periode antar-metrik dapat berbeda dan nilai tetap mengikuti sumber aslinya; endpoint tidak mengarang rasio atau memberi rekomendasi. Fitur ini memakai tabel `stock_fundamental` dari migrasi `015_fundamental`, sehingga tidak menambah migrasi.
