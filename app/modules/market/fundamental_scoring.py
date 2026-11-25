@@ -94,25 +94,28 @@ def _solvency(metrics):
 def _valuation(metrics):
     per = _reported(metrics, "per", MULTIPLE_UNITS)
     pbv = _reported(metrics, "pbv", MULTIPLE_UNITS)
-    components = []
+    earned = Decimal("0")
+    possible = Decimal("0")
     evidence = {}
     if per is not None and per > 0:
-        components.append(
+        earned += (
             Decimal("13") if per <= 10 else
             Decimal("10") if per <= 15 else
             Decimal("7") if per <= 25 else Decimal("4")
         )
+        possible += Decimal("13")
         evidence["per"] = str(per)
     if pbv is not None and pbv > 0:
-        components.append(
+        earned += (
             Decimal("12") if pbv <= 1 else
             Decimal("9") if pbv <= 2 else
             Decimal("6") if pbv <= 4 else Decimal("3")
         )
+        possible += Decimal("12")
         evidence["pbv"] = str(pbv)
-    if not components:
+    if possible == 0:
         return None, {}
-    return sum(components, Decimal("0")) / Decimal(len(components)) * Decimal("2"), evidence
+    return earned / possible * Decimal("25"), evidence
 
 
 def calculate_fundamental_score(symbol, source, metrics, as_of):
