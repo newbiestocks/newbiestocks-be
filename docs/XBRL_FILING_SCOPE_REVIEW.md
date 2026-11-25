@@ -36,7 +36,7 @@ Satu record manifest dipasangkan berdasarkan SHA-256 file asli yang tercatat dal
 ## Menjalankan
 
 ```powershell
-.\\.venv\\Scripts\\python.exe .\-m scripts.xbrl.review_xbrl_filing_scope .\\data\\parsed .\\data\\filing-manifest.json --output .\\data\\filing-scope-review.json
+.\\.venv\\Scripts\\python.exe -m scripts.xbrl.review_xbrl_filing_scope .\\data\\parsed .\\data\\filing-manifest.json --output .\\data\\filing-scope-review.json
 ```
 
 Direktori input berisi JSON hasil `scripts.xbrl.parse_xbrl`. Manifest hanya metadata lokal yang diisi berdasarkan dokumen sumber resmi. Dokumen hasil parser juga wajib memiliki `symbol`, `filing_ref`, `taxonomy_version`, `entry_point`, dan report scope yang eksplisit; isi `filing_ref` dengan ID/nomor filing resmi ketika menjalankan parser.
