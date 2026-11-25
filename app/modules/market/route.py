@@ -95,3 +95,13 @@ def get_fundamental_score(
         raise HTTPException(422, "Waktu acuan harus memiliki zona waktu dan tidak di masa depan")
     cutoff = as_of or now
     return {"data": service.fundamental_score(symbol, source, cutoff)}
+
+
+@router.get("/sources")
+def get_data_sources(
+    data_type: str = Query("prices", pattern="^(prices|fundamentals)$"),
+    newbiestock_session: str | None = Cookie(default=None),
+):
+    """Daftar sumber yang memang sudah mempunyai data di database."""
+    service.authorize(newbiestock_session)
+    return {"data": repository.available_sources(data_type), "meta": {"data_type": data_type}}
