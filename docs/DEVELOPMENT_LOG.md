@@ -548,3 +548,11 @@ runtime and tests.
 - Menyimpan waktu publikasi kedua sumber dan `candidate_available_at`; restatement yang terbit belakangan tidak dapat dipakai sebelum kedua sumber tersedia.
 - Kandidat tetap `needs_human_review` dan `runtime_eligible=false`; tidak menghitung TTM, tidak menulis database, dan tidak melakukan normalisasi otomatis.
 - Tidak ada data emiten contoh/dummy, test/lint/build, atau migrasi.
+
+
+## 2026-11-25 — XBRL TTM candidate review
+
+- Menambahkan `review_xbrl_ttm.py` untuk membentuk kandidat TTM dari empat delta periode durasi yang tepat berurutan.
+- Memastikan identitas emiten, konsep, unit, dimensi, entitas, report scope, taxonomy version, dan entry point sama; mendukung lintas batas fiscal year.
+- Menetapkan candidate availability berdasarkan publikasi paling akhir dari sumber delta.
+- Seluruh nilai tetap kandidat review, bukan TTM final; tidak ada database, mapping fundamental, test/lint/build, atau migrasi.
