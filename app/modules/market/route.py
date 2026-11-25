@@ -76,3 +76,22 @@ def get_fundamental_summary(
         raise HTTPException(422, "Waktu acuan harus memiliki zona waktu dan tidak di masa depan")
     cutoff = as_of or now
     return {"data": repository.fundamental_summary(symbol, source, cutoff)}
+
+
+@stocks_router.get("/{symbol}/fundamentals/score")
+def get_fundamental_score(
+    symbol: str,
+    source: str | None = Query(None, max_length=100),
+    as_of: datetime | None = None,
+    newbiestock_session: str | None = Cookie(default=None),
+):
+    """Skor heuristik fundamental per sumber dari data point-in-time."""
+    service.authorize(newbiestock_session)
+    symbol = symbol.strip().upper()
+    if not re.fullmatch(r"[A-Z0-9.^-]{1,16}", symbol):
+        raise HTTPException(422, "Simbol tidak valid")
+    now = datetime.now(timezone.utc)
+    if as_of and (as_of.utcoffset() is None or as_of > now):
+        raise HTTPException(422, "Waktu acuan harus memiliki zona waktu dan tidak di masa depan")
+    cutoff = as_of or now
+    return {"data": service.fundamental_score(symbol, source, cutoff)}
