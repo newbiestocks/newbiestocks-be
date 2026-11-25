@@ -11,7 +11,7 @@ def load_bars(connection, symbol, source, start, end):
     return [dict(row) for row in rows]
 
 def store(connection, uid, request_id, request_hash, parameters, result):
-    row = connection.execute(text("INSERT INTO backtest_run(user_id,request_id,request_hash,strategy_version,parameters,result) VALUES (:uid,:rid,:hash,'sma_5_20_v1',CAST(:parameters AS jsonb),CAST(:result AS jsonb)) ON CONFLICT(user_id,request_id) DO NOTHING RETURNING id"), {'uid':uid,'rid':str(request_id),'hash':request_hash,'parameters':json.dumps(parameters),'result':json.dumps(result)}).mappings().first()
+    row = connection.execute(text("INSERT INTO backtest_run(user_id,request_id,request_hash,strategy_version,parameters,result) VALUES (:uid,:rid,:hash,'sma_5_20_point_in_time_v2',CAST(:parameters AS jsonb),CAST(:result AS jsonb)) ON CONFLICT(user_id,request_id) DO NOTHING RETURNING id"), {'uid':uid,'rid':str(request_id),'hash':request_hash,'parameters':json.dumps(parameters),'result':json.dumps(result)}).mappings().first()
     if row: return {'id':row['id'], 'replayed':False}
     previous = connection.execute(text('SELECT id,request_hash FROM backtest_run WHERE user_id=:uid AND request_id=:rid'), {'uid':uid,'rid':str(request_id)}).mappings().one()
     if previous['request_hash'] != request_hash: raise HTTPException(409, 'ID permintaan sudah dipakai untuk parameter berbeda')
