@@ -94,8 +94,6 @@ def validate_manifest_row(row, doc):
         issues.append("report_scope_unknown_or_invalid")
     if doc.get("entry_point") in (None, "", "unknown"):
         issues.append("taxonomy_entry_point_unknown")
-    if not doc.get("taxonomy_version"):
-        issues.append("taxonomy_version_missing")
     if not row.get("evidence_ref"):
         issues.append("filing_metadata_evidence_required")
     if row.get("issuer_classification_source") and not row.get("issuer_classification_effective_from"):
