@@ -368,3 +368,5 @@ Preview mewajibkan klasifikasi issuer dan filing yang disetujui, taxonomy finger
 `GET /api/v1/portfolios/{portfolio_id}/analytics?source=...` menggabungkan ledger portofolio dan satu sumber harga untuk menghitung equity, realized/unrealized P&L, return atas modal bersih, serta konsentrasi posisi. Data yang hilang tidak diisi nol. Dividen, sector allocation, historical drawdown, dan time-weighted return belum tersedia. Panduan: [docs/PORTFOLIO_INTELLIGENCE.md](docs/PORTFOLIO_INTELLIGENCE.md).
 
 Endpoint `GET /api/v1/portfolios/{portfolio_id}/performance?source=...` merekonstruksi histori equity, TWR, volatilitas, dan drawdown dari ledger serta harga harian; metrik agregat ditahan jika coverage harga tidak lengkap. Lihat [docs/PORTFOLIO_INTELLIGENCE.md](docs/PORTFOLIO_INTELLIGENCE.md).
+
+Endpoint `GET /api/v1/portfolios/{portfolio_id}/risk?source=...` menambahkan historical VaR, expected shortfall, volatilitas, dan korelasi antarposisi dengan coverage minimum 60 sesi. Lihat [docs/PORTFOLIO_INTELLIGENCE.md](docs/PORTFOLIO_INTELLIGENCE.md).
