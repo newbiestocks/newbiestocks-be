@@ -5,6 +5,7 @@ from pydantic import BaseModel, ConfigDict
 from app.modules.auth import repository as auth_repository
 from app.modules.auth import service as auth_service
 from app.modules.auth.route import check_origin
+from app.modules.market import repository as market_repository
 from . import repository
 
 router = APIRouter(prefix="/api/v1/settings", tags=["settings"])
@@ -32,7 +33,8 @@ def _validate_source(source, data_type):
         return
     if not source.strip() or len(source) > 100:
         raise HTTPException(422, "Sumber data tidak valid")
-    if source not in {item["id"] for item in repository.available_sources(data_type)}:
+    available = market_repository.available_sources(data_type)
+    if source not in {item["id"] for item in available}:
         raise HTTPException(422, f"Sumber {data_type} belum memiliki data tersimpan")
 
 
