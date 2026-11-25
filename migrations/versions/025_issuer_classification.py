@@ -25,6 +25,7 @@ def upgrade():
         sa.Column("review_status", sa.String(16), nullable=False, server_default="pending"),
         sa.Column("reviewer_id", sa.BigInteger(), sa.ForeignKey("mst_user.id", ondelete="RESTRICT"), nullable=True),
         sa.Column("reviewed_at", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("review_note", sa.String(500), nullable=True),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
         sa.UniqueConstraint(
             "symbol", "classification_system", "effective_from", "source_url",
