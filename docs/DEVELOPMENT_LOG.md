@@ -556,3 +556,12 @@ runtime and tests.
 - Memastikan identitas emiten, konsep, unit, dimensi, entitas, report scope, taxonomy version, dan entry point sama; mendukung lintas batas fiscal year.
 - Menetapkan candidate availability berdasarkan publikasi paling akhir dari sumber delta.
 - Seluruh nilai tetap kandidat review, bukan TTM final; tidak ada database, mapping fundamental, test/lint/build, atau migrasi.
+
+## XBRL fundamental mapping preview
+
+- Menambahkan jembatan read-only dari fakta instance XBRL ke kandidat metrik fundamental kanonis.
+- Wajib exact taxonomy fingerprint dan QName, filing approval manifest, klasifikasi issuer efektif yang approved, bukti mapping approved, izin metric dictionary, report-scope/period policy, serta allowlist unit/dimensi persis.
+- Menjaga provenance filing/dokumen, context, dimensi, decimals/precision, bukti reviewer, dan point-in-time availability.
+- Semua output tetap needs_human_review dan runtime_eligible=false; tidak memanggil importer, scoring, database, atau migration.
+- Tidak ada mapping konsep IDX atau klasifikasi issuer aktual yang diisi karena paket taxonomy resmi dan bukti filing issuer belum divalidasi.
+- Tidak ada dummy data, test, lint, build, atau migration.
