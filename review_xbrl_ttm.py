@@ -54,7 +54,6 @@ def identity(candidate):
         candidate.get("report_scope"),
         candidate.get("taxonomy_version"),
         candidate.get("entry_point"),
-        candidate.get("fiscal_year_start"),
     )
 
 
@@ -115,7 +114,7 @@ def build_ttm(payload):
                         "report_scope": key[5],
                         "taxonomy_version": key[6],
                         "entry_point": key[7],
-                        "fiscal_year_start": key[8],
+                        "fiscal_year_starts": sorted({part.get("fiscal_year_start") for part in path if part.get("fiscal_year_start")}),
                         "ttm_period_start": first["_start"].isoformat(),
                         "ttm_period_end": last["_end"].isoformat(),
                         "span_days": span_days,
@@ -136,7 +135,7 @@ def build_ttm(payload):
                         "warning": "TTM adalah penjumlahan empat kandidat delta berurutan, bukan metrik final. Review kesetaraan akuntansi, restatement, perubahan kebijakan, akurasi decimals, dan cakupan periode sebelum digunakan.",
                     })
                     return
-                next_start = current["_end"].fromordinal(current["_end"].toordinal() + 1)
+                next_start = date.fromordinal(current["_end"].toordinal() + 1)
                 for next_item in by_start.get(next_start, []):
                     path.append(next_item)
                     extend(next_item)
