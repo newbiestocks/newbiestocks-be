@@ -27,7 +27,7 @@ def canonical_text(value):
 def context_signature(context):
     if not isinstance(context, dict):
         return None
-    period_keys = ("instant", "start_date", "startDate", "end_date", "endDate", "forever", "period_kind")
+    period_keys = ("instant", "start", "end", "forever", "period_kind")
     period = {key: context.get(key) for key in period_keys if context.get(key) is not None}
     dimensions = []
     for item in context.get("dimensions") or []:
