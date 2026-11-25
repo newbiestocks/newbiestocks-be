@@ -370,3 +370,7 @@ Preview mewajibkan klasifikasi issuer dan filing yang disetujui, taxonomy finger
 Endpoint `GET /api/v1/portfolios/{portfolio_id}/performance?source=...` merekonstruksi histori equity, TWR, volatilitas, dan drawdown dari ledger serta harga harian; metrik agregat ditahan jika coverage harga tidak lengkap. Lihat [docs/PORTFOLIO_INTELLIGENCE.md](docs/PORTFOLIO_INTELLIGENCE.md).
 
 Endpoint `GET /api/v1/portfolios/{portfolio_id}/risk?source=...` menambahkan historical VaR, expected shortfall, volatilitas, dan korelasi antarposisi dengan coverage minimum 60 sesi. Lihat [docs/PORTFOLIO_INTELLIGENCE.md](docs/PORTFOLIO_INTELLIGENCE.md).
+
+### ML & backtesting research
+
+The existing SMA point-in-time backtest now reports expanded risk/performance metrics and a buy-and-hold reference. Logistic research training uses a purged time holdout plus expanding-window walk-forward evaluation. All outputs remain research-only. See [docs/ML_BACKTESTING.md](docs/ML_BACKTESTING.md).
