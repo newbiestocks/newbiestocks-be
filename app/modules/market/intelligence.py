@@ -224,6 +224,7 @@ def list_signals(signal_date=None, signal=None, limit=50, offset=0, symbol=None)
             signal,score,confidence,data_status,rationale,risk_notes,created_at
             FROM market_signal WHERE signal_date=:signal_date
             AND (CAST(:signal AS text) IS NULL OR signal=:signal)
+            AND (CAST(:symbol AS text) IS NULL OR symbol=:symbol)
             ORDER BY CASE signal WHEN 'BUY' THEN 1 WHEN 'HOLD' THEN 2 WHEN 'SELL' THEN 3 ELSE 4 END,
             score DESC NULLS LAST,symbol,source LIMIT :limit OFFSET :offset"""),
             {"signal_date": as_of, "signal": signal, "symbol": symbol, "limit": limit, "offset": offset}).mappings().all()
