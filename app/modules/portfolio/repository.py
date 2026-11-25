@@ -104,12 +104,12 @@ def move_cash(user_id, portfolio_id, payload):
                 raise HTTPException(409, "ID permintaan sudah dipakai untuk mutasi berbeda")
             return {"id": prior['id'], "replayed": True}
         amount = money(payload.amount)
-        cash = account['cash'] + amount if payload.direction == 'DEPOSIT' else account['cash'] - amount
+        cash = account['cash'] + amount if payload.direction in ('DEPOSIT', 'DIVIDEND') else account['cash'] - amount
         if cash < 0: raise HTTPException(422, "Saldo kas tidak cukup")
         if cash >= LIMIT: raise HTTPException(422, "Saldo melebihi kapasitas")
         connection.execute(text("UPDATE portfolio SET cash=:cash WHERE id=:pid"), {"cash": cash, "pid": portfolio_id})
         row = connection.execute(text("INSERT INTO portfolio_cash_entry(portfolio_id, request_id, direction, amount, note) VALUES (:pid,:rid,:direction,:amount,:note) RETURNING id"), {"pid": portfolio_id, "rid": str(payload.request_id), "direction": payload.direction, "amount": amount, "note": payload.note}).mappings().one()
-        label = 'Setoran' if payload.direction == 'DEPOSIT' else 'Penarikan'
+        label = {'DEPOSIT': 'Setoran', 'WITHDRAW': 'Penarikan', 'DIVIDEND': 'Dividen'}[payload.direction]
         connection.execute(text("INSERT INTO notification(user_id, kind, message) SELECT :uid,'portfolio_cash',:message WHERE EXISTS (SELECT 1 FROM notification_setting WHERE user_id=:uid AND in_app_enabled)"), {"uid": user_id, "message": f"{label} kas Rp {amount} berhasil dicatat."})
         return {"id": row['id'], "replayed": False}
 
@@ -183,10 +183,10 @@ def reverse_cash_entry(user_id, portfolio_id, entry_id, payload):
         if connection.execute(text("SELECT 1 FROM portfolio_cash_entry WHERE reversal_of=:eid"), {"eid": entry_id}).first(): raise HTTPException(409, "Mutasi kas sudah dibatalkan")
         cash = account['cash']
         # Membatalkan setoran mengurangi kas; kas tidak boleh menjadi negatif (mis. sudah dipakai membeli saham).
-        new_cash = cash - target['amount'] if target['direction'] == 'DEPOSIT' else cash + target['amount']
+        new_cash = cash - target['amount'] if target['direction'] in ('DEPOSIT', 'DIVIDEND') else cash + target['amount']
         if new_cash < 0: raise HTTPException(422, "Kas tidak cukup untuk membatalkan setoran ini (sudah terpakai)")
         if new_cash >= LIMIT: raise HTTPException(422, "Saldo melebihi kapasitas")
-        reverse_direction = 'WITHDRAW' if target['direction'] == 'DEPOSIT' else 'DEPOSIT'
+        reverse_direction = 'WITHDRAW' if target['direction'] in ('DEPOSIT', 'DIVIDEND') else 'DEPOSIT'
         connection.execute(text("UPDATE portfolio SET cash=:cash WHERE id=:pid"), {"cash": new_cash, "pid": portfolio_id})
         row = connection.execute(text("INSERT INTO portfolio_cash_entry(portfolio_id, request_id, direction, amount, note, reversal_of, reversal_reason) VALUES (:pid,:rid,:direction,:amount,:note,:eid,:reason) RETURNING id"), {"pid": portfolio_id, "rid": str(payload.request_id), "direction": reverse_direction, "amount": target['amount'], "note": f"Pembatalan mutasi #{entry_id}", "eid": entry_id, "reason": payload.reason}).mappings().one()
         _audit(connection, portfolio_id, user_id, 'reverse_cash_entry', {"entry_id": entry_id, "reversal_id": row['id'], "direction": target['direction'], "amount": target['amount'], "reason": payload.reason, "before": {"cash": cash}, "after": {"cash": new_cash}})
@@ -263,7 +263,8 @@ def analytics(user_id, portfolio_id, source):
         cash_flows = connection.execute(text("""
             SELECT
                 COALESCE(SUM(CASE WHEN c.direction='DEPOSIT' THEN c.amount ELSE 0 END), 0) AS deposits,
-                COALESCE(SUM(CASE WHEN c.direction='WITHDRAW' THEN c.amount ELSE 0 END), 0) AS withdrawals
+                COALESCE(SUM(CASE WHEN c.direction='WITHDRAW' THEN c.amount ELSE 0 END), 0) AS withdrawals,
+                COALESCE(SUM(CASE WHEN c.direction='DIVIDEND' THEN c.amount ELSE 0 END), 0) AS dividends
             FROM portfolio_cash_entry c
             WHERE c.portfolio_id=:pid
               AND c.reversal_of IS NULL
@@ -362,15 +363,16 @@ def analytics(user_id, portfolio_id, source):
                 "reason": "Belum ada snapshot valuasi portofolio historis; drawdown dan time-weighted return tidak dihitung.",
             },
             "dividends": {
-                "available": False,
-                "reason": "Ledger saat ini belum memiliki jenis transaksi dividen khusus.",
+                "available": True,
+                "cash_received": str(cash_flows["dividends"]),
+                "note": "Dividen dicatat manual sebagai arus kas DIVIDEND; bukti pembayaran harus disimpan oleh pengguna di note/evidence workflow.",
             },
             "sector_allocation": {
                 "available": False,
                 "reason": "Klasifikasi sektor emiten yang disetujui belum tersedia di ledger portofolio.",
             },
             "status": "historical_snapshot",
-            "calculation_note": "Return dihitung terhadap modal bersih (opening cash + deposit - withdrawal), bukan time-weighted return. Tidak memasukkan dividen yang belum dicatat.",
+            "calculation_note": "Return dihitung terhadap modal bersih (opening cash + deposit - withdrawal), bukan time-weighted return. Dividen yang dicatat sebagai DIVIDEND masuk ke P/L, bukan modal eksternal.",
         }
 
 
@@ -461,9 +463,9 @@ def performance_history(user_id, portfolio_id, source, limit=250):
                 original = cash_by_id.get(row["reversal_of"])
                 if original is None:
                     raise HTTPException(409, "Ledger reversal kas tidak memiliki transaksi asal")
-                flow = -flow if original["direction"] == "DEPOSIT" else flow
+                flow = (-flow if original["direction"] == "DEPOSIT" else flow) if original["direction"] in ("DEPOSIT", "WITHDRAW") else Decimal("0")
             else:
-                flow = flow if row["direction"] == "DEPOSIT" else -flow
+                flow = flow if row["direction"] == "DEPOSIT" else (-flow if row["direction"] == "WITHDRAW" else Decimal("0"))
             cash_flow_by_date[local_date(row["created_at"])] += flow
 
         cash = account["opening_cash"]
@@ -480,12 +482,12 @@ def performance_history(user_id, portfolio_id, source, limit=250):
                 _, _, kind, row = events[event_index]
                 if kind == "cash":
                     if row["reversal_of"] is None:
-                        cash += row["amount"] if row["direction"] == "DEPOSIT" else -row["amount"]
+                        cash += row["amount"] if row["direction"] in ("DEPOSIT", "DIVIDEND") else -row["amount"]
                     else:
                         original = cash_by_id.get(row["reversal_of"])
                         if original is None:
                             raise HTTPException(409, "Ledger reversal kas tidak memiliki transaksi asal")
-                        cash += -row["amount"] if original["direction"] == "DEPOSIT" else row["amount"]
+                        cash += -row["amount"] if original["direction"] in ("DEPOSIT", "DIVIDEND") else row["amount"]
                 else:
                     qty, basis = positions.get(row["symbol"], (0, Decimal("0")))
                     if row["reversal_of"] is None:
