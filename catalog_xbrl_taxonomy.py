@@ -73,7 +73,10 @@ def resolve_href(href, source_name, schema_ids, archive_names):
     parsed = urlsplit(href)
     if parsed.scheme or parsed.netloc or parsed.query or not parsed.fragment:
         return None
-    candidate = resolve_archive_reference(parsed.path, source_name, archive_names)
+    if parsed.path:
+        candidate = resolve_archive_reference(parsed.path, source_name, archive_names)
+    else:
+        candidate = source_name if source_name in archive_names else None
     if not candidate:
         return None
     return schema_ids.get(f"{candidate}#{parsed.fragment}")
@@ -194,10 +197,11 @@ def parse_schema(name, root, raw, archive_names):
             "period_type": None,
             "balance": None,
             "typed_domain_ref": node.attrib.get(f"{XBRLDT}typedDomainRef"),
+            "typed_domain_qname": None,
             "concept_kind": (
-                "dimension" if (node.attrib.get("substitutionGroup") or "").endswith(":dimensionItem")
-                else "hypercube" if (node.attrib.get("substitutionGroup") or "").endswith(":hypercubeItem")
-                else "domain" if (node.attrib.get("substitutionGroup") or "").endswith(":domainItem")
+                "dimension" if resolve_lexical_qname(node.attrib.get("substitutionGroup"), prefixes) == f"{XBRLDT}dimensionItem"
+                else "hypercube" if resolve_lexical_qname(node.attrib.get("substitutionGroup"), prefixes) == f"{XBRLDT}hypercubeItem"
+                else "domain" if resolve_lexical_qname(node.attrib.get("substitutionGroup"), prefixes) == f"{XBRLDT}domainItem"
                 else "ordinary"
             ),
         }
@@ -209,8 +213,7 @@ def parse_schema(name, root, raw, archive_names):
                 concept["balance"] = (annotation.text or "").strip() or annotation.attrib.get("balance")
         concepts.append(concept)
         if concept["schema_id"]:
-            ids[f"{PurePosixPath(name).name}#{concept['schema_id']}"] = concept["qname"]
-            ids[concept["schema_id"]] = concept["qname"]
+            ids[f"{name}#{concept['schema_id']}"] = concept["qname"]
     return target_ns, concepts, ids
 
 
@@ -346,6 +349,56 @@ def build_relationship_sets(relationships):
     return result
 
 
+
+def build_dimension_relationships(relationships, concepts):
+    """Classify standard XBRL Dimensions arcs without inferring applicability."""
+    known = {item["qname"]: item for item in concepts}
+    arcrole_suffixes = {
+        "all": "hypercube_all",
+        "notAll": "hypercube_not_all",
+        "hypercube-dimension": "hypercube_dimension",
+        "dimension-domain": "dimension_domain",
+        "domain-member": "domain_member",
+        "dimension-default": "dimension_default",
+    }
+    result = []
+    for relation in relationships:
+        arcrole = relation.get("arcrole") or ""
+        suffix = arcrole.rsplit("/", 1)[-1]
+        if "xbrl.org/int/dim/arcrole/" not in arcrole or suffix not in arcrole_suffixes:
+            continue
+        source = relation.get("source")
+        target = relation.get("target")
+        result.append({
+            "relation_type": arcrole_suffixes[suffix],
+            "arcrole": arcrole,
+            "link_role": relation.get("link_role"),
+            "source_qname": source,
+            "source_kind": known.get(source, {}).get("concept_kind", "unresolved"),
+            "target_qname": target,
+            "target_kind": known.get(target, {}).get("concept_kind", "unresolved"),
+            "target_role": relation.get("target_role"),
+            "context_element": relation.get("context_element"),
+            "closed": relation.get("closed"),
+            "usable": relation.get("usable"),
+            "order": relation.get("order"),
+            "priority": relation.get("arc_attributes", {}).get("priority"),
+            "use": relation.get("arc_attributes", {}).get("use"),
+            "source_resolved": source in known,
+            "target_resolved": target in known,
+        })
+    return sorted(
+        result,
+        key=lambda item: (
+            item.get("link_role") or "",
+            item["relation_type"],
+            item.get("source_qname") or "",
+            item.get("order") or "",
+            item.get("target_qname") or "",
+        ),
+    )
+
+
 def build_catalog(path):
     size = path.stat().st_size
     if size <= 0 or size > MAX_ARCHIVE_BYTES:
@@ -381,7 +434,12 @@ def build_catalog(path):
             if namespace:
                 taxonomy_namespaces.add(namespace)
             concepts.extend(found)
-            schema_ids.update({f"{name}#{key.split('#', 1)[-1]}": value for key, value in ids.items() if "#" in key})
+            schema_ids.update(ids)
+            for concept in found:
+                if concept.get("typed_domain_ref"):
+                    concept["typed_domain_qname"] = resolve_href(
+                        concept["typed_domain_ref"], name, schema_ids, archive_names
+                    )
             for child in root:
                 if child.tag in (f"{XS}import", f"{XS}include", f"{XS}redefine"):
                     schemas[name].setdefault("references", []).append({
@@ -444,6 +502,8 @@ def build_catalog(path):
             "relationship_count": len(relationships),
             "relationships": relationships,
             "relationship_sets": build_relationship_sets(relationships),
+            "dimension_relationship_count": len(build_dimension_relationships(relationships, concepts)),
+            "dimension_relationships": build_dimension_relationships(relationships, concepts),
             "instance_context_count": len(instance_contexts),
             "instance_contexts": instance_contexts,
             "mapping": {
