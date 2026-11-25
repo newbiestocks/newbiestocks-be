@@ -140,7 +140,7 @@ def review_issuer_classification(actor_id, classification_id, review_status, rev
             raise HTTPException(409, "Klasifikasi sudah direview; buat evidence baru untuk koreksi")
         updated = connection.execute(text("""
             UPDATE issuer_classification
-            SET review_status=:status, reviewer_id=:actor, reviewed_at=now(),
+            SET review_status=:status, reviewer_id=:actor, reviewed_at=GREATEST(now(), available_at),
                 review_note=:note
             WHERE id=:id AND review_status='pending'
             RETURNING id, symbol, classification_system, sector_code, sector_name,
