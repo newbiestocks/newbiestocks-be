@@ -85,6 +85,13 @@ def validate_inputs(payload, approvals, as_of):
         approval = approval_by_id.get(identity)
         if not approval or approval.get("status") != "approved":
             continue
+        # Bind approval to the exact observation provenance/value, not only its ID.
+        for field in ("file_sha256", "filing_ref", "metric", "value", "available_at"):
+            if approval.get(field) != row.get(field):
+                approval = None
+                break
+        if approval is None:
+            continue
         required = ("symbol", "metric", "value", "unit", "period_type",
                     "period_end", "report_scope", "source", "source_url",
                     "filing_ref", "file_sha256", "available_at", "fetched_at")
@@ -162,7 +169,7 @@ def emit(symbol, metric, value, unit, inputs, formula, caveats):
     }
 
 
-def calculate(rows, market, sector_profiles):
+def calculate(rows, market, sector_profiles, as_of):
     results, issues = [], []
     by_symbol = sorted({x["symbol"] for x in rows})
     market_rows = {}
@@ -173,7 +180,7 @@ def calculate(rows, market, sector_profiles):
         try:
             observed_at = timestamp(item.get("observed_at"), "market observed_at")
             price = decimal_value(item.get("close"))
-            if price is None or price <= ZERO:
+            if price is None or price <= ZERO or observed_at > as_of:
                 continue
         except ValueError:
             continue
@@ -309,7 +316,7 @@ def main():
         market = load_json(args.market_prices, "market prices")
         if market.get("schema_version") != 1:
             raise ValueError("market prices schema_version harus 1")
-        results, issues = calculate(observations, market, sectors)
+        results, issues = calculate(observations, market, sectors, as_of)
         output = {"schema_version": 1, "calculated_at": as_of.isoformat(),
                   "summary": {"approved_observations_used": len(observations),
                               "calculation_candidates": len(results), "review_issues": len(issues),
