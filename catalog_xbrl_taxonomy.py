@@ -50,12 +50,12 @@ def qname(namespace, local):
     return f"{{{namespace}}}{local}" if namespace else local
 
 
-def resolve_href(href, source_name, schema_ids, archive_names):
-    """Resolve only local archive members; never follow external or escaping URIs."""
+def resolve_archive_reference(href, source_name, archive_names):
+    """Resolve a relative package/schema reference to an exact ZIP member."""
     if not href:
         return None
     parsed = urlsplit(href)
-    if parsed.scheme or parsed.netloc or parsed.query or not parsed.fragment:
+    if parsed.scheme or parsed.netloc or parsed.query or parsed.fragment:
         return None
     relative = unquote(parsed.path)
     if not relative:
@@ -63,7 +63,18 @@ def resolve_href(href, source_name, schema_ids, archive_names):
     candidate = posixpath.normpath(posixpath.join(posixpath.dirname(source_name), relative))
     if candidate.startswith("/") or candidate == ".." or candidate.startswith("../"):
         return None
-    if candidate not in archive_names:
+    return candidate if candidate in archive_names else None
+
+
+def resolve_href(href, source_name, schema_ids, archive_names):
+    """Resolve only local archive members; never follow external or escaping URIs."""
+    if not href:
+        return None
+    parsed = urlsplit(href)
+    if not parsed.fragment:
+        return None
+    candidate = resolve_archive_reference(parsed.path, source_name, archive_names)
+    if not candidate:
         return None
     return schema_ids.get(f"{candidate}#{parsed.fragment}")
 
@@ -145,11 +156,21 @@ def parse_taxonomy_package(archive, infos):
                 if href:
                     entry["documents"].append(href)
         if entry["documents"]:
+            resolved = []
+            for href in entry["documents"]:
+                member = resolve_archive_reference(href, name, names)
+                resolved.append({
+                    "href": href,
+                    "archive_member": member,
+                    "exists_in_archive": member is not None,
+                    "is_schema": bool(member and member.lower().endswith(".xsd")),
+                })
+            entry["resolved_documents"] = resolved
             package["entry_points"].append(entry)
     return package
 
 
-def parse_schema(name, root, raw):
+def parse_schema(name, root, raw, archive_names):
     target_ns = root.attrib.get("targetNamespace", "")
     prefixes = namespace_prefixes(raw)
     concepts = []
@@ -263,7 +284,7 @@ def build_catalog(path):
             root = SafeET.fromstring(raw)
             if root.tag != f"{XS}schema":
                 continue
-            namespace, found, ids = parse_schema(name, root, raw)
+            namespace, found, ids = parse_schema(name, root, raw, archive_names)
             schemas[name] = {"target_namespace": namespace}
             if namespace:
                 taxonomy_namespaces.add(namespace)
@@ -275,6 +296,9 @@ def build_catalog(path):
                         "kind": child.tag.rsplit("}", 1)[-1],
                         "namespace": child.attrib.get("namespace"),
                         "schema_location": child.attrib.get("schemaLocation"),
+                        "resolved_schema_location": resolve_archive_reference(
+                            child.attrib.get("schemaLocation"), name, archive_names
+                        ),
                     })
         if len(concepts) > MAX_CONCEPTS:
             raise ValueError("jumlah konsep melebihi batas")
