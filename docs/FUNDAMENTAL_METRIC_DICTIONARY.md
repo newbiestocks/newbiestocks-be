@@ -15,7 +15,7 @@
 ## Validation
 
 ```powershell
-.\\.venv\\Scripts\\python.exe .\-m scripts.xbrl.validate_fundamental_metric_dictionary .\\data\\mapping-registry.json .\\config\\fundamental_metric_dictionary.json --output .\\data\\metric-semantic-review.json
+.\\.venv\\Scripts\\python.exe -m scripts.xbrl.validate_fundamental_metric_dictionary .\\data\\mapping-registry.json .\\config\\fundamental_metric_dictionary.json --output .\\data\\metric-semantic-review.json
 ```
 
 The tool is read-only. It reports blocked mappings and leaves all mappings runtime-ineligible.
