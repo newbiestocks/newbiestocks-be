@@ -511,3 +511,13 @@ runtime and tests.
 - Semua hasil tetap `needs_review` dan runtime-ineligible sampai diverifikasi secara independen terhadap daftar resmi IDX.
 - Referensi resmi IDX XBRL dan guidebook dicatat di dokumentasi.
 - Tidak ada data emiten contoh/dummy, database, jaringan, test/lint/build, atau migrasi.
+
+
+## 2026-11-25 — Canonical fundamental metric dictionary for XBRL
+
+- Menambahkan kamus semantik untuk seluruh kode metrik fundamental yang diterima importer saat ini.
+- Menandai metrik turunan (PER, PBV, ROE, DER, growth) agar tidak dipetakan langsung ke satu fakta XBRL.
+- Menahan `dividend` karena definisi legacy belum membedakan total dividen, dividen per saham, dan dividend yield.
+- Menambahkan validator registry yang memeriksa kode metrik, period type, dan kebijakan unit/dimensi; seluruh hasil tetap runtime-ineligible.
+- Tidak membuat mapping konsep per sektor karena paket taxonomy dan filing resmi belum diperiksa.
+- Tidak ada database, dummy data, test/lint/build, atau migrasi.
