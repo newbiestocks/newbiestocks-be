@@ -1,4 +1,5 @@
 """Validasi permintaan penugasan role."""
+from typing import Literal
 from pydantic import BaseModel, Field, field_validator
 
 class UserRolesInput(BaseModel):
@@ -23,3 +24,16 @@ class RolePermissionsInput(BaseModel):
 
 class UserStatusInput(BaseModel):
     is_active: bool = Field(strict=True)
+
+
+class IssuerClassificationReviewInput(BaseModel):
+    review_status: Literal['approved', 'rejected']
+    review_note: str = Field(min_length=5, max_length=500)
+
+    @field_validator('review_note')
+    @classmethod
+    def clean_review_note(cls, value):
+        value = value.strip()
+        if len(value) < 5:
+            raise ValueError('Catatan review wajib diisi')
+        return value

@@ -151,9 +151,9 @@ Akun baru dan akun yang sudah ada tetap ber-role User. Untuk menetapkan Super Ad
 
 Menu Pengguna dan Role hanya muncul untuk akun dengan `user.view`; penggantian role dan permission memerlukan `role.manage` yang diverifikasi kembali di backend. Perubahan berlaku kepada semua pengguna yang memiliki role terkait, dicatat di `role_audit`, dan meminta konfirmasi. Super Admin aktif terakhir serta permission dasarnya dilindungi. Akun dapat dinonaktifkan dengan permission `user.update`; semua sesi akun tersebut dicabut. Audit administrasi tersedia dengan permission `system.audit`. Pendaftaran pengguna masih melalui halaman login.
 
-## Backtest SMA point-in-time terbatas
+## Multi-strategy backtest point-in-time (research only)
 
-Menu Backtest menjalankan satu strategi long-only SMA 5/20 versi `sma_5_20_v1` untuk satu simbol dan satu sumber, selama maksimal 730 hari. Sinyal untuk suatu hari hanya memakai bar dengan tanggal lebih lama yang `source_timestamp` dan `fetched_at`-nya sudah tersedia sebelum tengah malam Asia/Jakarta pada hari tersebut. Bar eksekusi/valuasi hanya dipakai jika timestamp sumber tidak sebelum hari pasar dan sumber serta impor tersedia paling lambat tengah malam hari berikutnya. Akibatnya, data historis yang baru diimpor belakangan tidak boleh dianggap tersedia di masa lalu; hasil dapat berstatus tidak lengkap dan metrik total dikosongkan.
+Menu Backtest menjalankan strategi long/cash SMA 5/20 (`sma_5_20_point_in_time_v3`), EMA 9/21 (`ema_9_21_point_in_time_v1`), atau RSI 14 mean-reversion (`rsi_14_reversion_point_in_time_v1`) untuk satu simbol dan satu sumber, selama maksimal 730 hari. Sinyal hanya memakai bar yang telah tersedia sebelum tengah malam Asia/Jakarta pada hari eksekusi. Bar eksekusi/valuasi hanya dipakai jika timestamp sumber dan waktu impor tersedia paling lambat tengah malam hari berikutnya. Data historis yang baru diimpor belakangan tidak dianggap tersedia di masa lalu; hasil dapat berstatus tidak lengkap dan metrik total dikosongkan. Hasil menyertakan return, CAGR, volatilitas, Sharpe risk-free nol, drawdown, benchmark buy-and-hold, win rate, profit factor, realized P/L, dan exposure. Seluruhnya simulasi research, bukan eksekusi broker atau rekomendasi.
 
 Beli saat SMA 5 melintasi ke atas SMA 20, dengan ukuran dari kalkulator risiko deterministik berdasarkan penutupan terakhir yang sudah diketahui dan limit pada harga tersebut. Fill hipotetis menggunakan penutupan hari simulasi berikutnya plus slippage dan hanya diterima jika tidak melebihi limit. Jual saat persilangan turun atau stop teramati dari penutupan yang telah diketahui, dengan fill hipotetis penutupan berikutnya dikurangi slippage. Stop bukan eksekusi intraday dan gap dapat memperbesar kerugian. Fee, slippage, lot, risiko dan batas likuiditas manual dicatat; belum ada data volume aktual, antrean order, dividen, corporate action, pajak, survivorship bias atau verifikasi kalender bursa. Ekuitas akhir menandai posisi terbuka pada penutupan terakhir tanpa fee jual hipotetis. Hasil bukan prediksi atau jaminan.
 
@@ -249,3 +249,135 @@ Interval minimum 60 menit, default 1440 menit. Maksimum 50 ticker per worker; de
 Status sinkronisasi worker dicatat pada `provider_sync` untuk provider `api.co.id`. Endpoint terproteksi `GET /api/v1/market/data-status?source=api.co.id&stale_after_days=5` menampilkan tanggal candle terakhir, waktu fetch, status fresh/stale, dan status siklus worker. Endpoint hanya membaca database dan tidak menghubungi provider. Ambang freshness default lima hari kalender untuk memberi toleransi akhir pekan/libur; sesuaikan melalui parameter 1–30 hari.
 
 Kuota tidak dapat dijamin habis pada angka tertentu: jumlah request bergantung ticker dan halaman yang diambil. Hindari memasukkan seluruh saham tanpa kebutuhan. Sinkronisasi harian bukan feed real-time.
+
+## Fundamental Scoring
+
+Endpoint `GET /api/v1/stocks/{symbol}/fundamentals/score` menghasilkan skor heuristik 0–100 per sumber dari ROE, growth, DER, PER, dan PBV yang benar-benar diimpor. Sumber tidak dicampur. Nilai hanya dihitung jika minimal dua kategori tersedia; selain itu `score` bernilai null. Unit yang tidak dikenali dan metrik yang tidak tersedia tidak dinilai. Ambang adalah heuristik awal, belum disesuaikan sektor, dan bukan sinyal BUY/HOLD/SELL atau rekomendasi. Detail bobot, ambang, cakupan, dan caveat ada di `docs/FUNDAMENTAL_SCORING.md`.
+
+## Ringkasan fundamental point-in-time
+
+Endpoint `GET /api/v1/stocks/{symbol}/fundamentals/summary` menampilkan satu observasi terakhir untuk setiap kombinasi metrik dan sumber berdasarkan periode fiskal, waktu ketersediaan, serta waktu impor. Parameter `source` dan `as_of` opsional; `as_of` wajib memiliki zona waktu dan tidak boleh berada di masa depan. Data yang baru diimpor setelah waktu acuan tidak akan muncul. Periode antar-metrik dapat berbeda dan nilai tetap mengikuti sumber aslinya; endpoint tidak mengarang rasio atau memberi rekomendasi. Fitur ini memakai tabel `stock_fundamental` dari migrasi `015_fundamental`, sehingga tidak menambah migrasi.
+
+## Pemilihan sumber data
+
+Backend menyediakan `GET /api/v1/market/sources?data_type=prices` dan `data_type=fundamentals` untuk menampilkan **sumber yang benar-benar sudah memiliki data tersimpan**. Hasil menyertakan jumlah observasi, periode awal/terakhir, dan waktu impor terakhir. Filter sumber pada endpoint harga dan fundamental menerima ID sumber yang dipilih; nilai kosong berarti seluruh sumber. Sumber fundamental dapat berasal dari impor CSV dan nama sumber dicatat sesuai asal data, bukan diasumsikan dari nama file.
+
+Adapter sinkronisasi OHLCV harian tersedia untuk Api.co.id dan Yahoo Finance melalui `yfinance`; default tetap Api.co.id, sedangkan Yahoo dipilih secara eksplisit dengan `--source yahoo.finance`. Yahoo bukan API resmi, bukan realtime, dan penggunaan `yfinance` ditujukan untuk personal/riset; jangan gunakan untuk redistribusi atau komersialisasi tanpa hak yang sesuai. Data Yahoo disimpan raw (`auto_adjust=False`), sehingga corporate action dapat menimbulkan diskontinuitas. Pemilihan sumber tersedia di halaman Data Saham, Screener, dan Fundamental; masing-masing menampilkan sumber yang benar-benar sudah diimpor untuk jenis datanya. Sumber baru tidak akan ditampilkan sebagai tersedia sebelum ada observasi yang benar-benar tersimpan. Dataset pihak ketiga atau situs IDX belum otomatis terintegrasi; setiap adapter perlu validasi lisensi, kualitas, simbol, penyesuaian corporate action, dan freshness terlebih dahulu.
+
+
+
+## Preferensi sumber data
+
+Pengguna dapat menyimpan sumber default harga/teknikal dan fundamental per akun melalui halaman Sumber Data. Preferensi hanya mengatur pilihan awal filter; sumber yang berbeda tetap dipisahkan dan tidak dicampur. Endpoint pengaturan memvalidasi bahwa sumber yang dipilih memang sudah memiliki data tersimpan. Detail API dan migrasi ada di [`docs/SOURCE_PREFERENCES.md`](docs/SOURCE_PREFERENCES.md). Migrasi `022_source_preferences` bergantung pada `021_market_screener` dan `020_portfolio_reversal`; periksa revision database dan backup sebelum menjalankan migrasi.
+
+
+## Perbandingan sumber harga
+
+Menu Perbandingan Sumber dan endpoint `GET /api/v1/stocks/{symbol}/prices/compare` membandingkan harga penutupan dua sumber pada tanggal yang sama, menampilkan sesi yang hilang dan selisih absolut/persentase. Hasil hanya pemeriksaan historis; tidak menganggap provider yang berbeda otomatis salah, tidak merata-ratakan harga, dan bukan sinyal transaksi. Detail perhitungan dan batasan ada di [`docs/SOURCE_COMPARISON.md`](docs/SOURCE_COMPARISON.md).
+
+
+## Impor fundamental dengan provenance
+
+Impor laporan fundamental melalui `import_fundamentals.py` mendukung validasi awal `--dry-run`, pengecekan label sumber, URL dokumen, waktu publikasi (`available_at`), waktu pengambilan (`fetched_at`), dan deduplikasi observasi identik. Panduan format CSV, penggunaan sumber resmi, dan batas ekstraksi XBRL/PDF ada di [`docs/FUNDAMENTAL_IMPORT.md`](docs/FUNDAMENTAL_IMPORT.md).
+
+
+## Fondasi ingestion XBRL IDX
+
+Backend menyediakan parser read-only untuk instance XBRL XML lokal melalui `parse_xbrl.py`. Parser mempertahankan QName konsep, context/periode, dimensi, unit, nilai mentah, decimals/precision, hash file, dan provenance filing. Parser tidak mengunduh dokumen, tidak menulis database, tidak melakukan mapping akun, dan tidak menghasilkan metrik fundamental atau sinyal transaksi. Panduan penggunaan, batasan, dan rancangan migrasi ada di [docs/XBRL_INGESTION.md](docs/XBRL_INGESTION.md).
+
+Migrasi draft `023_xbrl_ingestion` menyiapkan tabel dokumen dan fakta mentah. **Migrasi belum dijalankan**; periksa revision database dan backup terlebih dahulu. Hasil parser tetap berstatus `parsed_unmapped` sampai mapping taxonomy versi/entry point direview.
+
+
+## Katalog taxonomy XBRL
+
+`catalog_xbrl_taxonomy.py` membaca ZIP taxonomy lokal tanpa ekstraksi file atau akses jaringan, lalu menghasilkan katalog konsep, label, relasi schema/linkbase, serta metadata dan deklarasi entry point dari `taxonomyPackage.xml` bila tersedia. Resolver locator, dokumen entry point, dan referensi schema dibatasi ke anggota ZIP lokal; QName `type`/`substitutionGroup` menyertakan bentuk ter-resolve, dan katalog mempertahankan metadata dimensi/hypercube serta atribut definition arc. Relationship set dikelompokkan berdasarkan role/arcrole; standard XBRL Dimensions arcs diklasifikasikan memakai QName taxonomy, termasuk typedDomainRef; resolver terbatas menerapkan priority/prohibition dan traversal targetRole untuk membentuk jalur dimensi/member, tanpa mengklaim validasi hypercube penuh. Context instance lokal juga dapat dibaca termasuk periode serta dimensi eksplisit/typed; validator struktural awal memeriksa QName dimension/member, duplicate dimension, domain/member network, default member, dan typedDomainRef. Pemeriksaan applicability hypercube terhadap konsep fakta belum dilakukan. Output tetap `taxonomy_catalog_unreviewed`; belum ada mapping fundamental. Panduan dan batasannya ada di [docs/XBRL_TAXONOMY_CATALOG.md](docs/XBRL_TAXONOMY_CATALOG.md).
+
+
+## Evaluasi applicability fakta dan hypercube XBRL
+
+`validate_xbrl_applicability.py` menggabungkan JSON hasil parser instance dengan katalog taxonomy lokal untuk menghubungkan QName fakta (kandidat primary item), context, relasi `all`/`notAll`, hypercube, dan dimensi. Pemeriksaan awal meliputi contextElement, required/default dimensions, explicit member pada jaringan dimensi, `usable=false`, dan dimensi tambahan pada closed hypercube. Hasil per fakta memisahkan invalid, unknown, dan structurally_satisfied. Ini bukan validator XBRL penuh, bukan mapping fundamental, dan tidak boleh digunakan langsung untuk scoring atau sinyal transaksi. Tool hanya membaca file lokal dan tidak mengakses database/jaringan. Panduan: [docs/XBRL_FACT_HYPERCUBE.md](docs/XBRL_FACT_HYPERCUBE.md).
+
+
+## Review normalisasi fakta XBRL
+
+`review_xbrl_facts.py` membuat signature context/unit/periode dan menandai metadata nilai serta kelompok duplicate facts untuk review sebelum mapping fundamental. Nilai raw tidak diubah, tidak ada pembulatan/konversi unit, dan duplicate group bukan keputusan valid/invalid. Tool lokal/read-only tanpa DB/jaringan. Panduan: [docs/XBRL_FACT_NORMALIZATION.md](docs/XBRL_FACT_NORMALIZATION.md).
+
+
+## Registry mapping akun XBRL per sektor
+
+`validate_xbrl_mapping_registry.py` memeriksa struktur registry mapping konsep taxonomy ke metrik fundamental per sektor, mengikat registry ke fingerprint katalog konsep, dan mensyaratkan evidence/reviewer/unit/dimensions policy untuk status approved. Tidak ada mapping IDX yang diisi tanpa bukti taxonomy dan filing. Mapping yang belum approved tidak eligible untuk runtime. Tool hanya validasi file lokal, tidak mengaktifkan mapping atau menulis database. Panduan: [docs/IDX_XBRL_SECTOR_MAPPING.md](docs/IDX_XBRL_SECTOR_MAPPING.md).
+
+
+## Review IDX XBRL issuer entry point
+
+`review_idx_entry_points.py` memeriksa file CSV assignment emiten ke delapan entry point taxonomy IDX, termasuk tanggal efektif dan provenance. Hasil selalu `needs_review` dan tidak eligible untuk runtime sampai diverifikasi terhadap daftar resmi. Entry point pelaporan XBRL dipisahkan dari klasifikasi sektor IDX-IC. Panduan: [docs/IDX_XBRL_ENTRY_POINT_REVIEW.md](docs/IDX_XBRL_ENTRY_POINT_REVIEW.md).
+
+
+## Fundamental metric dictionary for XBRL review
+
+`config/fundamental_metric_dictionary.json` mendefinisikan semantik internal untuk seluruh kode metrik yang diterima importer fundamental. Jalankan `validate_fundamental_metric_dictionary.py` terhadap registry untuk memblokir pemetaan langsung bagi metrik turunan atau metrik yang definisinya belum tuntas. Ini bukan registry mapping akun IDX; semua hasil tetap perlu review akuntansi dan tidak eligible runtime. Lihat [docs/FUNDAMENTAL_METRIC_DICTIONARY.md](docs/FUNDAMENTAL_METRIC_DICTIONARY.md).
+
+
+## Sector accounting review policy for XBRL
+
+`config/xbrl_sector_accounting_review_policy.json` provides review checklists for banking, insurance, securities, financing, and non-financial operating issuers. These are accounting review archetypes, **not official IDX-IC sector codes** and not issuer classifications. The XBRL mapping validator accepts `--sector-policy` and requires effective-dated issuer classification and accounting evidence before a mapping can be marked reviewed. It never enables runtime mappings. See [docs/XBRL_SECTOR_ACCOUNTING_REVIEW.md](docs/XBRL_SECTOR_ACCOUNTING_REVIEW.md).
+
+
+## XBRL filing scope review
+
+`review_xbrl_filing_scope.py` memeriksa metadata filing yang dipasangkan dengan hash SHA-256 dokumen asli dari output parser. Tool membedakan annual/interim, consolidated/standalone, audited/reviewed/unaudited, original/restated, periode, taxonomy version, dan entry point. Ia hanya membentuk grup kandidat perbandingan yang benar-benar sebanding secara metadata; tidak memilih filing otomatis dan seluruh hasil runtime-ineligible. Panduan: [docs/XBRL_FILING_SCOPE_REVIEW.md](docs/XBRL_FILING_SCOPE_REVIEW.md).
+
+
+## XBRL interim period reconciliation
+
+`review_xbrl_interim_periods.py` meninjau context durasi kumulatif YTD dan menghasilkan kandidat delta antar-periode dengan provenance dan waktu publikasi kedua filing. Delta tidak disetujui sebagai nilai kuartal secara otomatis. Tambahkan `fiscal_year_start` dan `period_basis` pada manifest. Panduan: [docs/XBRL_INTERIM_PERIOD_RECONCILIATION.md](docs/XBRL_INTERIM_PERIOD_RECONCILIATION.md).
+
+
+## XBRL TTM candidate review
+
+`review_xbrl_ttm.py` menyusun kandidat trailing twelve months dari empat delta durasi yang tepat berurutan, konsisten secara emiten/konsep/unit/dimensi/scope/taxonomy, dan dapat melintasi batas tahun buku. Hasil tetap review-only dan runtime-ineligible. Panduan: [docs/XBRL_TTM_REVIEW.md](docs/XBRL_TTM_REVIEW.md).
+
+### XBRL fundamental mapping preview
+
+Setelah fakta XBRL, taxonomy, klasifikasi issuer, persetujuan filing, dan bukti mapping direview, buat preview metrik kanonis yang hanya untuk review:
+
+~~~powershell
+.\.venv\Scripts\python.exe .\preview_xbrl_fundamentals.py .\data\parsed-instance.json .\data\mapping-registry.json .\data\taxonomy-catalog.json .\config\fundamental_metric_dictionary.json .\config\xbrl_sector_accounting_review_policy.json .\data\issuer-classifications.json .\data\filing-approvals.json --output .\data\fundamental-mapping-preview.json
+~~~
+
+Preview mewajibkan klasifikasi issuer dan filing yang disetujui, taxonomy fingerprint/QName persis, izin kamus metrik, report scope, period basis, unit persis, dan allowlist dimensi. Tool tidak menulis stock_fundamental; semua kandidat tetap needs_human_review dan runtime_eligible=false. Lihat docs/XBRL_FUNDAMENTAL_MAPPING_PREVIEW.md.
+
+### Fundamental calculation engine (review only)
+
+`calculate_fundamental_metrics.py` menghitung kandidat ROE berbasis rata-rata ekuitas awal/akhir periode, DER generik dengan pembatasan sektor, growth periode berdurasi yang bersebelahan, PER, dan PBV dari observasi approved. Semua hasil tetap `needs_human_review` dan `runtime_eligible=false`; tidak ada database/provider access. Panduan: [docs/FUNDAMENTAL_CALCULATION_ENGINE.md](docs/FUNDAMENTAL_CALCULATION_ENGINE.md).
+
+### Unified stock scoring (review only)
+
+`unified_stock_scoring.py` menggabungkan domain score fundamental, technical, valuation, dan risk dengan bobot/threshold policy yang disetujui per sektor. Tidak ada bobot atau threshold default yang ditebak. Skor risk wajib, coverage ditampilkan, dan risk veto dapat menahan kandidat BUY/HOLD. Semua label tetap review-only dan runtime-ineligible. Panduan: [docs/UNIFIED_STOCK_SCORING.md](docs/UNIFIED_STOCK_SCORING.md).
+
+### News intelligence review (offline)
+
+`review_news_intelligence.py` memeriksa source/domain allowlist, deduplikasi, exact issuer aliases, kategori event, dan keyword sentiment yang explainable. Semua hasil tetap review-only; script tidak mengambil berita atau membuat trading signal. Panduan: [docs/NEWS_INTELLIGENCE_REVIEW.md](docs/NEWS_INTELLIGENCE_REVIEW.md).
+
+### IHSG & market intelligence (review only)
+
+`review_market_intelligence.py` menghitung benchmark SMA20/SMA50, return dan volatilitas, regime candidate, market/sector breadth, volume, serta traded value dari snapshot lokal yang sudah memiliki provenance. Tidak ada provider fetch atau database writes; hasil tetap review-only. Panduan: [docs/IHSG_MARKET_INTELLIGENCE_REVIEW.md](docs/IHSG_MARKET_INTELLIGENCE_REVIEW.md).
+
+### Portfolio intelligence (snapshot)
+
+`GET /api/v1/portfolios/{portfolio_id}/analytics?source=...` menggabungkan ledger portofolio dan satu sumber harga untuk menghitung equity, realized/unrealized P&L, return atas modal bersih, serta konsentrasi posisi. Data yang hilang tidak diisi nol. Dividen dapat dicatat manual; sector allocation memakai klasifikasi IDX-IC yang disetujui reviewer. Historical performance dan risk tersedia melalui endpoint terpisah. Panduan: [docs/PORTFOLIO_INTELLIGENCE.md](docs/PORTFOLIO_INTELLIGENCE.md).
+
+Endpoint `GET /api/v1/portfolios/{portfolio_id}/performance?source=...` merekonstruksi histori equity, TWR, volatilitas, dan drawdown dari ledger serta harga harian; metrik agregat ditahan jika coverage harga tidak lengkap. Lihat [docs/PORTFOLIO_INTELLIGENCE.md](docs/PORTFOLIO_INTELLIGENCE.md).
+
+Endpoint `GET /api/v1/portfolios/{portfolio_id}/risk?source=...` menambahkan historical VaR, expected shortfall, volatilitas, dan korelasi antarposisi dengan coverage minimum 60 sesi. Lihat [docs/PORTFOLIO_INTELLIGENCE.md](docs/PORTFOLIO_INTELLIGENCE.md).
+
+### ML & backtesting research
+
+The existing SMA point-in-time backtest now reports expanded risk/performance metrics and a buy-and-hold reference. Logistic research training uses a purged time holdout plus expanding-window walk-forward evaluation. All outputs remain research-only. See [docs/ML_BACKTESTING.md](docs/ML_BACKTESTING.md).
+
+Model registry mendukung preview probabilitas logistic baseline yang belum dikalibrasi melalui endpoint research-only. Preview memeriksa training cutoff, timestamp ketersediaan data, feature version, dan artifact SHA-256; tidak menghasilkan sinyal transaksi. Lihat [docs/ML_BACKTESTING.md](docs/ML_BACKTESTING.md).
+
+Backtest mendukung SMA 5/20 crossover, EMA 9/21 crossover, dan RSI 14 mean-reversion (long/cash) dengan versi strategi tercatat. Lihat [docs/ML_BACKTESTING.md](docs/ML_BACKTESTING.md).
+
+
+Portfolio Intelligence mendukung pencatatan dividen tunai manual dan sector allocation dari klasifikasi IDX-IC yang disetujui reviewer. Registry sektor tidak diisi otomatis; simbol tanpa evidence approved tetap unclassified. Migrasi 024–025 ditambahkan tetapi belum dijalankan. Lihat [docs/PORTFOLIO_INTELLIGENCE.md](docs/PORTFOLIO_INTELLIGENCE.md).

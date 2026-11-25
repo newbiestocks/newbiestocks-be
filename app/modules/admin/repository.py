@@ -106,3 +106,63 @@ def list_audit(limit, offset):
     with get_engine().connect() as connection:
         rows = connection.execute(text("""SELECT a.id,a.action,a.details,a.created_at,actor.email AS actor_email,target.email AS target_email FROM role_audit a LEFT JOIN mst_user actor ON actor.id=a.actor_id LEFT JOIN mst_user target ON target.id=a.target_id ORDER BY a.id DESC LIMIT :limit OFFSET :offset"""), {'limit':limit,'offset':offset}).mappings().all()
         return [dict(row) for row in rows]
+
+
+def list_issuer_classifications(review_status, limit, offset):
+    with get_engine().connect() as connection:
+        rows = connection.execute(text("""
+            SELECT c.id, c.symbol, c.classification_system, c.sector_code,
+                   c.sector_name, c.effective_from, c.effective_to,
+                   c.source_url, c.source_published_at, c.available_at,
+                   c.evidence_ref, c.review_status, c.reviewer_id,
+                   c.reviewed_at, c.review_note, c.created_at,
+                   reviewer.email AS reviewer_email
+            FROM issuer_classification c
+            LEFT JOIN mst_user reviewer ON reviewer.id=c.reviewer_id
+            WHERE (:status='all' OR c.review_status=:status)
+            ORDER BY c.id DESC
+            LIMIT :limit OFFSET :offset
+        """), {"status": review_status, "limit": limit, "offset": offset}).mappings().all()
+        return [dict(row) for row in rows]
+
+
+def review_issuer_classification(actor_id, classification_id, review_status, review_note):
+    with get_engine().begin() as connection:
+        row = connection.execute(text("""
+            SELECT id, symbol, classification_system, sector_code, sector_name,
+                   effective_from, effective_to, source_url, available_at,
+                   review_status
+            FROM issuer_classification WHERE id=:id FOR UPDATE
+        """), {"id": classification_id}).mappings().first()
+        if row is None:
+            raise HTTPException(404, "Klasifikasi issuer tidak ditemukan")
+        if row["review_status"] != "pending":
+            raise HTTPException(409, "Klasifikasi sudah direview; buat evidence baru untuk koreksi")
+        updated = connection.execute(text("""
+            UPDATE issuer_classification
+            SET review_status=:status, reviewer_id=:actor, reviewed_at=GREATEST(now(), available_at),
+                review_note=:note
+            WHERE id=:id AND review_status='pending'
+            RETURNING id, symbol, classification_system, sector_code, sector_name,
+                      effective_from, effective_to, source_url, available_at,
+                      review_status, reviewer_id, reviewed_at, review_note
+        """), {
+            "status": review_status, "actor": actor_id,
+            "note": review_note, "id": classification_id,
+        }).mappings().one()
+        connection.execute(text("""
+            INSERT INTO role_audit(actor_id,target_id,action,details)
+            VALUES (:actor,NULL,'issuer_classification_review',CAST(:details AS jsonb))
+        """), {
+            "actor": actor_id,
+            "details": json.dumps({
+                "classification_id": classification_id,
+                "symbol": row["symbol"],
+                "classification_system": row["classification_system"],
+                "sector_code": row["sector_code"],
+                "before": row["review_status"],
+                "after": review_status,
+                "review_note": review_note,
+            }),
+        })
+        return dict(updated)

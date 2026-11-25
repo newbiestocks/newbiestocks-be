@@ -2,7 +2,7 @@
 from decimal import Decimal
 from typing import Literal
 from uuid import UUID
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 class PortfolioInput(BaseModel):
     name: str = Field(min_length=1, max_length=80)
@@ -28,7 +28,7 @@ class TradeInput(BaseModel):
 
 class CashInput(BaseModel):
     request_id: UUID
-    direction: Literal["DEPOSIT", "WITHDRAW"]
+    direction: Literal["DEPOSIT", "WITHDRAW", "DIVIDEND"]
     amount: Decimal = Field(gt=0, max_digits=24, decimal_places=2)
     note: str = Field(default="", max_length=200)
 
@@ -36,6 +36,12 @@ class CashInput(BaseModel):
     @classmethod
     def clean_note(cls, value):
         return value.strip()
+
+    @model_validator(mode="after")
+    def require_dividend_evidence_note(self):
+        if self.direction == "DIVIDEND" and len(self.note) < 3:
+            raise ValueError("Catatan dividen wajib memuat referensi bukti pembayaran")
+        return self
 
 
 class ReversalInput(BaseModel):

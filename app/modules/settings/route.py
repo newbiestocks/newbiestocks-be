@@ -1,31 +1,69 @@
-"""Endpoint pengaturan tema dengan isolasi pengguna."""
+"""Endpoint pengaturan akun dengan isolasi pengguna."""
 from typing import Literal
 from fastapi import APIRouter, Cookie, HTTPException, Request
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 from app.modules.auth import repository as auth_repository
 from app.modules.auth import service as auth_service
 from app.modules.auth.route import check_origin
+from app.modules.market import repository as market_repository
 from . import repository
 
-router = APIRouter(prefix='/api/v1/settings',tags=['settings'])
+router = APIRouter(prefix="/api/v1/settings", tags=["settings"])
 
-class ThemeInput(BaseModel):
-    theme: Literal['light','dark']
+
+class SettingsInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    theme: Literal["light", "dark"] | None = None
+    price_source: str | None = None
+    fundamental_source: str | None = None
+
 
 def authorized_user(token):
     user = auth_service.current_user(token)
-    if not user: raise HTTPException(401,'Silakan login')
-    _, permissions = auth_repository.account_permissions(user['id'])
-    if 'settings.manage' not in permissions: raise HTTPException(403,'Anda tidak memiliki izin pengaturan')
-    return user['id']
+    if not user:
+        raise HTTPException(401, "Silakan login")
+    _, permissions = auth_repository.account_permissions(user["id"])
+    if "settings.manage" not in permissions:
+        raise HTTPException(403, "Anda tidak memiliki izin pengaturan")
+    return user["id"]
 
-@router.get('')
+
+def _validate_source(source, data_type):
+    if source is None:
+        return
+    if not source.strip() or len(source) > 100:
+        raise HTTPException(422, "Sumber data tidak valid")
+    available = market_repository.available_sources(data_type)
+    if source not in {item["id"] for item in available}:
+        raise HTTPException(422, f"Sumber {data_type} belum memiliki data tersimpan")
+
+
+@router.get("")
 def get_settings(newbiestock_session: str | None = Cookie(default=None)):
     uid = authorized_user(newbiestock_session)
-    return {'data':{'theme':repository.get_theme(uid)}}
+    return {"data": repository.get_settings(uid)}
 
-@router.put('')
-def update_settings(payload: ThemeInput, request: Request, newbiestock_session: str | None = Cookie(default=None)):
+
+@router.put("")
+def update_settings(
+    payload: SettingsInput,
+    request: Request,
+    newbiestock_session: str | None = Cookie(default=None),
+):
     check_origin(request)
+    if not payload.model_fields_set:
+        raise HTTPException(422, "Tidak ada pengaturan yang diubah")
     uid = authorized_user(newbiestock_session)
-    return {'data':{'theme':repository.set_theme(uid,payload.theme)}}
+    result = repository.get_settings(uid)
+    if "theme" in payload.model_fields_set:
+        if payload.theme is None:
+            raise HTTPException(422, "Tema tidak boleh kosong")
+        result["theme"] = repository.set_theme(uid, payload.theme)
+    source_fields = {"price_source", "fundamental_source"}
+    if payload.model_fields_set & source_fields:
+        price_source = payload.price_source if "price_source" in payload.model_fields_set else result["price_source"]
+        fundamental_source = payload.fundamental_source if "fundamental_source" in payload.model_fields_set else result["fundamental_source"]
+        _validate_source(price_source, "prices")
+        _validate_source(fundamental_source, "fundamentals")
+        result.update(repository.set_source_preferences(uid, price_source, fundamental_source))
+    return {"data": result}

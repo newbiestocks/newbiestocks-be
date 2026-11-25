@@ -372,3 +372,293 @@ runtime and tests.
 - Ambang freshness default lima hari kalender; dapat diatur 1–30 hari.
 - Worker tidak dijalankan otomatis oleh FastAPI. Operasional harus mengelola satu instance dan memilih ticker secara eksplisit.
 - Tidak menambah data dummy, tidak menjalankan test/lint/build, dan belum melakukan verifikasi runtime worker atau endpoint pada database lokal.
+
+## 2026-11-25 — Ringkasan fundamental point-in-time
+
+- Tambah query untuk mengambil observasi terakhir per metrik dan sumber berdasarkan `fiscal_period`, `available_at`, dan `fetched_at`.
+- Tambah endpoint terproteksi `GET /api/v1/stocks/{symbol}/fundamentals/summary` dengan filter sumber dan waktu acuan.
+- Data yang diimpor setelah waktu acuan tidak ikut ditampilkan; tidak ada nilai rasio buatan atau data dummy.
+- Frontend menampilkan ringkasan metrik terbaru beserta periode, unit, sumber, dan waktu ketersediaan.
+- Menggunakan skema `stock_fundamental` yang sudah ada; tidak perlu migrasi.
+- Test/lint/build tidak dijalankan sesuai instruksi pengguna. Verifikasi runtime lokal masih diperlukan.
+
+## 2026-11-25 — Fondasi parser XBRL IDX (read-only)
+
+- Menambahkan parser lokal untuk XBRL instance XML dengan batas ukuran/jumlah context/dimensi/fakta, SHA-256, metadata filing, context period/entity, dimensi, unit, decimals/precision, dan nilai mentah.
+- Parser menggunakan defusedxml, menolak DTD/entity, tidak mengambil taxonomy/linkbase dari jaringan, tidak mengakses database, dan tidak mengisi stock_fundamental.
+- Menambahkan migrasi draft 023_xbrl_ingestion untuk metadata dokumen dan fakta mentah dengan provenance serta indeks JSONB dimensi. Migrasi belum dijalankan.
+- Belum ada mapping konsep, konversi unit, rasio turunan, atau skor. Seluruh hasil berstatus parsed_unmapped sampai taxonomy version dan entry point dipetakan serta direview.
+- Tidak ada data dummy. Tidak menjalankan test/lint/build/migrasi sesuai instruksi pengguna.
+
+
+## 2026-11-25 — Katalog taxonomy XBRL lokal
+
+- Menambahkan `catalog_xbrl_taxonomy.py` untuk membaca ZIP taxonomy lokal tanpa mengekstrak file atau mengakses jaringan.
+- Katalog mengumpulkan konsep XSD, namespace, tipe, period type/balance jika dideklarasikan, label linkbase, serta relasi presentation/calculation/definition yang locator-nya dapat di-resolve.
+- Menambahkan batas ukuran arsip/anggota/jumlah file dan validasi path ZIP; output mencatat SHA-256 dan tetap berstatus `taxonomy_catalog_unreviewed`.
+- Kandidat entry point berbasis nama file hanya petunjuk, bukan keputusan final. Metadata taxonomy package, schemaRef, lexical QName resolution lengkap, custom arcrole, formula, dan table linkbase masih perlu pendalaman.
+- Referensi resmi IDX Taxonomy 2020 tercantum pada halaman XBRL IDX; paket dan hak penggunaan tetap harus diverifikasi sebelum diproses.
+- Tidak ada mapping fundamental spekulatif, data dummy, test/lint/build, atau migrasi.
+
+
+## 2026-11-25 — Resolusi taxonomy package dan QName
+
+- Katalog taxonomy kini membaca metadata `taxonomyPackage.xml` bila tersedia, termasuk metadata paket dan deklarasi entry point beserta dokumen yang dirujuk.
+- Resolusi locator linkbase diperketat: hanya URI relatif yang menunjuk anggota ZIP lokal dan ID schema yang cocok; URI eksternal serta path yang keluar dari arsip tidak diikuti.
+- Menambahkan QName hasil resolusi namespace untuk atribut konsep `type` dan `substitutionGroup`, sambil mempertahankan nilai lexical asli.
+- Kandidat entry point berbasis nama file tetap dipisahkan dari deklarasi entry point paket; keduanya tidak otomatis dianggap mapping final.
+- Tidak ada data dummy, test/lint/build, atau migrasi. Semua migrasi tetap ditahan sampai akhir proyek.
+
+
+## 2026-11-25 — Resolusi dokumen entry point dan dependensi schema
+
+- Deklarasi dokumen entry point pada taxonomy package kini disertai status resolusi ke anggota ZIP lokal serta indikasi apakah target merupakan XSD.
+- Referensi `xs:import`, `xs:include`, dan `xs:redefine` mempertahankan `schemaLocation` asli dan menambahkan target anggota ZIP bila ditemukan.
+- Resolusi tetap lokal, tidak mengunduh referensi, dan menolak URI eksternal atau path yang keluar dari arsip.
+- Tidak ada mapping fundamental otomatis, data dummy, test/lint/build, atau migrasi.
+
+
+## 2026-11-25 — Metadata dimensi XBRL
+
+- Tambahkan petunjuk klasifikasi konsep `dimension`, `hypercube`, `domain`, dan `ordinary` berdasarkan substitution group; nilai QName asli tetap dipertahankan.
+- Simpan `typedDomainRef` pada deklarasi konsep XSD bila tersedia.
+- Relasi linkbase kini mempertahankan atribut arc lengkap selain metadata inti, termasuk targetRole, contextElement, closed, usable, priority/use, dan atribut lain untuk audit.
+- Ini belum melakukan traversal targetRole atau validasi applicability hypercube/dimension; data tetap metadata mentah dan belum menjadi mapping fundamental.
+- Tidak ada data dummy, test/lint/build, atau migrasi.
+
+
+## 2026-11-25 — Relationship set dan context instance XBRL
+
+- Tambahkan pengelompokan relationship set berdasarkan kind, extended link role, dan arcrole tanpa membuang atribut arc.
+- Jika ZIP berisi XBRL instance XML, katalog mengekstrak context ID, identifier entitas, instant/startDate/endDate/forever, explicitMember, typedMember, segment, dan scenario.
+- Typed member dipertahankan sebagai XML mentah; tidak dilakukan interpretasi nilai dimensi atau mapping akun.
+- Context extraction dibatasi 100.000 context; pembacaan tetap lokal, read-only, dan menggunakan parser XML yang menolak DTD/entity.
+- Tidak ada data dummy, test/lint/build, atau migrasi. Semua migrasi ditahan sampai akhir proyek.
+
+
+## 2026-11-25 — Resolusi fakta ke context XBRL
+
+- Parser instance kini hanya mengindeks elemen XBRLI context dan elemen XBRLDI explicitMember/typedMember pada segment/scenario.
+- Context tanpa ID dan ID context duplikat ditolak agar fakta tidak diam-diam terhubung ke context yang salah.
+- Metadata context menyimpan entity identifier/scheme, bentuk periode instant/duration/forever, serta dimensi dengan lokasi segment atau scenario.
+- Fakta menyimpan status resolusi context `resolved` atau `unresolved`; context yang tidak ditemukan tetap ditandai, tidak dibuat-buat.
+- Tidak ada pemetaan akun, pengubahan nilai, data dummy, test/lint/build, atau migrasi.
+
+
+## 2026-11-25 — Resolusi taxonomy dimensi XBRL
+
+- Klasifikasi substitutionGroup untuk dimensionItem, hypercubeItem, dan domainItem kini menggunakan QName yang di-resolve ke namespace XBRL Dimensions, bukan suffix prefix lexical.
+- `typedDomainRef` diselesaikan setelah semua schema diindeks dan menggunakan path ZIP lengkap + fragment untuk menghindari benturan ID lintas direktori.
+- `typedDomainRef` dengan referensi lokal tanpa path dapat diselesaikan terhadap schema asal.
+- Tambahkan katalog relasi standard XBRL Dimensions (all/notAll/hypercube-dimension/dimension-domain/domain-member/dimension-default) beserta jenis endpoint, targetRole, contextElement, closed, usable, priority, dan use.
+- Hasil tetap metadata taxonomy; belum ada traversal targetRole, effective relationship resolution, atau validasi context/hypercube.
+- Tidak ada data dummy, test/lint/build, atau migrasi.
+
+
+## 2026-11-25 — Effective XBRL Dimensions relationship network
+
+- Tambahkan pemilihan arc efektif berdasarkan grup link role/arcrole/source/target, nilai priority, dan use=prohibited; arc mentah tetap disimpan untuk audit.
+- Tambahkan traversal terbatas mengikuti targetRole untuk rangkaian all/notAll → hypercube-dimension → dimension-domain → domain-member.
+- Keluaran memisahkan jalur hypercube-dimension dan dimension-member, mempertahankan konteks role dan atribut closed/contextElement/usable.
+- Traversal dibatasi 10.000 jalur dan kedalaman 64 serta menggunakan visited-state untuk menghindari siklus.
+- Ini resolver awal, belum mencakup seluruh equivalence/effective relationship rules, validasi context, default member enforcement, atau full XBRL Dimensions conformance.
+- Tidak ada data dummy, test/lint/build, atau migrasi.
+
+
+## 2026-11-25 — Pemeriksaan struktural XBRL context dimensions
+
+- QName dimension dan explicit member pada context instance kini di-resolve menggunakan deklarasi namespace dokumen instance.
+- Tambahkan pemeriksaan dimension duplikat, konsep dimension, explicit member, keanggotaan domain/member network, dan larangan melaporkan default member secara eksplisit.
+- Typed member menyimpan QName root element dan dibandingkan dengan konsep typedDomainRef yang ter-resolve.
+- Hasil per context memisahkan invalid, needs_review, dan structurally_unchecked; bukti taxonomy yang tidak tersedia ditandai unknown, bukan dianggap valid.
+- Applicability hypercube terhadap primary item belum dapat diputuskan karena parser belum menghubungkan fakta dengan context dalam tahap ini; contextElement/closed dan validasi XML Schema typed content juga belum lengkap.
+- Tidak ada data dummy, test/lint/build, atau migrasi.
+
+
+## 2026-11-25 — Evaluasi applicability fakta dan hypercube XBRL
+
+- Menambahkan tool read-only untuk menggabungkan hasil parser instance dengan katalog taxonomy lokal.
+- QName fakta dicocokkan dengan konsep taxonomy sebagai kandidat primary item, lalu relasi `all`/`notAll` dihubungkan ke jalur hypercube-dimension dan dimension-member.
+- Evaluasi awal memeriksa contextElement segment/scenario, required dimension, default member implisit, explicit member, `usable=false`, dan closed hypercube.
+- Status per fakta memisahkan invalid, needs_review/unknown, unresolved context, primary item yang tidak dikenal, serta fakta tanpa relasi hypercube.
+- Hasil hanya inspeksi struktural. Aturan XBRL relationship/effective relationship lengkap, conjunction antar ELR, typed-domain schema, dan full conformance belum dijamin.
+- Tidak ada data dummy, test/lint/build, atau migrasi. Belum ada klaim validasi menggunakan paket IDX dan filing nyata.
+
+
+## 2026-11-25 — Review normalisasi nilai fakta XBRL
+
+- Menambahkan pemeriksaan read-only atas signature entitas, periode, dimensi, unit, nilai raw/numeric, serta metadata `decimals` dan `precision`.
+- Duplicate facts dikelompokkan berdasarkan konsep, context, unit, dan language; nilai identik maupun konflik tetap berstatus needs_review, bukan keputusan conformance.
+- Nilai asli tidak diubah/dibulatkan dan tidak ada konversi skala atau unit otomatis.
+- Tidak ada koneksi database, request jaringan, data dummy, test/lint/build, atau migrasi.
+- Belum ada validasi terhadap paket taxonomy dan filing IDX nyata; hasil belum untuk fundamental scoring atau sinyal transaksi.
+
+
+## 2026-11-25 — Registry mapping akun XBRL per sektor
+
+- Menambahkan validator registry mapping QName taxonomy ke metrik fundamental per sektor.
+- Registry diikat ke fingerprint himpunan konsep taxonomy dan metadata versi/entry point; mismatch menjadi error.
+- Mapping approved wajib memiliki evidence, reviewer, timestamp, periodType, unit policy, dan dimensions policy.
+- Mencegah konflik dua konsep untuk satu pasangan sektor/metrik tanpa aturan agregasi eksplisit.
+- Tidak mengisi mapping IDX spekulatif; belum ada paket taxonomy resmi dan filing nyata yang diverifikasi pada tahap ini.
+- Tidak ada database write, jaringan, dummy data, test/lint/build, atau migrasi.
+
+
+## 2026-11-25 — Review issuer-to-entry-point IDX XBRL
+
+- Menambahkan pemeriksa CSV assignment emiten ke delapan entry point IDX Taxonomy 2020 dengan effective date, source URL, available_at, dan evidence reference.
+- Membedakan entry point pelaporan XBRL dari klasifikasi sektor IDX-IC; tidak menebak sektor dari ticker atau nama.
+- Semua hasil tetap `needs_review` dan runtime-ineligible sampai diverifikasi secara independen terhadap daftar resmi IDX.
+- Referensi resmi IDX XBRL dan guidebook dicatat di dokumentasi.
+- Tidak ada data emiten contoh/dummy, database, jaringan, test/lint/build, atau migrasi.
+
+
+## 2026-11-25 — Canonical fundamental metric dictionary for XBRL
+
+- Menambahkan kamus semantik untuk seluruh kode metrik fundamental yang diterima importer saat ini.
+- Menandai metrik turunan (PER, PBV, ROE, DER, growth) agar tidak dipetakan langsung ke satu fakta XBRL.
+- Menahan `dividend` karena definisi legacy belum membedakan total dividen, dividen per saham, dan dividend yield.
+- Menambahkan validator registry yang memeriksa kode metrik, period type, dan kebijakan unit/dimensi; seluruh hasil tetap runtime-ineligible.
+- Tidak membuat mapping konsep per sektor karena paket taxonomy dan filing resmi belum diperiksa.
+- Tidak ada database, dummy data, test/lint/build, atau migrasi.
+
+
+## 2026-11-25 — Sector accounting review policy
+
+- Menambahkan checklist review akuntansi untuk profil banking, insurance, securities, financing, dan non-financial operating issuer.
+- Profil tersebut hanya archetype review, bukan kode sektor IDX-IC dan bukan klasifikasi emiten.
+- Memperketat validator mapping: status approved memerlukan provenance klasifikasi emiten bertanggal efektif, evidence profil, report scope, period alignment, unit/dimensions policy, dan accounting equivalence evidence.
+- Validator kini selalu mengembalikan `runtime_eligible=0`; integrasi runtime memerlukan gate terpisah.
+- Tidak ada concept-to-metric mapping, data emiten contoh, database, test/lint/build, atau migrasi.
+
+
+## 2026-11-25 — XBRL filing period and scope review
+
+- Menambahkan review metadata filing berbasis SHA-256 dokumen asli dan manifest provenance lokal.
+- Memvalidasi jenis filing, periode, audit status, restatement, source evidence, report scope, taxonomy version, entry point, serta waktu publikasi/pengambilan.
+- Membentuk kandidat perbandingan hanya jika emiten, periode, scope, taxonomy version, dan entry point cocok.
+- Tidak memilih filing authoritative secara otomatis; semua hasil tetap `runtime_eligible=false`.
+- Tidak ada data filing/emiten contoh, dummy data, database, test/lint/build, atau migrasi.
+
+
+## 2026-11-25 — XBRL interim period reconciliation review
+
+- Menambahkan review durasi XBRL untuk membedakan context kumulatif YTD/annual dari durasi lain berdasarkan fiscal year start yang diverifikasi.
+- Membentuk kandidat delta antar-endpoint kumulatif dengan konsep, unit, dimensi, entitas, scope, taxonomy, entry point, dan fiscal-year start yang sama.
+- Menyimpan waktu publikasi kedua sumber dan `candidate_available_at`; restatement yang terbit belakangan tidak dapat dipakai sebelum kedua sumber tersedia.
+- Kandidat tetap `needs_human_review` dan `runtime_eligible=false`; tidak menghitung TTM, tidak menulis database, dan tidak melakukan normalisasi otomatis.
+- Tidak ada data emiten contoh/dummy, test/lint/build, atau migrasi.
+
+
+## 2026-11-25 — XBRL TTM candidate review
+
+- Menambahkan `review_xbrl_ttm.py` untuk membentuk kandidat TTM dari empat delta periode durasi yang tepat berurutan.
+- Memastikan identitas emiten, konsep, unit, dimensi, entitas, report scope, taxonomy version, dan entry point sama; mendukung lintas batas fiscal year.
+- Menetapkan candidate availability berdasarkan publikasi paling akhir dari sumber delta.
+- Seluruh nilai tetap kandidat review, bukan TTM final; tidak ada database, mapping fundamental, test/lint/build, atau migrasi.
+
+## XBRL fundamental mapping preview
+
+- Menambahkan jembatan read-only dari fakta instance XBRL ke kandidat metrik fundamental kanonis.
+- Wajib exact taxonomy fingerprint dan QName, filing approval manifest, klasifikasi issuer efektif yang approved, bukti mapping approved, izin metric dictionary, report-scope/period policy, serta allowlist unit/dimensi persis.
+- Menjaga provenance filing/dokumen, context, dimensi, decimals/precision, bukti reviewer, dan point-in-time availability.
+- Semua output tetap needs_human_review dan runtime_eligible=false; tidak memanggil importer, scoring, database, atau migration.
+- Tidak ada mapping konsep IDX atau klasifikasi issuer aktual yang diisi karena paket taxonomy resmi dan bukti filing issuer belum divalidasi.
+- Tidak ada dummy data, test, lint, build, atau migration.
+
+## Fundamental calculation engine (review only)
+
+- Menambahkan kalkulator offline untuk ROE, DER, revenue/earnings growth, PER, dan PBV dari observasi kanonis yang memiliki approval terpisah.
+- ROE mensyaratkan ekuitas instant pembuka dan penutup periode untuk rata-rata ekuitas; DER generik diblokir untuk banking, insurance, dan securities.
+- Growth memerlukan durasi sama, report scope/mata uang sama, dan periode bersebelahan; PER/PBV memerlukan timestamp harga dan share basis cocok.
+- Menjaga observation IDs, filing refs, SHA-256, serta available_at; hasil selalu needs_human_review dan runtime_eligible=false.
+- Tidak ada database, provider/network, importer, scoring, dummy data, tests, lint, build, atau migration.
+
+## Unified stock scoring (review only)
+
+- Menambahkan agregator domain score fundamental, technical, valuation, dan risk berdasarkan policy sektor yang disetujui.
+- Approval skor diikat ke symbol/domain/value/source_ref/available_at; timestamp dibatasi as-of.
+- Wajib klasifikasi emiten dan policy sektor approved, bobot empat domain tepat berjumlah 1, risk score, serta minimum weight coverage.
+- Menampilkan coverage; missing domain tidak dianggap bernilai nol. Risk veto dapat menahan label BUY/HOLD candidate.
+- Tidak mengisi bobot/threshold sektor tanpa metodologi dan review; seluruh hasil needs_human_review dan runtime_eligible=false.
+- Tidak ada database, provider/network, order, dummy data, test, lint, build, atau migration.
+
+## News intelligence review pipeline (offline)
+
+- Menambahkan validasi source registry dan HTTPS domain allowlist, timestamp as-of, canonical URL, deduplikasi content hash.
+- Menambahkan issuer matching berbasis exact approved aliases, kategori event, serta keyword sentiment Indonesia/Inggris yang transparan.
+- Mempertahankan provenance sumber, URL, published/fetched time, dan SHA-256 konten.
+- Seluruh artikel tetap needs_human_review dan runtime_eligible=false; tidak ada network, scraping, DB writes, atau trading signal.
+- Lexicon bukan NLP finansial; negasi, konteks, dan causal impact belum ditangani.
+- Tidak ada dummy data, test, lint, build, atau migration.
+
+## IHSG & market intelligence review (offline)
+
+- Menambahkan benchmark review: SMA20/SMA50, return 20 sesi, volatilitas historis 20 return yang dianualisasi, dan regime candidate yang explainable.
+- Menambahkan market breadth: advancers/decliners/unchanged, advance-decline ratio, net breadth, persentase, volume, serta traded value.
+- Menambahkan sector breadth dari label sektor yang disediakan sebagai metadata.
+- Memvalidasi tanggal sesi, timestamp timezone-aware, source approval/evidence, HTTPS source URL, angka finite, dan duplikasi symbol.
+- Cakupan breadth hanya dari konstituen valid yang diberikan; tidak mengklaim cakupan penuh IDX.
+- Output tetap needs_human_review dan runtime_eligible=false. Belum ada provider ingestion, API, dashboard, DB writes, atau corporate-action adjustment.
+- Tidak ada dummy data, test, lint, build, atau migration.
+
+## Portfolio intelligence snapshot analytics
+
+- Menambahkan endpoint analytics per portofolio dengan sumber harga tunggal dan otorisasi portfolio.view + market.view.
+- Menghitung equity, modal bersih, realized/unrealized/total P&L, return sederhana, fee aktif, bobot posisi, cash weight, top-5 concentration, HHI, dan effective number of positions.
+- Mengabaikan transaksi/mutasi yang sudah dibatalkan melalui reversal agar ledger tidak double-count.
+- Missing market price tidak diubah menjadi nol; total valuation dan weight menjadi null jika tidak lengkap.
+- Historical drawdown/time-weighted return, dividend tracking, dan sector allocation ditandai belum tersedia karena fondasi data belum mendukungnya.
+- Tidak ada migration baru, provider fetch, dummy data, test, lint, atau build.
+
+## Portfolio historical performance reconstruction
+
+- Menambahkan endpoint performance untuk merekonstruksi equity per sesi dari ledger transaksi, reversal, deposit/withdrawal, dan candle harian satu source.
+- Menghasilkan daily return, TWR, annualized volatility, serta maximum drawdown hanya jika semua sesi lengkap.
+- Tidak melakukan forward-fill harga; posisi tanpa close pada sesi tersebut menandai sesi incomplete.
+- Menggunakan tanggal kalender Asia/Jakarta; intraday timing eksekusi relatif terhadap market close tidak tersedia dari ledger.
+- Membatasi 500 candle per simbol, 100 simbol, dan 100.000 ledger entries per request.
+- Corporate action, dividen, ticker changes, dan delisting belum direkonstruksi. Hasil review-only.
+- Tidak ada migration baru, dummy data, test, lint, atau build.
+
+## Portfolio historical risk exposure
+
+- Menambahkan endpoint risk untuk bobot saham, historical VaR 95/99, expected shortfall 95%, annualized volatility, dan pairwise correlation.
+- Return harian harus tersedia pada tanggal yang sama untuk seluruh posisi; minimal 60 observasi bersama.
+- Tidak ada forward-fill, inferensi sektor, corporate-action adjustment, atau risiko kas yang direkayasa.
+- Model adalah current-weight historical shock, bukan backtest dengan bobot historis dinamis.
+- Tidak ada migration, provider calls, dummy data, tests, lint, atau build.
+
+## ML & Backtesting research improvements
+
+- Memperluas metrik backtest SMA point-in-time: CAGR, annualized volatility, Sharpe risk-free nol, benchmark buy-and-hold, completed trades, win rate, profit factor, average realized P/L, dan exposure.
+- Memberi versi strategi eksplisit `sma_5_20_point_in_time_v2`; hasil incomplete tetap menahan metrik agregat.
+- Memperluas logistic baseline dengan expanding-window walk-forward tiga fold, purge label horizon di batas fold, scaler per training fold, confusion matrix, precision/recall, Brier uncalibrated, dan majority baseline.
+- Feature version dinaikkan ke `close_features_v2`; model tetap research-only dan belum dikalibrasi.
+- Menghapus skrip backtest duplikat dan mengembangkan engine/module backtest yang sudah ada.
+- Tidak menjalankan training, backtest, test, lint, build, atau migration. Tidak ada data dummy.
+
+## Research-only model preview
+
+- Menambahkan endpoint preview untuk logistic baseline berstatus research dengan feature version yang persis cocok.
+- Mengikat as-of ke training cutoff; candle hanya dipakai bila source_timestamp dan fetched_at sudah tersedia pada waktu acuan.
+- Memeriksa artifact SHA-256, kebutuhan 21 candle, dan kesegaran harga maksimum 10 hari kalender.
+- Mengembalikan probabilitas arah lima observasi yang belum dikalibrasi beserta fitur dan provenance; tidak mengeluarkan sinyal BUY/HOLD/SELL atau order.
+- Tidak ada migration, training runtime, provider calls, dummy data, test, lint, atau build.
+
+## Multi-strategy backtesting
+
+- Menambahkan pilihan SMA 5/20 crossover, EMA 9/21 crossover, dan RSI Wilder 14 mean-reversion (entry cross di atas 30, exit pada 55) pada backtest long/cash.
+- Semua sinyal memakai histori yang tersedia sebelum sesi eksekusi; fill/stop dan risk sizing yang sudah ada tetap berlaku.
+- Versi strategi berbeda disimpan pada riwayat backtest; tidak ada migrasi skema karena parameter/hasil berada pada JSON dan strategy_version string.
+- Tidak ada optimasi parameter, short/leverage, provider calls, dummy data, test, lint, build, atau migration.
+
+
+## Dividend ledger and issuer sector classification
+
+- Menambahkan arah mutasi kas `DIVIDEND`; penerimaan menambah kas dan hasil investasi, bukan modal eksternal. Reversal dividen juga tidak dihitung sebagai deposit/withdrawal pada TWR.
+- Migration 024 memperluas constraint cash ledger; migration 025 menambahkan registry klasifikasi IDX-IC dengan effective dates, HTTPS source, availability, evidence, status review, reviewer, dan audit.
+- Importer CSV memasukkan klasifikasi sebagai pending; tidak ada emiten/sektor contoh atau inferensi otomatis.
+- Endpoint admin permissioned mendukung review approve/reject dengan audit trail.
+- Sector allocation hanya menghitung klasifikasi approved yang efektif; konflik dan emiten tanpa klasifikasi ditampilkan terpisah.
+- Kedua migration belum dijalankan. Tidak ada data emiten dummy, test, lint, atau build.

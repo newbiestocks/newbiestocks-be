@@ -1,0 +1,111 @@
+{
+  "schema_version": 1,
+  "purpose": "Accounting review archetypes, not official IDX-IC sector codes and not issuer classification. A profile is a checklist for reviewing comparability only.",
+  "classification_boundary": "Every issuer still needs a separately sourced, effective-dated IDX-IC classification. Do not infer an issuer profile from ticker, name, or XBRL entry point.",
+  "profiles": [
+    {
+      "code": "banking",
+      "label": "Banking accounting review",
+      "review_focus": [
+        "interest income and expense presentation",
+        "loan and financing receivables",
+        "expected credit loss and impairment",
+        "customer deposits and funding liabilities",
+        "regulatory capital versus accounting equity",
+        "consolidation and subsidiary scope"
+      ],
+      "metric_cautions": {
+        "der": "Do not apply generic non-financial DER; deposits and operating funding are central to bank balance sheets.",
+        "revenue": "Check net interest income versus gross interest income and fee-based income; never combine unlike presentations without a documented policy.",
+        "net_income": "Fix attribution to owners versus total profit and consistent consolidated scope.",
+        "equity": "Distinguish total equity, attributable equity, and regulatory capital."
+      }
+    },
+    {
+      "code": "insurance",
+      "label": "Insurance accounting review",
+      "review_focus": [
+        "insurance contract assets and liabilities",
+        "reinsurance held and ceded presentation",
+        "insurance service result and finance income/expense",
+        "investment assets and restricted assets",
+        "equity and regulatory solvency measures"
+      ],
+      "metric_cautions": {
+        "der": "Generic DER may be economically misleading; insurance contract liabilities are not interchangeable with ordinary borrowings.",
+        "revenue": "Insurance revenue/service result is not automatically comparable to goods or services revenue.",
+        "net_income": "Review insurance finance result and attribution/scope.",
+        "assets": "Check investment assets, reinsurance balances, and restricted/segregated assets."
+      }
+    },
+    {
+      "code": "securities",
+      "label": "Securities and investment services review",
+      "review_focus": [
+        "brokerage and underwriting income",
+        "trading and investment gains/losses",
+        "client assets held in custody versus recognized assets",
+        "segregated customer funds",
+        "financing receivables and margin lending"
+      ],
+      "metric_cautions": {
+        "revenue": "Distinguish gross trading turnover, net trading result, commission, and other operating income.",
+        "assets": "Do not count client custody assets as issuer assets unless recognized in the financial statements.",
+        "liabilities": "Identify client funds and settlement liabilities and their accounting recognition."
+      }
+    },
+    {
+      "code": "financing",
+      "label": "Financing and multifinance review",
+      "review_focus": [
+        "consumer and commercial financing receivables",
+        "lease receivables and liabilities",
+        "funding borrowings",
+        "expected credit loss",
+        "interest and fee income recognition"
+      ],
+      "metric_cautions": {
+        "der": "Define numerator as interest-bearing funding or total liabilities; these are not equivalent.",
+        "revenue": "Review financing income and fee recognition; avoid assuming non-financial revenue equivalence.",
+        "assets": "Separate gross receivables, allowance, and net carrying amount."
+      }
+    },
+    {
+      "code": "non_financial",
+      "label": "Non-financial operating issuer review",
+      "review_focus": [
+        "goods/services revenue recognition",
+        "inventory and cost of sales",
+        "property plant and equipment and impairment",
+        "trade versus interest-bearing liabilities",
+        "lease accounting",
+        "consolidation and discontinued operations"
+      ],
+      "metric_cautions": {
+        "der": "Choose explicitly between interest-bearing debt/equity and total liabilities/equity.",
+        "revenue": "Check gross/net principal-agent presentation, contract timing, and segment/report scope.",
+        "assets": "Check inventory, PPE, biological assets, exploration assets, and impairment policy."
+      }
+    }
+  ],
+  "approval_requirements": [
+    "issuer_classification_source",
+    "issuer_classification_effective_from",
+    "issuer_profile",
+    "issuer_profile_evidence",
+    "report_scope_policy",
+    "period_alignment_policy",
+    "unit_policy",
+    "dimensions_policy",
+    "accounting_equivalence_evidence",
+    "reviewed_by",
+    "reviewed_at"
+  ],
+  "global_cautions": [
+    "These profiles are not official IDX-IC classifications and do not establish that an issuer belongs to a profile.",
+    "Profiles are accounting review checklists, not XBRL account mappings.",
+    "Do not use one generic DER, revenue, equity, or net income definition across profiles.",
+    "A filing's taxonomy entry point does not prove issuer sector membership.",
+    "Unclear or mixed business models require manual review; do not force a single profile."
+  ]
+}

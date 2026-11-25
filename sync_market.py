@@ -7,10 +7,12 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import text
 
 from app.db.connection import get_engine
-from app.modules.market.providers.api_co_id import ApiCoIdError, fetch_daily
+from app.modules.market.providers.api_co_id import ApiCoIdError, fetch_daily as fetch_api_daily
+from app.modules.market.providers.yahoo_finance import YahooFinanceError, fetch_daily as fetch_yahoo_daily
 from app.modules.market.repository import refresh_indicator_snapshot
 
 SOURCE = "api.co.id"
+YAHOO_SOURCE = "yahoo.finance"
 WIB = ZoneInfo("Asia/Jakarta")
 
 
@@ -25,11 +27,12 @@ def decimal_value(value, field):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Ambil data OHLCV harian asli dari Api.co.id.")
+    parser = argparse.ArgumentParser(description="Ambil OHLCV harian dari sumber gratis yang dipilih.")
     parser.add_argument("symbols", nargs="+", help="Kode saham, contoh BBCA BBRI")
     parser.add_argument("--from", dest="start", type=date.fromisoformat, help="Tanggal awal YYYY-MM-DD; default provider 1 tahun")
     parser.add_argument("--to", dest="end", type=date.fromisoformat, help="Tanggal akhir YYYY-MM-DD; default hari ini WIB")
-    parser.add_argument("--max-pages", type=int, default=1, help="Batas halaman per saham (default 1 untuk menjaga kuota; 1–20)")
+    parser.add_argument("--max-pages", type=int, default=1, help="Batas halaman Api.co.id per saham (default 1 untuk menjaga kuota; 1–20)")
+    parser.add_argument("--source", choices=(SOURCE, YAHOO_SOURCE), default=SOURCE, help="Sumber OHLCV: api.co.id atau yahoo.finance (personal/riset)")
     args = parser.parse_args()
 
     symbols = list(dict.fromkeys(item.strip().upper() for item in args.symbols))
@@ -44,8 +47,12 @@ def main():
     total_snapshots = 0
     for symbol in symbols:
         try:
-            bars, pages, has_more, source_as_of = fetch_daily(symbol, args.start, args.end, args.max_pages)
-        except (ApiCoIdError, ValueError, OSError) as exc:
+            if args.source == SOURCE:
+                bars, pages, has_more, source_as_of = fetch_api_daily(symbol, args.start, args.end, args.max_pages)
+            else:
+                bars = fetch_yahoo_daily(symbol, args.start, args.end)
+                pages, has_more, source_as_of = 1, False, None
+        except (ApiCoIdError, YahooFinanceError, ValueError, OSError) as exc:
             raise SystemExit(f"{symbol}: sinkronisasi dihentikan: {exc}") from None
         if not bars:
             print(f"{symbol}: provider tidak mengembalikan bar pada rentang tersebut ({pages} request).")
@@ -73,7 +80,7 @@ def main():
                 prepared.append({
                     "symbol": symbol, "market_date": market_date, "open_price": opening,
                     "high_price": high, "low_price": low, "close_price": close,
-                    "volume": volume, "source": SOURCE,
+                    "volume": volume, "source": args.source,
                     "source_timestamp": provider_timestamp or datetime.combine(market_date, time.min, tzinfo=WIB),
                 })
             except (KeyError, ValueError, InvalidOperation) as exc:
@@ -89,14 +96,14 @@ def main():
                     low_price=EXCLUDED.low_price, close_price=EXCLUDED.close_price,
                     volume=EXCLUDED.volume, source_timestamp=EXCLUDED.source_timestamp,
                     data_status='historical'"""), row)
-            refreshed = refresh_indicator_snapshot(connection, symbol, SOURCE)
+            refreshed = refresh_indicator_snapshot(connection, symbol, args.source)
         total_rows += len(prepared)
         total_snapshots += int(bool(refreshed))
         print(f"{symbol}: {len(prepared)} bar OHLCV tersimpan; {pages} request; snapshot {'diperbarui' if refreshed else 'belum cukup data'}.")
         if has_more:
             print(f"{symbol}: masih ada halaman lanjutan. Jalankan ulang dengan --max-pages {min(args.max_pages + 1, 20)} jika ingin mengambilnya (setiap halaman memakai hit tambahan).")
 
-    print(f"Selesai: {total_rows} bar tersimpan/diperbarui; {total_snapshots} snapshot indikator diperbarui; sumber={SOURCE}.")
+    print(f"Selesai: {total_rows} bar tersimpan/diperbarui; {total_snapshots} snapshot indikator diperbarui; sumber={args.source}.")
 
 
 if __name__ == "__main__":

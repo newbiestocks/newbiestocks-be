@@ -113,3 +113,30 @@ def technical_indicators(symbol, source):
         },
         "calculation": "Indikator penutupan historis dari satu sumber; bukan sinyal atau rekomendasi.",
     }
+
+
+def fundamental_score(symbol, source, as_of):
+    """Hitung skor terpisah per sumber dari observasi point-in-time."""
+    from . import repository
+    from .fundamental_scoring import calculate_fundamental_score
+
+    summary = repository.fundamental_summary(symbol, source, as_of)
+    grouped = {}
+    for item in summary["metrics"]:
+        grouped.setdefault(item["source"], {}).setdefault(item["fiscal_period"], {})[item["metric"]] = item
+    scores = []
+    for item_source, periods in sorted(grouped.items()):
+        # Jangan campur rasio dari periode laporan yang berbeda.
+        latest_period = max(periods)
+        scores.append(
+            calculate_fundamental_score(
+                symbol, item_source, latest_period, periods[latest_period], as_of
+            )
+        )
+    return {
+        "symbol": symbol,
+        "as_of": as_of,
+        "scores": scores,
+        "source_count": len(scores),
+        "data_status": "reported_fundamental",
+    }

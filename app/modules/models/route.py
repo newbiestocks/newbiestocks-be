@@ -1,4 +1,5 @@
 """Metadata model saja; tidak menyediakan prediksi atau confidence."""
+from datetime import datetime, timezone
 from fastapi import APIRouter, Cookie, HTTPException, Query
 from . import repository, service
 
@@ -15,3 +16,15 @@ def get_model(model_id: int,newbiestock_session: str | None = Cookie(default=Non
     model = repository.get_model(model_id)
     if not model: raise HTTPException(404,'Model tidak ditemukan')
     return {'data':model}
+
+
+@router.get('/{model_id}/preview')
+def preview_model(
+    model_id: int,
+    as_of: datetime | None = None,
+    newbiestock_session: str | None = Cookie(default=None),
+):
+    now = datetime.now(timezone.utc)
+    if as_of and (as_of.utcoffset() is None or as_of > now):
+        raise HTTPException(422, 'Waktu acuan harus memiliki zona waktu dan tidak di masa depan')
+    return {'data': service.preview(newbiestock_session, model_id, as_of or now)}

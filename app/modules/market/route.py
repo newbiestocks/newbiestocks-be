@@ -58,3 +58,75 @@ def data_status(
     """Status kesegaran data tersimpan; endpoint ini tidak memanggil provider."""
     service.authorize(newbiestock_session)
     return {"data": repository.data_freshness(source, stale_after_days)}
+
+@stocks_router.get("/{symbol}/fundamentals/summary")
+def get_fundamental_summary(
+    symbol: str,
+    source: str | None = Query(None, max_length=100),
+    as_of: datetime | None = None,
+    newbiestock_session: str | None = Cookie(default=None),
+):
+    """Nilai terakhir per metrik yang sudah tersedia pada waktu acuan."""
+    service.authorize(newbiestock_session)
+    symbol = symbol.strip().upper()
+    if not re.fullmatch(r"[A-Z0-9.^-]{1,16}", symbol):
+        raise HTTPException(422, "Simbol tidak valid")
+    now = datetime.now(timezone.utc)
+    if as_of and (as_of.utcoffset() is None or as_of > now):
+        raise HTTPException(422, "Waktu acuan harus memiliki zona waktu dan tidak di masa depan")
+    cutoff = as_of or now
+    return {"data": repository.fundamental_summary(symbol, source, cutoff)}
+
+
+@stocks_router.get("/{symbol}/fundamentals/score")
+def get_fundamental_score(
+    symbol: str,
+    source: str | None = Query(None, max_length=100),
+    as_of: datetime | None = None,
+    newbiestock_session: str | None = Cookie(default=None),
+):
+    """Skor heuristik fundamental per sumber dari data point-in-time."""
+    service.authorize(newbiestock_session)
+    symbol = symbol.strip().upper()
+    if not re.fullmatch(r"[A-Z0-9.^-]{1,16}", symbol):
+        raise HTTPException(422, "Simbol tidak valid")
+    now = datetime.now(timezone.utc)
+    if as_of and (as_of.utcoffset() is None or as_of > now):
+        raise HTTPException(422, "Waktu acuan harus memiliki zona waktu dan tidak di masa depan")
+    cutoff = as_of or now
+    return {"data": service.fundamental_score(symbol, source, cutoff)}
+
+
+@router.get("/sources")
+def get_data_sources(
+    data_type: str = Query("prices", pattern="^(prices|fundamentals)$"),
+    newbiestock_session: str | None = Cookie(default=None),
+):
+    """Daftar sumber yang memang sudah mempunyai data di database."""
+    service.authorize(newbiestock_session)
+    return {"data": repository.available_sources(data_type), "meta": {"data_type": data_type}}
+
+
+@stocks_router.get("/{symbol}/prices/compare")
+def compare_prices(
+    symbol: str,
+    source_a: str = Query(..., min_length=1, max_length=100),
+    source_b: str = Query(..., min_length=1, max_length=100),
+    start: date | None = None,
+    end: date | None = None,
+    limit: int = Query(250, ge=1, le=500),
+    newbiestock_session: str | None = Cookie(default=None),
+):
+    """Bandingkan harga penutupan tersimpan pada tanggal yang sama; tidak memanggil provider."""
+    service.authorize(newbiestock_session)
+    symbol = symbol.strip().upper()
+    if not re.fullmatch(r"[A-Z0-9.^-]{1,16}", symbol):
+        raise HTTPException(422, "Simbol tidak valid")
+    if source_a == source_b:
+        raise HTTPException(422, "Pilih dua sumber yang berbeda")
+    if start and end and start > end:
+        raise HTTPException(422, "Tanggal awal melebihi tanggal akhir")
+    available = {item["id"] for item in repository.available_sources("prices")}
+    if source_a not in available or source_b not in available:
+        raise HTTPException(422, "Sumber harga belum memiliki data tersimpan")
+    return {"data": repository.compare_price_sources(symbol, source_a, source_b, start, end, limit)}
