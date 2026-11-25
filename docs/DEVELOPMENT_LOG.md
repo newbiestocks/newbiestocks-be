@@ -601,3 +601,12 @@ runtime and tests.
 - Cakupan breadth hanya dari konstituen valid yang diberikan; tidak mengklaim cakupan penuh IDX.
 - Output tetap needs_human_review dan runtime_eligible=false. Belum ada provider ingestion, API, dashboard, DB writes, atau corporate-action adjustment.
 - Tidak ada dummy data, test, lint, build, atau migration.
+
+## Portfolio intelligence snapshot analytics
+
+- Menambahkan endpoint analytics per portofolio dengan sumber harga tunggal dan otorisasi portfolio.view + market.view.
+- Menghitung equity, modal bersih, realized/unrealized/total P&L, return sederhana, fee aktif, bobot posisi, cash weight, top-5 concentration, HHI, dan effective number of positions.
+- Mengabaikan transaksi/mutasi yang sudah dibatalkan melalui reversal agar ledger tidak double-count.
+- Missing market price tidak diubah menjadi nol; total valuation dan weight menjadi null jika tidak lengkap.
+- Historical drawdown/time-weighted return, dividend tracking, dan sector allocation ditandai belum tersedia karena fondasi data belum mendukungnya.
+- Tidak ada migration baru, provider fetch, dummy data, test, lint, atau build.
