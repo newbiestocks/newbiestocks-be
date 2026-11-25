@@ -57,11 +57,11 @@ The technical Signal Engine now publishes a conservative `BUY`, `HOLD`, `SELL`, 
 Apply migrations before the first run, then start the orchestrator. It imports the complete official universe, synchronizes Yahoo OHLCV, runs GDELT and any explicitly configured RSS feeds, and publishes signals last. A partial provider failure is reported and does not invent missing data; missing symbols are still published as `NO SIGNAL`.
 
 ```powershell
-.\\.venv\\Scripts\\python.exe -m alembic upgrade head
-.\\.venv\\Scripts\\python.exe -m scripts.market.run_market_intelligence_nightly --universe-csv .\\data\\idx_issuer_universe.csv --source-url \"https://www.idx.co.id/\"
+.\.venv\Scripts\python.exe -m alembic upgrade head
+.\.venv\Scripts\python.exe -m scripts.market.run_market_intelligence_nightly --universe-csv .\data\idx_issuer_universe.csv --source-url "https://www.idx.co.id/"
 ```
 
-To keep the nightly process running at 20:45 WIB, add `--schedule`. RSS feeds can be supplied with repeated `--feed \"https://publisher.example/rss\"` arguments. The read-only API is `GET /api/v1/market-intelligence/signals` and `GET /api/v1/market-intelligence/signals/{symbol}`; both require the existing `market.view` permission.
+To keep the nightly process running at 20:45 WIB, add `--schedule`. RSS feeds can be supplied with repeated `--feed "https://publisher.example/rss"` arguments. The read-only API is `GET /api/v1/market-intelligence/signals` and `GET /api/v1/market-intelligence/signals/{symbol}`; both require the existing `market.view` permission.
 
 ## Operational constraints
 
