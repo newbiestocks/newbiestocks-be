@@ -2,6 +2,8 @@
 import argparse
 from collections import defaultdict
 from pathlib import PurePosixPath
+import posixpath
+from urllib.parse import unquote, urlsplit
 import hashlib
 import json
 from pathlib import Path
@@ -47,21 +49,108 @@ def qname(namespace, local):
     return f"{{{namespace}}}{local}" if namespace else local
 
 
-def resolve_href(href, schema_ids):
-    if not href or "#" not in href:
+def resolve_href(href, source_name, schema_ids, archive_names):
+    """Resolve only local archive members; never follow external or escaping URIs."""
+    if not href:
         return None
-    file_part, fragment = href.rsplit("#", 1)
-    candidates = [fragment]
-    if file_part:
-        candidates.insert(0, f"{PurePosixPath(file_part).name}#{fragment}")
-    for candidate in candidates:
-        if candidate in schema_ids:
-            return schema_ids[candidate]
+    parsed = urlsplit(href)
+    if parsed.scheme or parsed.netloc or parsed.query or not parsed.fragment:
+        return None
+    relative = unquote(parsed.path)
+    if not relative:
+        return None
+    candidate = posixpath.normpath(posixpath.join(posixpath.dirname(source_name), relative))
+    if candidate.startswith("/") or candidate == ".." or candidate.startswith("../"):
+        return None
+    if candidate not in archive_names:
+        return None
+    return schema_ids.get(f"{candidate}#{parsed.fragment}")
+
+
+def namespace_prefixes(raw):
+    """Read namespace declarations in the document root scope for QName-valued attributes."""
+    prefixes = {}
+    try:
+        iterator = SafeET.iterparse(__import__("io").BytesIO(raw), events=("start-ns", "start"))
+        for event, value in iterator:
+            if event == "start-ns":
+                prefix, uri = value
+                prefixes.setdefault(prefix or "", uri)
+            else:
+                break
+    except Exception:
+        return {}
+    return prefixes
+
+
+def resolve_lexical_qname(value, prefixes):
+    if not value:
+        return None
+    value = value.strip()
+    if value.startswith("{") and "}" in value:
+        return value
+    if ":" in value:
+        prefix, local = value.split(":", 1)
+        namespace = prefixes.get(prefix)
+        return f"{{{namespace}}}{local}" if namespace else None
+    namespace = prefixes.get("")
+    return f"{{{namespace}}}{value}" if namespace else value
+
+
+def local_text(root, local_name):
+    for node in root.iter():
+        if node.tag.rsplit("}", 1)[-1] == local_name:
+            value = "".join(node.itertext()).strip()
+            if value:
+                return value
     return None
 
 
-def parse_schema(name, root):
+def parse_taxonomy_package(archive, infos):
+    names = {item.filename for item in infos}
+    candidates = [
+        name for name in sorted(names)
+        if PurePosixPath(name).name.lower() == "taxonomypackage.xml"
+    ]
+    if not candidates:
+        return {"present": False, "entry_points": []}
+    name = candidates[0]
+    root = SafeET.fromstring(archive.read(archive.getinfo(name)))
+    package = {
+        "present": True,
+        "file": name,
+        "name": local_text(root, "name"),
+        "description": local_text(root, "description"),
+        "version": local_text(root, "version"),
+        "publisher": local_text(root, "publisher"),
+        "publisher_url": local_text(root, "publisherURL"),
+        "publication_date": local_text(root, "publicationDate"),
+        "entry_points": [],
+    }
+    for node in root.iter():
+        if node.tag.rsplit("}", 1)[-1] != "entryPoint":
+            continue
+        entry = {
+            "name": None,
+            "description": None,
+            "documents": [],
+        }
+        for child in node.iter():
+            local = child.tag.rsplit("}", 1)[-1]
+            if local in ("name", "description") and not entry[local]:
+                entry[local] = "".join(child.itertext()).strip() or None
+            elif local == "entryPointDocument":
+                href = child.attrib.get(f"{XLINK}href")
+                if href:
+                    entry["documents"].append(href)
+        if entry["documents"]:
+            package["entry_points"].append(entry)
+    return package
+
+
+def parse_schema(name, root, raw):
     target_ns = root.attrib.get("targetNamespace", "")
+    prefixes = namespace_prefixes(raw)
     concepts = []
     ids = {}
     for node in root.findall(f"{XS}element"):
@@ -75,7 +164,9 @@ def parse_schema(name, root):
             "schema_file": name,
             "schema_id": node.attrib.get("id"),
             "type": node.attrib.get("type"),
+            "type_qname": resolve_lexical_qname(node.attrib.get("type"), prefixes),
             "substitution_group": node.attrib.get("substitutionGroup"),
+            "substitution_group_qname": resolve_lexical_qname(node.attrib.get("substitutionGroup"), prefixes),
             "abstract": node.attrib.get("abstract", "false").lower() == "true",
             "nillable": node.attrib.get("nillable", "false").lower() == "true",
             "period_type": None,
@@ -94,7 +185,7 @@ def parse_schema(name, root):
     return target_ns, concepts, ids
 
 
-def parse_linkbase(name, root, schema_ids, labels, relationships):
+def parse_linkbase(name, root, schema_ids, archive_names, labels, relationships):
     for link in root.iter():
         if link.tag not in (f"{LINK}labelLink", f"{LINK}presentationLink",
                             f"{LINK}calculationLink", f"{LINK}definitionLink"):
@@ -104,7 +195,7 @@ def parse_linkbase(name, root, schema_ids, labels, relationships):
         for child in list(link):
             if child.tag == f"{LINK}loc":
                 locators[child.attrib.get(f"{XLINK}label")] = resolve_href(
-                    child.attrib.get(f"{XLINK}href"), schema_ids
+                    child.attrib.get(f"{XLINK}href"), name, schema_ids, archive_names
                 )
             elif child.tag == f"{LINK}label":
                 resources[child.attrib.get(f"{XLINK}label")] = {
@@ -158,6 +249,8 @@ def build_catalog(path):
                 raise ValueError(f"path ZIP tidak aman: {item.filename}")
             if item.file_size > MAX_MEMBER_BYTES:
                 raise ValueError(f"anggota ZIP terlalu besar: {item.filename}")
+        archive_names = {item.filename for item in infos}
+        taxonomy_package = parse_taxonomy_package(archive, infos)
         schemas = {}
         schema_ids = {}
         concepts = []
@@ -165,15 +258,16 @@ def build_catalog(path):
         schema_names = {item.filename for item in infos if item.filename.lower().endswith(".xsd")}
         linkbase_names = {item.filename for item in infos if item.filename.lower().endswith((".xml", ".xbrl")) and item.filename not in schema_names}
         for name in sorted(schema_names):
-            root = SafeET.fromstring(read_member(archive, archive.getinfo(name)))
+            raw = read_member(archive, archive.getinfo(name))
+            root = SafeET.fromstring(raw)
             if root.tag != f"{XS}schema":
                 continue
-            namespace, found, ids = parse_schema(name, root)
+            namespace, found, ids = parse_schema(name, root, raw)
             schemas[name] = {"target_namespace": namespace}
             if namespace:
                 taxonomy_namespaces.add(namespace)
             concepts.extend(found)
-            schema_ids.update(ids)
+            schema_ids.update({f"{name}#{key.split('#', 1)[-1]}": value for key, value in ids.items() if "#" in key})
             for child in root:
                 if child.tag in (f"{XS}import", f"{XS}include", f"{XS}redefine"):
                     schemas[name].setdefault("references", []).append({
@@ -194,7 +288,7 @@ def build_catalog(path):
             except Exception:
                 # Bukan XML taxonomy/linkbase; lewati tanpa mengeksekusi atau mengambil referensi eksternal.
                 continue
-            parse_linkbase(name, root, schema_ids, labels, relationships)
+            parse_linkbase(name, root, schema_ids, archive_names, labels, relationships)
 
         for concept in concepts:
             concept["labels"] = sorted(
@@ -220,6 +314,7 @@ def build_catalog(path):
             "network_access": False,
             "archive_extraction": False,
             "schemas": schemas,
+            "taxonomy_package": taxonomy_package,
             "entry_point_candidates": entry_points,
             "namespaces": sorted(taxonomy_namespaces),
             "concept_count": len(concepts),
