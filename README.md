@@ -230,3 +230,22 @@ Konfigurasi lokal saat ini hanya mengaktifkan database development `newbie_stock
 ## Tema per akun
 
 Pilihan tema pada header disimpan per pengguna melalui `GET`/`PUT /api/v1/settings`, dengan permission `settings.manage` dan pemeriksaan origin untuk perubahan. Sebelum pengguna memilih tema, aplikasi memakai preferensi browser. Perubahan tema dicatat di `user_setting_audit`; nilai pengguna lain tidak dapat diubah melalui request.
+
+
+### Sinkronisasi OHLCV terjadwal dan freshness
+
+Worker market berjalan terpisah dari FastAPI dan hanya memproses ticker yang disebut eksplisit. Jalankan dari root backend, idealnya setelah sesi perdagangan dan setelah provider memperbarui candle harian:
+
+```powershell
+# Satu siklus untuk ticker yang dipilih
+.\.venv\Scripts\python.exe .\market_data_worker.py BBCA BBRI --run-once
+
+# Worker berulang; langsung menjalankan siklus pertama, lalu setiap 24 jam
+.\.venv\Scripts\python.exe .\market_data_worker.py BBCA BBRI --interval-minutes 1440
+```
+
+Interval minimum 60 menit, default 1440 menit. Maksimum 50 ticker per worker; default satu halaman per ticker untuk mengendalikan kuota. Setiap halaman memakai request provider. Jalankan hanya satu instance worker terkelola. Hentikan dengan Ctrl+C. Worker tidak otomatis aktif ketika API FastAPI dimulai.
+
+Status sinkronisasi worker dicatat pada `provider_sync` untuk provider `api.co.id`. Endpoint terproteksi `GET /api/v1/market/data-status?source=api.co.id&stale_after_days=5` menampilkan tanggal candle terakhir, waktu fetch, status fresh/stale, dan status siklus worker. Endpoint hanya membaca database dan tidak menghubungi provider. Ambang freshness default lima hari kalender untuk memberi toleransi akhir pekan/libur; sesuaikan melalui parameter 1–30 hari.
+
+Kuota tidak dapat dijamin habis pada angka tertentu: jumlah request bergantung ticker dan halaman yang diambil. Hindari memasukkan seluruh saham tanpa kebutuhan. Sinkronisasi harian bukan feed real-time.
