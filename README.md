@@ -290,4 +290,4 @@ Migrasi draft `023_xbrl_ingestion` menyiapkan tabel dokumen dan fakta mentah. **
 
 ## Katalog taxonomy XBRL
 
-`catalog_xbrl_taxonomy.py` membaca ZIP taxonomy lokal tanpa ekstraksi file atau akses jaringan, lalu menghasilkan katalog konsep, label, dan relasi schema/linkbase yang dapat di-resolve. Output tetap `taxonomy_catalog_unreviewed`; belum ada mapping fundamental. Panduan dan batasannya ada di [docs/XBRL_TAXONOMY_CATALOG.md](docs/XBRL_TAXONOMY_CATALOG.md).
+`catalog_xbrl_taxonomy.py` membaca ZIP taxonomy lokal tanpa ekstraksi file atau akses jaringan, lalu menghasilkan katalog konsep, label, relasi schema/linkbase, serta metadata dan deklarasi entry point dari `taxonomyPackage.xml` bila tersedia. Resolver locator dibatasi ke anggota ZIP lokal dan QName `type`/`substitutionGroup` menyertakan bentuk ter-resolve. Output tetap `taxonomy_catalog_unreviewed`; belum ada mapping fundamental. Panduan dan batasannya ada di [docs/XBRL_TAXONOMY_CATALOG.md](docs/XBRL_TAXONOMY_CATALOG.md).
