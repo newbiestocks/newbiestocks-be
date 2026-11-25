@@ -16,7 +16,7 @@ def upgrade():
     op.create_check_constraint("ck_market_close_ohlc_complete", "market_close",
         "(open_price IS NULL AND high_price IS NULL AND low_price IS NULL) OR (open_price IS NOT NULL AND high_price IS NOT NULL AND low_price IS NOT NULL)")
     op.create_check_constraint("ck_market_close_ohlc_range", "market_close",
-        "(high_price IS NULL AND low_price IS NULL) OR (high_price >= low_price AND high_price >= close_price AND low_price <= close_price)")
+        "(high_price IS NULL AND low_price IS NULL) OR (high_price >= low_price AND high_price >= close_price AND low_price <= close_price AND high_price >= open_price AND low_price <= open_price)")
     op.create_check_constraint("ck_market_close_volume_nonnegative", "market_close", "volume IS NULL OR volume >= 0")
     op.create_table(
         "market_indicator",
