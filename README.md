@@ -372,3 +372,7 @@ Endpoint `GET /api/v1/portfolios/{portfolio_id}/performance?source=...` merekons
 Endpoint `GET /api/v1/portfolios/{portfolio_id}/risk?source=...` menambahkan historical VaR, expected shortfall, volatilitas, dan korelasi antarposisi dengan coverage minimum 60 sesi. Lihat [docs/PORTFOLIO_INTELLIGENCE.md](docs/PORTFOLIO_INTELLIGENCE.md).
 
 Portfolio Intelligence kini mendukung pencatatan dividen tunai manual dan sector allocation dari klasifikasi IDX-IC yang sudah di-review. Registry sektor tidak diisi otomatis; simbol tanpa evidence approved tetap unclassified. Migrasi 024–025 ditambahkan tetapi belum dijalankan. Lihat [docs/PORTFOLIO_INTELLIGENCE.md](docs/PORTFOLIO_INTELLIGENCE.md).
+
+### Final database migrations
+
+The source-level migration chain has been reviewed through revision 025. Do not run upgrades until all dependent backend PRs are merged and the target database is backed up. See [docs/FINAL_MIGRATION_RUNBOOK.md](docs/FINAL_MIGRATION_RUNBOOK.md).
