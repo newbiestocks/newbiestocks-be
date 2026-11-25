@@ -628,3 +628,12 @@ runtime and tests.
 - Tidak ada forward-fill, inferensi sektor, corporate-action adjustment, atau risiko kas yang direkayasa.
 - Model adalah current-weight historical shock, bukan backtest dengan bobot historis dinamis.
 - Tidak ada migration, provider calls, dummy data, tests, lint, atau build.
+
+## ML & Backtesting research improvements
+
+- Memperluas metrik backtest SMA point-in-time: CAGR, annualized volatility, Sharpe risk-free nol, benchmark buy-and-hold, completed trades, win rate, profit factor, average realized P/L, dan exposure.
+- Memberi versi strategi eksplisit `sma_5_20_point_in_time_v2`; hasil incomplete tetap menahan metrik agregat.
+- Memperluas logistic baseline dengan expanding-window walk-forward tiga fold, purge label horizon di batas fold, scaler per training fold, confusion matrix, precision/recall, Brier uncalibrated, dan majority baseline.
+- Feature version dinaikkan ke `close_features_v2`; model tetap research-only dan belum dikalibrasi.
+- Menghapus skrip backtest duplikat dan mengembangkan engine/module backtest yang sudah ada.
+- Tidak menjalankan training, backtest, test, lint, build, atau migration. Tidak ada data dummy.
