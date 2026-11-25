@@ -337,6 +337,120 @@ def analytics(user_id, portfolio_id, source):
                 "effective_number_of_positions": None,
             }
 
+        sector_allocation = {
+            "available": False,
+            "status": "unavailable",
+            "classification_system": "IDX-IC",
+            "as_of_market_date": str(latest_market_date) if latest_market_date else None,
+            "classified_market_value": "0",
+            "unclassified_market_value": None,
+            "unclassified_symbols": [item["symbol"] for item in positions],
+            "conflicting_symbols": [],
+            "sectors": [],
+            "note": "Tidak ada klasifikasi sektor IDX-IC approved yang efektif pada tanggal valuasi.",
+        }
+        if positions and latest_market_date is not None:
+            sector_params = {f"sector_symbol_{i}": item["symbol"] for i, item in enumerate(positions)}
+            sector_placeholders = ", ".join(f":sector_symbol_{i}" for i in range(len(positions)))
+            classifications = connection.execute(text(f"""
+                WITH eligible AS (
+                    SELECT c.*,
+                           MAX(c.effective_from) OVER (PARTITION BY c.symbol) AS latest_effective_from
+                    FROM issuer_classification c
+                    WHERE c.symbol IN ({sector_placeholders})
+                      AND c.classification_system='IDX-IC'
+                      AND c.review_status='approved'
+                      AND c.available_at <= now()
+                      AND c.reviewed_at <= now()
+                      AND c.effective_from <= :market_date
+                      AND (c.effective_to IS NULL OR c.effective_to >= :market_date)
+                ),
+                latest AS (
+                    SELECT * FROM eligible WHERE effective_from=latest_effective_from
+                )
+                SELECT symbol, sector_code, sector_name, source_url, evidence_ref,
+                       available_at, reviewed_at,
+                       COUNT(DISTINCT sector_code || '|' || sector_name)
+                           OVER (PARTITION BY symbol) AS sector_conflicts
+                FROM latest
+                ORDER BY symbol, available_at DESC, reviewed_at DESC, id DESC
+            """), {"market_date": latest_market_date, **sector_params}).mappings().all()
+            sector_by_symbol = {}
+            conflict_symbols = set()
+            for classification in classifications:
+                if classification["sector_conflicts"] > 1:
+                    conflict_symbols.add(classification["symbol"])
+                elif classification["symbol"] not in sector_by_symbol:
+                    sector_by_symbol[classification["symbol"]] = classification
+
+            from collections import defaultdict
+            sector_values = defaultdict(lambda: Decimal("0"))
+            unclassified_symbols = []
+            classified_value = Decimal("0")
+            unclassified_value = Decimal("0")
+            unknown_value_symbols = []
+            for item in positions:
+                symbol = item["symbol"]
+                classification = sector_by_symbol.get(symbol)
+                if symbol in conflict_symbols:
+                    item["sector_status"] = "classification_conflict"
+                    item["sector_code"] = None
+                    item["sector_name"] = None
+                    unclassified_symbols.append(symbol)
+                elif classification is None:
+                    item["sector_status"] = "unclassified"
+                    item["sector_code"] = None
+                    item["sector_name"] = None
+                    unclassified_symbols.append(symbol)
+                else:
+                    item["sector_status"] = "approved"
+                    item["sector_code"] = classification["sector_code"]
+                    item["sector_name"] = classification["sector_name"]
+                    item["sector_evidence"] = {
+                        "source_url": classification["source_url"],
+                        "evidence_ref": classification["evidence_ref"],
+                        "available_at": classification["available_at"],
+                        "reviewed_at": classification["reviewed_at"],
+                    }
+                if item["market_value"] is None:
+                    unknown_value_symbols.append(symbol)
+                    continue
+                value = Decimal(item["market_value"])
+                if classification is not None and symbol not in conflict_symbols:
+                    sector_values[(classification["sector_code"], classification["sector_name"])] += value
+                    classified_value += value
+                else:
+                    unclassified_value += value
+
+            denominator = market_value if complete else None
+            sector_allocation = {
+                "available": bool(sector_values),
+                "status": (
+                    "complete" if not unclassified_symbols and not unknown_value_symbols and complete
+                    else "partial" if sector_values
+                    else "unavailable"
+                ),
+                "classification_system": "IDX-IC",
+                "as_of_market_date": str(latest_market_date),
+                "classified_market_value": str(classified_value),
+                "unclassified_market_value": str(unclassified_value) if not unknown_value_symbols else None,
+                "unclassified_symbols": unclassified_symbols,
+                "conflicting_symbols": sorted(conflict_symbols),
+                "unknown_value_symbols": unknown_value_symbols,
+                "denominator_market_value": str(denominator) if denominator is not None else None,
+                "sectors": [
+                    {
+                        "sector_code": code,
+                        "sector_name": name,
+                        "market_value": str(value),
+                        "weight_pct": str((value / denominator * 100).quantize(Decimal("0.0001")))
+                        if denominator is not None and denominator > 0 else None,
+                    }
+                    for (code, name), value in sorted(sector_values.items())
+                ],
+                "note": "Bobot sektor memakai total market value saham, tidak termasuk kas. Klasifikasi harus IDX-IC, approved, dan efektif pada tanggal valuasi.",
+            }
+
         return {
             "portfolio_id": portfolio_id,
             "source": source,
@@ -367,10 +481,7 @@ def analytics(user_id, portfolio_id, source):
                 "cash_received": str(cash_flows["dividends"]),
                 "note": "Dividen dicatat manual sebagai arus kas DIVIDEND; bukti pembayaran harus disimpan oleh pengguna di note/evidence workflow.",
             },
-            "sector_allocation": {
-                "available": False,
-                "reason": "Klasifikasi sektor emiten yang disetujui belum tersedia di ledger portofolio.",
-            },
+            "sector_allocation": sector_allocation,
             "status": "historical_snapshot",
             "calculation_note": "Return dihitung terhadap modal bersih (opening cash + deposit - withdrawal), bukan time-weighted return. Dividen yang dicatat sebagai DIVIDEND masuk ke P/L, bukan modal eksternal.",
         }
