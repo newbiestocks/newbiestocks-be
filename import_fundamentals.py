@@ -109,7 +109,7 @@ def parse_csv(path, expected_source=None):
                 rows.append(row)
                 if len(rows) > MAX_ROWS:
                     raise ValueError(f"maksimal {MAX_ROWS} observasi per impor")
-            except (KeyError, ValueError, InvalidOperation, TypeError) as exc:
+            except (KeyError, ValueError, InvalidOperation, TypeError, AttributeError) as exc:
                 raise ValueError(f"baris {number} tidak valid: {exc}") from None
 
     if not rows:
