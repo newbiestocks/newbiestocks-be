@@ -597,7 +597,9 @@ def validate_instance_context_dimensions(contexts, concepts, relationships, dime
                     issues.append({"code": "explicit_member_qname_unresolved", "severity": "unknown", "dimension": dimension_qname})
                 elif member not in concept_by_qname:
                     issues.append({"code": "explicit_member_concept_unresolved", "severity": "unknown", "dimension": dimension_qname, "member": member})
-                elif members_by_dimension.get(dimension_qname) and member not in members_by_dimension[dimension_qname]:
+                elif not members_by_dimension.get(dimension_qname):
+                    issues.append({"code": "dimension_member_network_unavailable", "severity": "unknown", "dimension": dimension_qname})
+                elif member not in members_by_dimension[dimension_qname]:
                     issues.append({"code": "member_not_found_in_dimension_network", "severity": "error", "dimension": dimension_qname, "member": member})
                 if member in defaults.get(dimension_qname, set()):
                     issues.append({"code": "explicit_member_equals_default", "severity": "error", "dimension": dimension_qname, "member": member})
