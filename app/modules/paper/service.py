@@ -1,4 +1,4 @@
-"""Autoriza??o akun paper trading; tidak pernah mengirim order nyata."""
+"""Otorisasi akun paper trading; tidak pernah mengirim order nyata."""
 from fastapi import HTTPException
 from app.modules.auth import repository as auth_repository
 from app.modules.auth import service as auth_service
