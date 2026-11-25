@@ -26,6 +26,8 @@ Output memuat:
 - Konsep global XSD: QName, namespace, local name, schema ID, type, substitution group, abstract, nillable, period type, dan balance bila dideklarasikan langsung pada appinfo.
 - Label berdasarkan bahasa/role serta relasi presentation, calculation, dan definition yang locator-nya dapat di-resolve. Atribut arc disimpan agar urutan, bobot, preferred label, targetRole, contextElement, closed, usable, dan atribut relevan lain tetap dapat diaudit.
 - Petunjuk konsep dimensi/hypercube/domain dari substitution group dan `typedDomainRef` bila tersedia pada deklarasi XSD.
+- Relationship set dikelompokkan berdasarkan jenis relasi, extended link role, dan arcrole; setiap arc tetap menyimpan atribut aslinya.
+- Bila ZIP berisi XBRL instance XML, context diekstrak secara read-only: identifier entitas, periode instant/duration, explicit dimensions, typed dimensions, serta segment/scenario.
 - Kandidat entry point berdasarkan nama file tetap hanya petunjuk. Metadata entry point dari taxonomy package ditampilkan terpisah dan menjadi sumber deklarasi paket, tetapi tetap perlu diverifikasi.
 
 ## Batasan penting
