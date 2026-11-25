@@ -368,8 +368,8 @@ def analytics(user_id, portfolio_id, source):
                     JOIN portfolio_positions p ON p.symbol=c.symbol
                     WHERE c.classification_system='IDX-IC'
                       AND c.review_status='approved'
-                      AND c.available_at <= now()
-                      AND c.reviewed_at <= now()
+                      AND c.available_at <= ((p.market_date + 1)::timestamp AT TIME ZONE 'Asia/Jakarta')
+                      AND c.reviewed_at <= ((p.market_date + 1)::timestamp AT TIME ZONE 'Asia/Jakarta')
                       AND c.effective_from <= p.market_date
                       AND (c.effective_to IS NULL OR c.effective_to >= p.market_date)
                 ),
