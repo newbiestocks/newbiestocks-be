@@ -389,3 +389,13 @@ runtime and tests.
 - Menambahkan migrasi draft 023_xbrl_ingestion untuk metadata dokumen dan fakta mentah dengan provenance serta indeks JSONB dimensi. Migrasi belum dijalankan.
 - Belum ada mapping konsep, konversi unit, rasio turunan, atau skor. Seluruh hasil berstatus parsed_unmapped sampai taxonomy version dan entry point dipetakan serta direview.
 - Tidak ada data dummy. Tidak menjalankan test/lint/build/migrasi sesuai instruksi pengguna.
+
+
+## 2026-11-25 — Katalog taxonomy XBRL lokal
+
+- Menambahkan `catalog_xbrl_taxonomy.py` untuk membaca ZIP taxonomy lokal tanpa mengekstrak file atau mengakses jaringan.
+- Katalog mengumpulkan konsep XSD, namespace, tipe, period type/balance jika dideklarasikan, label linkbase, serta relasi presentation/calculation/definition yang locator-nya dapat di-resolve.
+- Menambahkan batas ukuran arsip/anggota/jumlah file dan validasi path ZIP; output mencatat SHA-256 dan tetap berstatus `taxonomy_catalog_unreviewed`.
+- Kandidat entry point berbasis nama file hanya petunjuk, bukan keputusan final. Metadata taxonomy package, schemaRef, lexical QName resolution lengkap, custom arcrole, formula, dan table linkbase masih perlu pendalaman.
+- Referensi resmi IDX Taxonomy 2020 tercantum pada halaman XBRL IDX; paket dan hak penggunaan tetap harus diverifikasi sebelum diproses.
+- Tidak ada mapping fundamental spekulatif, data dummy, test/lint/build, atau migrasi.
