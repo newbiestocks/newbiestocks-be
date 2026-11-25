@@ -104,12 +104,12 @@ def move_cash(user_id, portfolio_id, payload):
                 raise HTTPException(409, "ID permintaan sudah dipakai untuk mutasi berbeda")
             return {"id": prior['id'], "replayed": True}
         amount = money(payload.amount)
-        cash = account['cash'] + amount if payload.direction == 'DEPOSIT' else account['cash'] - amount
+        cash = account['cash'] + amount if payload.direction in ('DEPOSIT', 'DIVIDEND') else account['cash'] - amount
         if cash < 0: raise HTTPException(422, "Saldo kas tidak cukup")
         if cash >= LIMIT: raise HTTPException(422, "Saldo melebihi kapasitas")
         connection.execute(text("UPDATE portfolio SET cash=:cash WHERE id=:pid"), {"cash": cash, "pid": portfolio_id})
         row = connection.execute(text("INSERT INTO portfolio_cash_entry(portfolio_id, request_id, direction, amount, note) VALUES (:pid,:rid,:direction,:amount,:note) RETURNING id"), {"pid": portfolio_id, "rid": str(payload.request_id), "direction": payload.direction, "amount": amount, "note": payload.note}).mappings().one()
-        label = 'Setoran' if payload.direction == 'DEPOSIT' else 'Penarikan'
+        label = {'DEPOSIT': 'Setoran', 'WITHDRAW': 'Penarikan', 'DIVIDEND': 'Dividen'}[payload.direction]
         connection.execute(text("INSERT INTO notification(user_id, kind, message) SELECT :uid,'portfolio_cash',:message WHERE EXISTS (SELECT 1 FROM notification_setting WHERE user_id=:uid AND in_app_enabled)"), {"uid": user_id, "message": f"{label} kas Rp {amount} berhasil dicatat."})
         return {"id": row['id'], "replayed": False}
 
@@ -183,10 +183,10 @@ def reverse_cash_entry(user_id, portfolio_id, entry_id, payload):
         if connection.execute(text("SELECT 1 FROM portfolio_cash_entry WHERE reversal_of=:eid"), {"eid": entry_id}).first(): raise HTTPException(409, "Mutasi kas sudah dibatalkan")
         cash = account['cash']
         # Membatalkan setoran mengurangi kas; kas tidak boleh menjadi negatif (mis. sudah dipakai membeli saham).
-        new_cash = cash - target['amount'] if target['direction'] == 'DEPOSIT' else cash + target['amount']
+        new_cash = cash - target['amount'] if target['direction'] in ('DEPOSIT', 'DIVIDEND') else cash + target['amount']
         if new_cash < 0: raise HTTPException(422, "Kas tidak cukup untuk membatalkan setoran ini (sudah terpakai)")
         if new_cash >= LIMIT: raise HTTPException(422, "Saldo melebihi kapasitas")
-        reverse_direction = 'WITHDRAW' if target['direction'] == 'DEPOSIT' else 'DEPOSIT'
+        reverse_direction = 'WITHDRAW' if target['direction'] in ('DEPOSIT', 'DIVIDEND') else 'DEPOSIT'
         connection.execute(text("UPDATE portfolio SET cash=:cash WHERE id=:pid"), {"cash": new_cash, "pid": portfolio_id})
         row = connection.execute(text("INSERT INTO portfolio_cash_entry(portfolio_id, request_id, direction, amount, note, reversal_of, reversal_reason) VALUES (:pid,:rid,:direction,:amount,:note,:eid,:reason) RETURNING id"), {"pid": portfolio_id, "rid": str(payload.request_id), "direction": reverse_direction, "amount": target['amount'], "note": f"Pembatalan mutasi #{entry_id}", "eid": entry_id, "reason": payload.reason}).mappings().one()
         _audit(connection, portfolio_id, user_id, 'reverse_cash_entry', {"entry_id": entry_id, "reversal_id": row['id'], "direction": target['direction'], "amount": target['amount'], "reason": payload.reason, "before": {"cash": cash}, "after": {"cash": new_cash}})
@@ -263,7 +263,8 @@ def analytics(user_id, portfolio_id, source):
         cash_flows = connection.execute(text("""
             SELECT
                 COALESCE(SUM(CASE WHEN c.direction='DEPOSIT' THEN c.amount ELSE 0 END), 0) AS deposits,
-                COALESCE(SUM(CASE WHEN c.direction='WITHDRAW' THEN c.amount ELSE 0 END), 0) AS withdrawals
+                COALESCE(SUM(CASE WHEN c.direction='WITHDRAW' THEN c.amount ELSE 0 END), 0) AS withdrawals,
+                COALESCE(SUM(CASE WHEN c.direction='DIVIDEND' THEN c.amount ELSE 0 END), 0) AS dividends
             FROM portfolio_cash_entry c
             WHERE c.portfolio_id=:pid
               AND c.reversal_of IS NULL
@@ -336,6 +337,133 @@ def analytics(user_id, portfolio_id, source):
                 "effective_number_of_positions": None,
             }
 
+        sector_allocation = {
+            "available": False,
+            "status": "unavailable",
+            "classification_system": "IDX-IC",
+            "as_of_market_date": str(latest_market_date) if latest_market_date else None,
+            "classified_market_value": "0",
+            "unclassified_market_value": None,
+            "unclassified_symbols": [item["symbol"] for item in positions],
+            "conflicting_symbols": [],
+            "sectors": [],
+            "note": "Tidak ada klasifikasi sektor IDX-IC approved yang efektif pada tanggal valuasi.",
+        }
+        if positions and latest_market_date is not None:
+            sector_params = {}
+            position_values = []
+            for i, item in enumerate(positions):
+                sector_params[f"sector_symbol_{i}"] = item["symbol"]
+                sector_params[f"sector_market_date_{i}"] = item["market_date"]
+                position_values.append(f"(:sector_symbol_{i}, :sector_market_date_{i})")
+            position_values_sql = ", ".join(position_values)
+            classifications = connection.execute(text(f"""
+                WITH portfolio_positions(symbol, market_date) AS (
+                    VALUES {position_values_sql}
+                ),
+                eligible AS (
+                    SELECT c.*, p.market_date AS position_market_date,
+                           MAX(c.effective_from) OVER (PARTITION BY c.symbol) AS latest_effective_from
+                    FROM issuer_classification c
+                    JOIN portfolio_positions p ON p.symbol=c.symbol
+                    WHERE c.classification_system='IDX-IC'
+                      AND c.review_status='approved'
+                      AND c.available_at <= now()
+                      AND c.reviewed_at <= now()
+                      AND c.effective_from <= p.market_date
+                      AND (c.effective_to IS NULL OR c.effective_to >= p.market_date)
+                ),
+                latest AS (
+                    SELECT * FROM eligible WHERE effective_from=latest_effective_from
+                ),
+                conflict_counts AS (
+                    SELECT symbol, COUNT(DISTINCT sector_code || '|' || sector_name) AS sector_conflicts
+                    FROM latest GROUP BY symbol
+                )
+                SELECT latest.symbol, latest.sector_code, latest.sector_name,
+                       latest.source_url, latest.evidence_ref, latest.available_at,
+                       latest.reviewed_at, latest.position_market_date,
+                       conflict_counts.sector_conflicts
+                FROM latest
+                JOIN conflict_counts USING (symbol)
+                ORDER BY latest.symbol, latest.available_at DESC, latest.reviewed_at DESC, latest.id DESC
+            """), sector_params).mappings().all()
+            sector_by_symbol = {}
+            conflict_symbols = set()
+            for classification in classifications:
+                if classification["sector_conflicts"] > 1:
+                    conflict_symbols.add(classification["symbol"])
+                elif classification["symbol"] not in sector_by_symbol:
+                    sector_by_symbol[classification["symbol"]] = classification
+
+            from collections import defaultdict
+            sector_values = defaultdict(lambda: Decimal("0"))
+            unclassified_symbols = []
+            classified_value = Decimal("0")
+            unclassified_value = Decimal("0")
+            unknown_value_symbols = []
+            for item in positions:
+                symbol = item["symbol"]
+                classification = sector_by_symbol.get(symbol)
+                if symbol in conflict_symbols:
+                    item["sector_status"] = "classification_conflict"
+                    item["sector_code"] = None
+                    item["sector_name"] = None
+                    unclassified_symbols.append(symbol)
+                elif classification is None:
+                    item["sector_status"] = "unclassified"
+                    item["sector_code"] = None
+                    item["sector_name"] = None
+                    unclassified_symbols.append(symbol)
+                else:
+                    item["sector_status"] = "approved"
+                    item["sector_code"] = classification["sector_code"]
+                    item["sector_name"] = classification["sector_name"]
+                    item["sector_evidence"] = {
+                        "source_url": classification["source_url"],
+                        "evidence_ref": classification["evidence_ref"],
+                        "available_at": classification["available_at"],
+                        "reviewed_at": classification["reviewed_at"],
+                    }
+                if item["market_value"] is None:
+                    unknown_value_symbols.append(symbol)
+                    continue
+                value = Decimal(item["market_value"])
+                if classification is not None and symbol not in conflict_symbols:
+                    sector_values[(classification["sector_code"], classification["sector_name"])] += value
+                    classified_value += value
+                else:
+                    unclassified_value += value
+
+            denominator = market_value if complete else None
+            sector_allocation = {
+                "available": bool(sector_values),
+                "status": (
+                    "complete" if not unclassified_symbols and not unknown_value_symbols and complete
+                    else "partial" if sector_values
+                    else "unavailable"
+                ),
+                "classification_system": "IDX-IC",
+                "as_of_market_date": str(latest_market_date),
+                "classified_market_value": str(classified_value),
+                "unclassified_market_value": str(unclassified_value) if not unknown_value_symbols else None,
+                "unclassified_symbols": unclassified_symbols,
+                "conflicting_symbols": sorted(conflict_symbols),
+                "unknown_value_symbols": unknown_value_symbols,
+                "denominator_market_value": str(denominator) if denominator is not None else None,
+                "sectors": [
+                    {
+                        "sector_code": code,
+                        "sector_name": name,
+                        "market_value": str(value),
+                        "weight_pct": str((value / denominator * 100).quantize(Decimal("0.0001")))
+                        if denominator is not None and denominator > 0 else None,
+                    }
+                    for (code, name), value in sorted(sector_values.items())
+                ],
+                "note": "Bobot sektor memakai total market value saham, tidak termasuk kas. Klasifikasi harus IDX-IC, approved, dan efektif pada tanggal valuasi.",
+            }
+
         return {
             "portfolio_id": portfolio_id,
             "source": source,
@@ -362,15 +490,13 @@ def analytics(user_id, portfolio_id, source):
                 "reason": "Belum ada snapshot valuasi portofolio historis; drawdown dan time-weighted return tidak dihitung.",
             },
             "dividends": {
-                "available": False,
-                "reason": "Ledger saat ini belum memiliki jenis transaksi dividen khusus.",
+                "available": True,
+                "cash_received": str(cash_flows["dividends"]),
+                "note": "Dividen dicatat manual sebagai arus kas DIVIDEND; bukti pembayaran harus disimpan oleh pengguna di note/evidence workflow.",
             },
-            "sector_allocation": {
-                "available": False,
-                "reason": "Klasifikasi sektor emiten yang disetujui belum tersedia di ledger portofolio.",
-            },
+            "sector_allocation": sector_allocation,
             "status": "historical_snapshot",
-            "calculation_note": "Return dihitung terhadap modal bersih (opening cash + deposit - withdrawal), bukan time-weighted return. Tidak memasukkan dividen yang belum dicatat.",
+            "calculation_note": "Return dihitung terhadap modal bersih (opening cash + deposit - withdrawal), bukan time-weighted return. Dividen yang dicatat sebagai DIVIDEND masuk ke P/L, bukan modal eksternal.",
         }
 
 
@@ -461,9 +587,9 @@ def performance_history(user_id, portfolio_id, source, limit=250):
                 original = cash_by_id.get(row["reversal_of"])
                 if original is None:
                     raise HTTPException(409, "Ledger reversal kas tidak memiliki transaksi asal")
-                flow = -flow if original["direction"] == "DEPOSIT" else flow
+                flow = (-flow if original["direction"] == "DEPOSIT" else flow) if original["direction"] in ("DEPOSIT", "WITHDRAW") else Decimal("0")
             else:
-                flow = flow if row["direction"] == "DEPOSIT" else -flow
+                flow = flow if row["direction"] == "DEPOSIT" else (-flow if row["direction"] == "WITHDRAW" else Decimal("0"))
             cash_flow_by_date[local_date(row["created_at"])] += flow
 
         cash = account["opening_cash"]
@@ -480,12 +606,12 @@ def performance_history(user_id, portfolio_id, source, limit=250):
                 _, _, kind, row = events[event_index]
                 if kind == "cash":
                     if row["reversal_of"] is None:
-                        cash += row["amount"] if row["direction"] == "DEPOSIT" else -row["amount"]
+                        cash += row["amount"] if row["direction"] in ("DEPOSIT", "DIVIDEND") else -row["amount"]
                     else:
                         original = cash_by_id.get(row["reversal_of"])
                         if original is None:
                             raise HTTPException(409, "Ledger reversal kas tidak memiliki transaksi asal")
-                        cash += -row["amount"] if original["direction"] == "DEPOSIT" else row["amount"]
+                        cash += -row["amount"] if original["direction"] in ("DEPOSIT", "DIVIDEND") else row["amount"]
                 else:
                     qty, basis = positions.get(row["symbol"], (0, Decimal("0")))
                     if row["reversal_of"] is None:
@@ -597,7 +723,7 @@ def performance_history(user_id, portfolio_id, source, limit=250):
             "limitations": [
                 "Ledger events are assigned to the IDX session using Asia/Jakarta calendar date; intraday execution time versus market close is not reconstructed.",
                 "A session is incomplete when any held symbol lacks a same-session close; no forward-fill or zero-price substitution is used.",
-                "Corporate actions, dividends, ticker changes, and delistings are not reconstructed.",
+                "Corporate actions, unrecorded dividends, ticker changes, and delistings are not reconstructed; manually recorded DIVIDEND cash entries are included.",
                 "Historical prices are limited to the latest 500 rows per symbol for the selected source.",
                 "TWR and drawdown are withheld if any session in the reconstructed range is incomplete."
             ],
