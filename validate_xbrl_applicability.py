@@ -194,13 +194,6 @@ def validate_cube(fact, context, cube, member_index, defaults, concept_qnames):
                     "dimension": dimension,
                     "member": member,
                 })
-            elif any(item.get("usable") is None for item in matched):
-                issues.append({
-                    "code": "member_usable_attribute_unresolved",
-                    "severity": "unknown",
-                    "dimension": dimension,
-                    "member": member,
-                })
         elif entry.get("kind") == "typed":
             # typedDomainRef/type validation is performed by the structural validator;
             # this stage only confirms that a typed value is present.
