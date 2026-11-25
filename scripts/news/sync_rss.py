@@ -70,7 +70,7 @@ def parse_feed(payload, provider):
             "publisher": (parsed.hostname or "")[:255],
             "language": "",
             "source_country": "",
-            "provider": provider[:100],
+            "provider": provider[:40],
             "source_seen_at": parse_date(date_text),
         })
     return articles
@@ -117,8 +117,8 @@ def main():
     parser.add_argument("--feed", action="append", required=True, help="URL RSS/Atom HTTPS; dapat diulang")
     parser.add_argument("--provider", default="rss.public", help="Label sumber pendek, default rss.public")
     args = parser.parse_args()
-    if len(args.provider) > 100 or not args.provider.strip():
-        parser.error("--provider harus 1–100 karakter")
+    if len(args.provider) > 40 or not args.provider.strip():
+        parser.error("--provider harus 1–40 karakter sesuai skema database")
     total_valid = total_inserted = 0
     failures = []
     for url in args.feed:
