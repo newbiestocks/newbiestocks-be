@@ -416,3 +416,12 @@ runtime and tests.
 - Referensi `xs:import`, `xs:include`, dan `xs:redefine` mempertahankan `schemaLocation` asli dan menambahkan target anggota ZIP bila ditemukan.
 - Resolusi tetap lokal, tidak mengunduh referensi, dan menolak URI eksternal atau path yang keluar dari arsip.
 - Tidak ada mapping fundamental otomatis, data dummy, test/lint/build, atau migrasi.
+
+
+## 2026-11-25 — Metadata dimensi XBRL
+
+- Tambahkan petunjuk klasifikasi konsep `dimension`, `hypercube`, `domain`, dan `ordinary` berdasarkan substitution group; nilai QName asli tetap dipertahankan.
+- Simpan `typedDomainRef` pada deklarasi konsep XSD bila tersedia.
+- Relasi linkbase kini mempertahankan atribut arc lengkap selain metadata inti, termasuk targetRole, contextElement, closed, usable, priority/use, dan atribut lain untuk audit.
+- Ini belum melakukan traversal targetRole atau validasi applicability hypercube/dimension; data tetap metadata mentah dan belum menjadi mapping fundamental.
+- Tidak ada data dummy, test/lint/build, atau migrasi.
