@@ -1,0 +1,136 @@
+{
+  "schema_version": 1,
+  "description": "Canonical semantic dictionary aligned to METRICS in import_fundamentals.py. It defines internal metric meaning and whether a single reported XBRL fact can represent it directly. It is not an IDX concept mapping.",
+  "metrics": [
+    {
+      "code": "revenue",
+      "label": "Revenue",
+      "definition": "Revenue recognized for the reporting entity over the stated fiscal duration, using the issuer's applicable accounting policy.",
+      "period_type": "duration",
+      "unit_family": "currency",
+      "xbrl_direct_fact_allowed": true,
+      "sector_policy": "Requires sector-specific accounting equivalence review; do not assume all revenue concepts are comparable.",
+      "derivation": null
+    },
+    {
+      "code": "net_income",
+      "label": "Net income",
+      "definition": "Profit or loss attributable to the reporting scope represented by the chosen metric definition. The exact attributable-to-owner/non-controlling-interest scope must be fixed before mapping.",
+      "period_type": "duration",
+      "unit_family": "currency",
+      "xbrl_direct_fact_allowed": false,
+      "sector_policy": "Requires explicit profit attribution and report-scope policy before approval.",
+      "derivation": "Not directly eligible until attributable scope is specified."
+    },
+    {
+      "code": "assets",
+      "label": "Total assets",
+      "definition": "Total assets at the reporting date for the selected reporting entity and consolidation scope.",
+      "period_type": "instant",
+      "unit_family": "currency",
+      "xbrl_direct_fact_allowed": true,
+      "sector_policy": "Check consolidation scope, restricted/segregated assets, and industry-specific presentation.",
+      "derivation": null
+    },
+    {
+      "code": "liabilities",
+      "label": "Total liabilities",
+      "definition": "Total liabilities at the reporting date for the selected reporting entity and consolidation scope.",
+      "period_type": "instant",
+      "unit_family": "currency",
+      "xbrl_direct_fact_allowed": true,
+      "sector_policy": "Check whether deposits, insurance contract liabilities, funds under management, and other industry-specific balances are classified consistently.",
+      "derivation": null
+    },
+    {
+      "code": "equity",
+      "label": "Total equity",
+      "definition": "Total equity at the reporting date. The selected scope (total equity versus equity attributable to owners) must be explicit.",
+      "period_type": "instant",
+      "unit_family": "currency",
+      "xbrl_direct_fact_allowed": false,
+      "sector_policy": "Requires an explicit equity scope policy; funds with separate ownership interests require special review.",
+      "derivation": "Not directly eligible until total versus attributable equity scope is fixed."
+    },
+    {
+      "code": "eps",
+      "label": "Earnings per share",
+      "definition": "Basic or diluted earnings per share, with the selected basis explicitly identified.",
+      "period_type": "duration",
+      "unit_family": "currency_per_share",
+      "xbrl_direct_fact_allowed": false,
+      "sector_policy": "Do not mix basic and diluted EPS; account for share changes and presentation currency.",
+      "derivation": "Requires basic/diluted basis and per-share unit policy."
+    },
+    {
+      "code": "per",
+      "label": "Price-to-earnings ratio",
+      "definition": "Market price per share divided by earnings per share, with price date and EPS period/basis explicitly aligned.",
+      "period_type": "either",
+      "unit_family": "multiple",
+      "xbrl_direct_fact_allowed": false,
+      "sector_policy": "Market-derived valuation metric; not a raw financial statement fact.",
+      "derivation": "Requires market price and normalized EPS; do not map to a raw XBRL fact."
+    },
+    {
+      "code": "pbv",
+      "label": "Price-to-book ratio",
+      "definition": "Market capitalization divided by book equity, with market date and equity scope aligned.",
+      "period_type": "either",
+      "unit_family": "multiple",
+      "xbrl_direct_fact_allowed": false,
+      "sector_policy": "Market-derived valuation metric; book equity scope and financial-sector comparability require care.",
+      "derivation": "Requires market capitalization and normalized book equity; do not map to a raw XBRL fact."
+    },
+    {
+      "code": "roe",
+      "label": "Return on equity",
+      "definition": "Profitability ratio based on a defined profit numerator and average equity denominator over the same duration.",
+      "period_type": "duration",
+      "unit_family": "percentage",
+      "xbrl_direct_fact_allowed": false,
+      "sector_policy": "Bank and insurance capital/equity structures may require separate interpretation.",
+      "derivation": "Requires profit numerator and average opening/closing equity; not a raw XBRL fact."
+    },
+    {
+      "code": "der",
+      "label": "Debt-to-equity ratio",
+      "definition": "A leverage ratio whose numerator must be explicitly defined (total liabilities or interest-bearing debt) and divided by a consistent equity measure.",
+      "period_type": "instant",
+      "unit_family": "multiple",
+      "xbrl_direct_fact_allowed": false,
+      "sector_policy": "Do not apply one DER definition to banks, insurers, multifinance, and non-financial issuers.",
+      "derivation": "Requires sector-specific numerator and equity policy; not a raw XBRL fact."
+    },
+    {
+      "code": "revenue_growth",
+      "label": "Revenue growth",
+      "definition": "Percentage change in comparable revenue between two explicitly aligned fiscal durations.",
+      "period_type": "duration",
+      "unit_family": "percentage",
+      "xbrl_direct_fact_allowed": false,
+      "sector_policy": "Requires comparable accounting scope, duration length, currency, and restatement handling.",
+      "derivation": "Derived from two comparable revenue periods; not a raw XBRL fact."
+    },
+    {
+      "code": "earnings_growth",
+      "label": "Earnings growth",
+      "definition": "Percentage change in comparable earnings between two explicitly aligned fiscal durations.",
+      "period_type": "duration",
+      "unit_family": "percentage",
+      "xbrl_direct_fact_allowed": false,
+      "sector_policy": "Requires stable earnings attribution, duration, restatement and sign-transition policy.",
+      "derivation": "Derived from two comparable earnings periods; not a raw XBRL fact."
+    },
+    {
+      "code": "dividend",
+      "label": "Dividend",
+      "definition": "Ambiguous legacy metric: may mean total cash dividend, dividend per share, or dividend yield. Mapping is prohibited until the application metric definition is narrowed.",
+      "period_type": "unknown",
+      "unit_family": "unresolved",
+      "xbrl_direct_fact_allowed": false,
+      "sector_policy": "Requires an explicit definition and corporate-action/source policy.",
+      "derivation": "Blocked pending metric definition."
+    }
+  ]
+}
