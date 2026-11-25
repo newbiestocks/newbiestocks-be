@@ -56,7 +56,13 @@ with get_engine().begin() as connection:
         result = connection.execute(text("""INSERT INTO market_close
             (symbol,market_date,open_price,high_price,low_price,close_price,volume,source,source_timestamp,data_status)
             VALUES (:symbol,:market_date,:open_price,:high_price,:low_price,:close_price,:volume,:source,:source_timestamp,'historical')
-            ON CONFLICT (symbol,market_date,source) DO NOTHING"""), row)
+            ON CONFLICT (symbol,market_date,source) DO UPDATE SET
+                open_price=COALESCE(market_close.open_price,EXCLUDED.open_price),
+                high_price=COALESCE(market_close.high_price,EXCLUDED.high_price),
+                low_price=COALESCE(market_close.low_price,EXCLUDED.low_price),
+                volume=COALESCE(market_close.volume,EXCLUDED.volume)
+            WHERE (market_close.open_price IS NULL AND EXCLUDED.open_price IS NOT NULL)
+               OR (market_close.volume IS NULL AND EXCLUDED.volume IS NOT NULL)"""), row)
         inserted += result.rowcount
     refreshed = sum(1 for symbol, source in pairs if refresh_indicator_snapshot(connection, symbol, source))
-print(f"{inserted} baris ditambahkan; {len(rows) - inserted} duplikat dilewati; {refreshed} snapshot indikator diperbarui.")
+print(f"{inserted} baris baru atau dilengkapi; {len(rows) - inserted} baris tidak berubah; {refreshed} snapshot indikator diperbarui.")
