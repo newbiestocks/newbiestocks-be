@@ -331,6 +331,6 @@ runtime and tests.
 
 ## 2026-11-25 — Hardening pembatasan autentikasi dan sinkronisasi dokumentasi
 
-- Pembatasan percobaan registrasi/login menghitung dua dimensi: alamat klien dan identitas email yang dinormalisasi. Batas tetap 10 percobaan per 15 menit untuk masing-masing dimensi; nilai IP/email hanya disimpan sebagai SHA-256, bukan teks mentah. Header forwarded tidak dipercaya otomatis sebelum reverse proxy tepercaya dikonfigurasi.
+- Pembatasan percobaan registrasi/login menghitung dua dimensi: alamat klien dan identitas email yang dinormalisasi. Batas tetap 10 percobaan per 15 menit untuk masing-masing dimensi; nilai IP/email tidak disimpan mentah, dan kuncinya disamarkan dengan HMAC-SHA256 berbasis `APP_SECRET_KEY` agar tidak mudah ditebak offline. Header forwarded tidak dipercaya otomatis sebelum reverse proxy tepercaya dikonfigurasi.
 - README diperbarui agar menjelaskan rate limit, status migrasi reversal 020_portfolio_reversal yang belum diterapkan ke database lokal, dan penundaan test sesuai keputusan pengguna.
 - Tidak menjalankan test, build, migrasi, atau mengakses database aktif sesuai instruksi pengguna. Perubahan perlu pemeriksaan manual setelah diambil; migrasi 020 tetap menunggu backup dan persetujuan eksplisit.
