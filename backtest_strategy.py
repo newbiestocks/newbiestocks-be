@@ -115,6 +115,7 @@ def run_backtest(
             slow_sma = sum(prices[i - slow_window + 1:i + 1], D("0")) / slow_window
             target = 1 if fast_sma > slow_sma else 0
             turnover = abs(target - position)
+            previous_strategy_equity = strategy_equity
             if turnover:
                 trade_count += 1
                 total_turnover += D(turnover)
@@ -124,15 +125,14 @@ def run_backtest(
                 invested_sessions += 1
 
             daily_market_return = prices[i + 1] / prices[i] - 1
-            previous_strategy_equity = strategy_equity
             strategy_equity *= D("1") + D(position) * daily_market_return
             strategy_return = strategy_equity / previous_strategy_equity - 1 if previous_strategy_equity else D("0")
             strategy_returns.append(strategy_return)
             strategy_curve.append(strategy_equity)
 
+            previous_benchmark = benchmark_equity
             if i == start_index:
                 benchmark_equity *= D("1") - cost_rate
-            previous_benchmark = benchmark_equity
             benchmark_equity *= D("1") + daily_market_return
             benchmark_returns.append(benchmark_equity / previous_benchmark - 1 if previous_benchmark else D("0"))
             benchmark_curve.append(benchmark_equity)
@@ -160,14 +160,14 @@ def run_backtest(
             },
             "strategy_result": {
                 "ending_equity": str(strategy_equity),
-                "metrics": _metrics(strategy_curve, strategy_returns, len(strategy_returns)),
+                "metrics": _metrics([initial_cash, *strategy_curve], strategy_returns, len(strategy_returns)),
                 "trade_count": trade_count,
                 "invested_session_pct": _quant(D(invested_sessions) / D(len(strategy_returns)) * 100),
                 "one_way_turnover_events": str(total_turnover),
             },
             "buy_and_hold_benchmark": {
                 "ending_equity": str(benchmark_equity),
-                "metrics": _metrics(benchmark_curve, benchmark_returns, len(benchmark_returns)),
+                "metrics": _metrics([initial_cash, *benchmark_curve], benchmark_returns, len(benchmark_returns)),
             },
             "provenance": {
                 "source": source,
