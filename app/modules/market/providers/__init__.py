@@ -1,0 +1,1 @@
+"""Adapter provider data pasar."""
