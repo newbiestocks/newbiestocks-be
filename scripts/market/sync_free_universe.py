@@ -69,6 +69,7 @@ def main():
         return
 
     with get_engine().begin() as connection:
+        connection.execute(text("UPDATE idx_issuer_universe SET is_active=FALSE"))
         for symbol in symbols:
             connection.execute(text("""INSERT INTO idx_issuer_universe (symbol,source_url,is_active,imported_at)
                 VALUES (:symbol,:source_url,TRUE,now())
