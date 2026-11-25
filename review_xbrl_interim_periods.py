@@ -217,6 +217,7 @@ def review(parsed_directory, manifest_path):
                         "concept_qname": current["concept_qname"],
                         "unit_measure": current["unit_measure"],
                         "dimension_signature": current["dimension_signature"],
+                        "entity_identifier": current["entity_identifier"],
                         "report_scope": current["report_scope"],
                         "taxonomy_version": current["taxonomy_version"],
                         "entry_point": current["entry_point"],
