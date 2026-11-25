@@ -30,7 +30,7 @@ def load_prices(symbol, source, cutoff):
                 ) point_in_time
                 WHERE session_rank=1
                 ORDER BY market_date DESC
-                LIMIT 5001
+                LIMIT 5000
             ) latest_sessions
             ORDER BY market_date ASC
         """), {
@@ -39,8 +39,6 @@ def load_prices(symbol, source, cutoff):
             "cutoff": cutoff,
             "cutoff_day": cutoff_day,
         }).mappings().all()
-        if len(rows) > 5000:
-            raise ValueError("Data historis melebihi 5000 sesi; batasi dataset sebelum training")
         return [dict(row) for row in rows]
 
 
