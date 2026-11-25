@@ -97,7 +97,7 @@ def run(parameters, bars):
         realized = [Decimal(item['realized_pnl']) for item in trades if item['side'] == 'SELL']
         positive_pnl = sum((item for item in realized if item > 0), Decimal('0'))
         negative_pnl = sum((item for item in realized if item < 0), Decimal('0'))
-        win_rate = D(wins) / D(len(realized)) if realized else None
+        win_rate = Decimal(wins) / Decimal(len(realized)) if realized else None
         profit_factor = positive_pnl / abs(negative_pnl) if negative_pnl < 0 else None
         daily_returns = []
         equity_values = [parameters.initial_cash] + [Decimal(item['equity']) for item in curve]
