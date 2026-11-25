@@ -32,7 +32,7 @@ def upgrade():
             name="uq_issuer_classification_evidence",
         ),
         sa.CheckConstraint("symbol ~ '^[A-Z0-9.^-]{1,16}$'", name="ck_issuer_classification_symbol"),
-        sa.CheckConstraint("length(trim(classification_system)) > 0", name="ck_issuer_classification_system"),
+        sa.CheckConstraint("classification_system = 'IDX-IC'", name="ck_issuer_classification_system"),
         sa.CheckConstraint("length(trim(sector_code)) > 0 AND length(trim(sector_name)) > 0", name="ck_issuer_classification_sector"),
         sa.CheckConstraint("effective_to IS NULL OR effective_to >= effective_from", name="ck_issuer_classification_effective_period"),
         sa.CheckConstraint("source_url LIKE 'https://%'", name="ck_issuer_classification_https"),
