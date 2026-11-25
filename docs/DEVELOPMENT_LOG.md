@@ -327,3 +327,10 @@ runtime and tests.
 - Halaman Portofolio: kolom Status dan Aksi pada riwayat transaksi dan mutasi kas; tombol Batalkan (ikon Lucide Undo2) membuka SweetAlert dengan alasan wajib, memakai satu `request_id` per percobaan. Entri yang sudah dibatalkan diberi label, entri pembalik menampilkan rujukan, dan panel "Jejak pembatalan" membaca `GET /portfolios/{id}/audit`. Tombol aktif sesuai field `reversible` dari backend; aturan akhir tetap diperiksa server.
 - Dashboard: komponen baru `PortfolioSummary` (kartu Kas, biaya perolehan posisi, jumlah posisi, dan diagram komposisi) dan `BarChart` yang dapat dipakai ulang. Komposisi memakai biaya perolehan dari catatan manual, bukan nilai pasar. Total dijumlah dalam sen (BigInt). Header dirapikan; grafik harga, tabel pasar, status data, dan pantauan tetap dipakai ulang. Tanpa dependensi baru; warna lewat token tema.
 - Tidak menjalankan test atau build atas permintaan pengguna; hanya pemeriksaan sintaks script dan keseimbangan tag. Tampilan browser, mode gelap, dan responsif belum diverifikasi visual.
+
+
+## 2026-11-25 — Hardening pembatasan autentikasi dan sinkronisasi dokumentasi
+
+- Pembatasan percobaan registrasi/login menghitung dua dimensi: alamat klien dan identitas email yang dinormalisasi. Batas tetap 10 percobaan per 15 menit untuk masing-masing dimensi; nilai IP/email hanya disimpan sebagai SHA-256, bukan teks mentah. Header forwarded tidak dipercaya otomatis sebelum reverse proxy tepercaya dikonfigurasi.
+- README diperbarui agar menjelaskan rate limit, status migrasi reversal 020_portfolio_reversal yang belum diterapkan ke database lokal, dan penundaan test sesuai keputusan pengguna.
+- Tidak menjalankan test, build, migrasi, atau mengakses database aktif sesuai instruksi pengguna. Perubahan perlu pemeriksaan manual setelah diambil; migrasi 020 tetap menunggu backup dan persetujuan eksplisit.
