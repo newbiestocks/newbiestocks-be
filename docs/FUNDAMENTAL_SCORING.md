@@ -15,7 +15,7 @@ Scoring tidak membuat nilai fundamental baru. Metrik yang tidak tersedia, memili
 | Solvabilitas | 20 | DER (x/kali) | <=0,5: 20; <=1: 16; <=2: 10; >2: 4 |
 | Valuasi | 25 | PER dan/atau PBV (x/kali) | PER: <=10: 13; <=15: 10; <=25: 7; >25: 4. PBV: <=1: 12; <=2: 9; <=4: 6; >4: 3 |
 
-Jika dua metrik tersedia dalam kategori yang sama, kategori pertumbuhan memakai rata-rata metrik pertumbuhan yang tersedia; kategori valuasi memakai rata-rata poin PER/PBV yang tersedia. Skor akhir dinormalisasi terhadap bobot kategori yang tersedia, bukan bobot kategori yang hilang.
+Unit yang dikenali untuk ROE/growth adalah `%`, `percent`, `persen`, atau `pct`; unit untuk DER/PER/PBV adalah `x`, `kali`, `times`, atau `multiple`. Nilai disimpan dan dibaca sesuai angka yang dilaporkan sumber (misalnya 15 dengan unit `%`, bukan 0,15 kecuali sumber memang melaporkannya demikian). Unit lain tidak dinilai. Jika dua metrik tersedia dalam kategori yang sama, kategori pertumbuhan memakai rata-rata metrik pertumbuhan yang tersedia; kategori valuasi menormalkan poin rasio yang tersedia terhadap bobot kategori 25. Skor akhir dinormalisasi terhadap bobot kategori yang tersedia, bukan bobot kategori yang hilang.
 
 ## Interpretasi dan kehati-hatian
 
