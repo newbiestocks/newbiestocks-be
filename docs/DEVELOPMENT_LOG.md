@@ -372,3 +372,12 @@ runtime and tests.
 - Ambang freshness default lima hari kalender; dapat diatur 1–30 hari.
 - Worker tidak dijalankan otomatis oleh FastAPI. Operasional harus mengelola satu instance dan memilih ticker secara eksplisit.
 - Tidak menambah data dummy, tidak menjalankan test/lint/build, dan belum melakukan verifikasi runtime worker atau endpoint pada database lokal.
+
+## 2026-11-25 — Ringkasan fundamental point-in-time
+
+- Tambah query untuk mengambil observasi terakhir per metrik dan sumber berdasarkan `fiscal_period`, `available_at`, dan `fetched_at`.
+- Tambah endpoint terproteksi `GET /api/v1/stocks/{symbol}/fundamentals/summary` dengan filter sumber dan waktu acuan.
+- Data yang diimpor setelah waktu acuan tidak ikut ditampilkan; tidak ada nilai rasio buatan atau data dummy.
+- Frontend menampilkan ringkasan metrik terbaru beserta periode, unit, sumber, dan waktu ketersediaan.
+- Menggunakan skema `stock_fundamental` yang sudah ada; tidak perlu migrasi.
+- Test/lint/build tidak dijalankan sesuai instruksi pengguna. Verifikasi runtime lokal masih diperlukan.
