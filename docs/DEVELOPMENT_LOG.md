@@ -453,3 +453,13 @@ runtime and tests.
 - Tambahkan katalog relasi standard XBRL Dimensions (all/notAll/hypercube-dimension/dimension-domain/domain-member/dimension-default) beserta jenis endpoint, targetRole, contextElement, closed, usable, priority, dan use.
 - Hasil tetap metadata taxonomy; belum ada traversal targetRole, effective relationship resolution, atau validasi context/hypercube.
 - Tidak ada data dummy, test/lint/build, atau migrasi.
+
+
+## 2026-11-25 — Effective XBRL Dimensions relationship network
+
+- Tambahkan pemilihan arc efektif berdasarkan grup link role/arcrole/source/target, nilai priority, dan use=prohibited; arc mentah tetap disimpan untuk audit.
+- Tambahkan traversal terbatas mengikuti targetRole untuk rangkaian all/notAll → hypercube-dimension → dimension-domain → domain-member.
+- Keluaran memisahkan jalur hypercube-dimension dan dimension-member, mempertahankan konteks role dan atribut closed/contextElement/usable.
+- Traversal dibatasi 10.000 jalur dan kedalaman 64 serta menggunakan visited-state untuk menghindari siklus.
+- Ini resolver awal, belum mencakup seluruh equivalence/effective relationship rules, validasi context, default member enforcement, atau full XBRL Dimensions conformance.
+- Tidak ada data dummy, test/lint/build, atau migrasi.
