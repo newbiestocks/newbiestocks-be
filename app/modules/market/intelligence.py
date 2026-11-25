@@ -1,0 +1,248 @@
+"""Conservative, explainable daily signals from one validated OHLCV source."""
+import json
+from datetime import date, datetime, timezone
+from decimal import Decimal
+from zoneinfo import ZoneInfo
+
+from sqlalchemy import text
+
+from app.db.connection import get_engine
+from . import repository, service
+
+WIB = ZoneInfo("Asia/Jakarta")
+MAX_STALE_DAYS = 5
+MIN_OBSERVATIONS = 50
+SOURCE_PRICE_TOLERANCE_PERCENT = Decimal("2.0")
+
+
+def _number(value):
+    return None if value is None else Decimal(str(value))
+
+
+def evaluate_symbol(symbol: str, source: str, signal_date: date | None = None):
+    """Evaluate one symbol/source without mixing provider observations."""
+    now = datetime.now(WIB)
+    as_of = signal_date or now.date()
+    rows = repository.recent_closes(symbol, source, limit=250)
+    if not rows:
+        return _no_signal(symbol, source, as_of, None, None, "Tidak ada data OHLCV tersimpan.")
+
+    latest = rows[0]
+    market_date = latest["market_date"]
+    source_timestamp = latest["source_timestamp"]
+    age_days = (as_of - market_date).days
+    if age_days < 0:
+        return _no_signal(symbol, source, as_of, market_date, source_timestamp, "Tanggal data berada di masa depan.", "invalid")
+    if age_days > MAX_STALE_DAYS:
+        return _no_signal(symbol, source, as_of, market_date, source_timestamp, f"Data penutupan sudah {age_days} hari; melewati batas kesegaran {MAX_STALE_DAYS} hari.", "stale")
+    if len(rows) < MIN_OBSERVATIONS:
+        return _no_signal(symbol, source, as_of, market_date, source_timestamp, f"Riwayat baru {len(rows)} observasi; minimum {MIN_OBSERVATIONS}.")
+
+    # Reconcile same-session closes across providers without averaging prices.
+    for other_source in [item["id"] for item in repository.available_sources("prices") if item["id"] != source]:
+        other_rows = repository.recent_closes(symbol, other_source, limit=1)
+        if not other_rows or other_rows[0]["market_date"] != market_date:
+            continue
+        other_close = _number(other_rows[0]["close_price"])
+        this_close = _number(latest["close_price"])
+        if other_close is None or this_close is None or other_close <= 0 or this_close <= 0:
+            continue
+        difference = abs(this_close - other_close) / ((this_close + other_close) / Decimal("2")) * Decimal("100")
+        if difference > SOURCE_PRICE_TOLERANCE_PERCENT:
+            return _no_signal(symbol, source, as_of, market_date, source_timestamp,
+                f"Konflik harga lintas sumber {difference:.2f}% pada sesi yang sama; batas toleransi {SOURCE_PRICE_TOLERANCE_PERCENT}%.", "invalid")
+
+    snapshot = service.calculate_indicator_snapshot(rows)
+    if not snapshot:
+        return _no_signal(symbol, source, as_of, market_date, source_timestamp, "Indikator tidak dapat dihitung.")
+    required = ("sma_20", "sma_50", "rsi_14", "macd_histogram", "volume_ratio_20")
+    missing = [key for key in required if snapshot.get(key) is None]
+    if missing:
+        return _no_signal(symbol, source, as_of, market_date, source_timestamp, "Indikator wajib belum tersedia: " + ", ".join(missing) + ".")
+
+    close = _number(snapshot["close_price"])
+    sma20 = _number(snapshot["sma_20"])
+    sma50 = _number(snapshot["sma_50"])
+    rsi = _number(snapshot["rsi_14"])
+    macd_hist = _number(snapshot["macd_histogram"])
+    volume_ratio = _number(snapshot["volume_ratio_20"])
+    if any(value is None or not value.is_finite() for value in (close, sma20, sma50, rsi, macd_hist, volume_ratio)):
+        return _no_signal(symbol, source, as_of, market_date, source_timestamp, "Ada indikator non-finite; data ditolak.", "invalid")
+    if close <= 0 or sma20 <= 0 or sma50 <= 0 or volume_ratio < 0 or not (0 <= rsi <= 100):
+        return _no_signal(symbol, source, as_of, market_date, source_timestamp, "Nilai OHLCV/indikator berada di luar rentang valid.", "invalid")
+
+    score = Decimal("0")
+    rationale = []
+    risks = []
+    if close > sma20 > sma50:
+        score += 30
+        rationale.append("Tren positif: harga di atas SMA20 dan SMA20 di atas SMA50.")
+    elif close > sma20:
+        score += 20
+        rationale.append("Harga berada di atas SMA20, tetapi konfirmasi SMA50 belum lengkap.")
+    elif close < sma20 < sma50:
+        score += 0
+        rationale.append("Tren negatif: harga di bawah SMA20 dan SMA20 di bawah SMA50.")
+    else:
+        score += 10
+        rationale.append("Struktur tren campuran di sekitar SMA20/SMA50.")
+
+    if Decimal("50") <= rsi <= Decimal("65"):
+        score += 25
+        rationale.append(f"RSI {rsi:.2f} mendukung momentum tanpa kondisi jenuh beli.")
+    elif Decimal("45") <= rsi < Decimal("50"):
+        score += 15
+        rationale.append(f"RSI {rsi:.2f} menunjukkan momentum belum kuat.")
+    elif Decimal("65") < rsi <= Decimal("70"):
+        score += 15
+        rationale.append(f"RSI {rsi:.2f} kuat tetapi mulai mendekati area jenuh beli.")
+        risks.append("Momentum mendekati area jenuh beli.")
+    elif rsi > Decimal("70"):
+        score += 5
+        rationale.append(f"RSI {rsi:.2f} berada di area jenuh beli.")
+        risks.append("Risiko koreksi meningkat karena RSI di atas 70.")
+    elif rsi >= Decimal("35"):
+        score += 8
+        rationale.append(f"RSI {rsi:.2f} lemah; momentum belum mengonfirmasi kenaikan.")
+    else:
+        risks.append("RSI di bawah 35 menunjukkan tekanan jual/risiko volatilitas.")
+
+    if macd_hist > 0:
+        score += 20
+        rationale.append("Histogram MACD positif.")
+    else:
+        rationale.append("Histogram MACD negatif atau belum mengonfirmasi momentum.")
+
+    if volume_ratio >= Decimal("1.2"):
+        score += 15
+        rationale.append(f"Volume {volume_ratio:.2f}x rata-rata 20 sesi.")
+    elif volume_ratio >= Decimal("0.8"):
+        score += 10
+        rationale.append(f"Volume relatif normal ({volume_ratio:.2f}x rata-rata 20 sesi).")
+    else:
+        score += 3
+        rationale.append(f"Volume rendah ({volume_ratio:.2f}x rata-rata 20 sesi).")
+        risks.append("Volume di bawah 80% rata-rata 20 sesi; konfirmasi partisipasi lemah.")
+
+    if snapshot.get("previous_20_high") is not None:
+        high20 = _number(snapshot["previous_20_high"])
+        if high20 and close >= high20:
+            score += 10
+            rationale.append("Harga menembus atau menyamai high 20 sesi sebelumnya.")
+        elif high20 and close >= high20 * Decimal("0.97"):
+            score += 5
+            rationale.append("Harga mendekati high 20 sesi sebelumnya.")
+    else:
+        risks.append("High 20 sesi sebelumnya belum tersedia.")
+
+    # Optional fundamental confirmation: only consume already-reported, point-in-time ratios.
+    # Missing fundamentals do not get imputed and do not block an otherwise valid technical read.
+    fundamental = service.fundamental_score(symbol, None, datetime.now(timezone.utc))
+    fundamental_rows = [
+        item for item in fundamental.get("scores", [])
+        if item.get("score") is not None and item.get("status") in ("partial", "calculated")
+    ]
+    fundamental_values = [Decimal(str(item["score"])) for item in fundamental_rows]
+    if len(fundamental_values) > 1 and max(fundamental_values) - min(fundamental_values) > Decimal("25"):
+        return _no_signal(symbol, source, as_of, market_date, source_timestamp,
+            "Skor fundamental lintas sumber berbeda lebih dari 25 poin; perlu rekonsiliasi.", "invalid")
+    if fundamental_values:
+        fundamental_score = sum(fundamental_values, Decimal("0")) / Decimal(len(fundamental_values))
+        source_labels = ", ".join(sorted({item["source"] for item in fundamental_rows}))
+        if fundamental_score >= Decimal("75"):
+            score += 5
+            rationale.append(f"Konfirmasi fundamental relatif kuat ({fundamental_score:.2f}; sumber: {source_labels}).")
+        elif fundamental_score <= Decimal("35"):
+            score -= 5
+            rationale.append(f"Konfirmasi fundamental lemah ({fundamental_score:.2f}; sumber: {source_labels}).")
+            risks.append("Skor fundamental rendah; perhatikan kualitas dan keberlanjutan kinerja emiten.")
+        else:
+            rationale.append(f"Fundamental netral/campuran ({fundamental_score:.2f}; sumber: {source_labels}).")
+    else:
+        risks.append("Data fundamental point-in-time belum tersedia; skor teknikal tidak mendapat konfirmasi fundamental.")
+
+    score = max(Decimal("0"), min(Decimal("100"), score))
+    if score >= 70 and close > sma20 and macd_hist > 0 and rsi <= 70:
+        signal = "BUY"
+    elif score <= 30 and close < sma20 and macd_hist <= 0:
+        signal = "SELL"
+    else:
+        signal = "HOLD"
+
+    confidence = min(Decimal("95"), Decimal("55") + min(Decimal("25"), Decimal(len(rows)) / Decimal("8")) + (Decimal("10") if snapshot.get("previous_20_high") is not None else Decimal("0")))
+    if len(rows) < 200:
+        risks.append("Riwayat belum mencapai 200 sesi; SMA200 tidak digunakan sebagai konfirmasi.")
+    risks.extend([
+        "Sinyal berbasis OHLCV historis satu sumber; bukan jaminan hasil atau perintah transaksi.",
+        "Sentimen berita, kondisi indeks/makro, likuiditas, dan aksi korporasi belum menjadi komponen skor.",
+    ])
+    return {
+        "symbol": symbol, "signal_date": as_of, "target_date": None, "source": source,
+        "market_date": market_date, "source_timestamp": source_timestamp,
+        "signal": signal, "score": score.quantize(Decimal("0.01")),
+        "confidence": confidence.quantize(Decimal("0.01")), "data_status": "validated",
+        "rationale": rationale, "risk_notes": risks,
+    }
+
+
+def _no_signal(symbol, source, signal_date, market_date, source_timestamp, reason, status="insufficient_data"):
+    return {
+        "symbol": symbol, "signal_date": signal_date, "target_date": None, "source": source,
+        "market_date": market_date,
+        "source_timestamp": source_timestamp,
+        "signal": "NO SIGNAL", "score": None, "confidence": None,
+        "data_status": status, "rationale": [reason],
+        "risk_notes": ["Tidak ada sinyal transaksi yang diterbitkan karena prasyarat kualitas data belum terpenuhi."],
+    }
+
+
+def publish_daily(symbols=None, sources=None, signal_date=None):
+    """Persist one immutable daily decision per symbol and source."""
+    as_of = signal_date or datetime.now(WIB).date()
+    default_source = sources[0] if sources else "yahoo.finance"
+    with get_engine().connect() as connection:
+        pairs = connection.execute(text("""SELECT u.symbol, COALESCE(mc.source,:default_source) AS source
+            FROM idx_issuer_universe u
+            LEFT JOIN (SELECT DISTINCT symbol,source FROM market_close) mc ON mc.symbol=u.symbol
+            WHERE u.is_active=TRUE
+              AND (CAST(:symbols AS text[]) IS NULL OR u.symbol=ANY(:symbols))
+              AND (CAST(:sources AS text[]) IS NULL OR mc.source=ANY(:sources) OR mc.source IS NULL)
+            ORDER BY u.symbol, source"""), {
+                "default_source": default_source,
+                "symbols": list(symbols) if symbols else None,
+                "sources": list(sources) if sources else None,
+            }).all()
+
+    published = []
+    with get_engine().begin() as connection:
+        for symbol, source in pairs:
+            item = evaluate_symbol(symbol, source, as_of)
+            connection.execute(text("""INSERT INTO market_signal
+                (symbol,signal_date,target_date,source,market_date,source_timestamp,signal,score,confidence,data_status,rationale,risk_notes)
+                VALUES (:symbol,:signal_date,:target_date,:source,:market_date,:source_timestamp,:signal,:score,:confidence,:data_status,
+                        CAST(:rationale AS jsonb),CAST(:risk_notes AS jsonb))
+                ON CONFLICT (symbol,signal_date,source) DO UPDATE SET
+                    target_date=EXCLUDED.target_date, market_date=EXCLUDED.market_date,
+                    source_timestamp=EXCLUDED.source_timestamp, signal=EXCLUDED.signal,
+                    score=EXCLUDED.score, confidence=EXCLUDED.confidence,
+                    data_status=EXCLUDED.data_status, rationale=EXCLUDED.rationale,
+                    risk_notes=EXCLUDED.risk_notes, created_at=now()"""), {
+                **item, "rationale": json.dumps(item["rationale"], ensure_ascii=False),
+                "risk_notes": json.dumps(item["risk_notes"], ensure_ascii=False),
+            })
+            published.append(item)
+    return published
+
+
+def list_signals(signal_date=None, signal=None, limit=50, offset=0, symbol=None):
+    as_of = signal_date or datetime.now(WIB).date()
+    with get_engine().connect() as connection:
+        rows = connection.execute(text("""SELECT symbol,signal_date,target_date,source,market_date,source_timestamp,
+            signal,score,confidence,data_status,rationale,risk_notes,created_at
+            FROM market_signal WHERE signal_date=:signal_date
+            AND (CAST(:signal AS text) IS NULL OR signal=:signal)
+            AND (CAST(:symbol AS text) IS NULL OR symbol=:symbol)
+            ORDER BY CASE signal WHEN 'BUY' THEN 1 WHEN 'HOLD' THEN 2 WHEN 'SELL' THEN 3 ELSE 4 END,
+            score DESC NULLS LAST,symbol,source LIMIT :limit OFFSET :offset"""),
+            {"signal_date": as_of, "signal": signal, "symbol": symbol, "limit": limit, "offset": offset}).mappings().all()
+        return [dict(row) for row in rows]

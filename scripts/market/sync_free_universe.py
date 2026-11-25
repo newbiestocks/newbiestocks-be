@@ -1,0 +1,128 @@
+"""Batch OHLCV sync for an explicitly supplied IDX issuer-universe CSV.
+
+The CSV must be obtained from an authorized/public IDX issuer-list source.
+This runner never invents symbols and never silently falls back to a paid API.
+"""
+import argparse
+import csv
+import re
+import subprocess
+import sys
+import time
+from pathlib import Path
+from datetime import timedelta
+
+from sqlalchemy import text
+
+from app.db.connection import get_engine
+
+SYMBOL_COLUMNS = ("symbol", "ticker", "kode_emiten", "kode emiten", "kode_saham", "kode saham", "kode")
+
+
+def read_symbols(path: Path):
+    with path.open("r", encoding="utf-8-sig", newline="") as handle:
+        reader = csv.DictReader(handle)
+        if not reader.fieldnames:
+            raise ValueError("CSV harus memiliki header kolom kode saham.")
+        normalized = {name.strip().casefold(): name for name in reader.fieldnames}
+        column = next((normalized[name] for name in SYMBOL_COLUMNS if name in normalized), None)
+        if not column:
+            raise ValueError("Kolom simbol tidak ditemukan. Gunakan symbol, ticker, kode_emiten, kode emiten, kode_saham, kode saham, atau kode.")
+        symbols = []
+        for row in reader:
+            raw = (row.get(column) or "").strip().upper()
+            if not raw:
+                continue
+            symbol = raw.removesuffix(".JK")
+            if not re.fullmatch(r"[A-Z0-9.^-]{1,16}", symbol):
+                print(f"Lewati kode tidak valid: {raw}", file=sys.stderr)
+                continue
+            if symbol not in symbols:
+                symbols.append(symbol)
+    return symbols
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Sinkronkan universe saham dari CSV ke Yahoo Finance gratis.")
+    parser.add_argument("csv_file", type=Path, help="CSV daftar emiten BEI yang diperoleh dari sumber resmi")
+    parser.add_argument("--from", dest="start", help="Tanggal awal YYYY-MM-DD; default 1 tahun")
+    parser.add_argument("--to", dest="end", help="Tanggal akhir inklusif YYYY-MM-DD; default hari ini")
+    parser.add_argument("--limit", type=int, default=0, help="Batasi jumlah simbol untuk percobaan manual; 0 = semua")
+    parser.add_argument("--dry-run", action="store_true", help="Tampilkan jumlah/kode tanpa request provider")
+    parser.add_argument("--source-url", help="URL halaman/file resmi IDX asal CSV untuk provenance")
+    args = parser.parse_args()
+
+    if not args.csv_file.is_file():
+        parser.error(f"File universe tidak ditemukan: {args.csv_file}")
+    try:
+        all_symbols = read_symbols(args.csv_file)
+    except (OSError, UnicodeError, csv.Error, ValueError) as exc:
+        parser.error(str(exc))
+    if args.limit < 0:
+        parser.error("--limit tidak boleh negatif")
+    if not 0 <= args.pause_seconds <= 30:
+        parser.error("--pause-seconds harus 0–30")
+    if args.limit:
+        symbols = all_symbols[:args.limit]
+    else:
+        symbols = all_symbols
+    if not symbols:
+        parser.error("Tidak ada kode saham valid pada file universe.")
+
+    print(f"Universe CSV: {args.csv_file}; {len(all_symbols)} simbol aktif; diproses={len(symbols)}; provider=yahoo.finance; mode=EOD historis.")
+    if args.dry_run:
+        print(", ".join(symbols))
+        return
+
+    with get_engine().begin() as connection:
+        if not args.limit:
+            connection.execute(text("UPDATE idx_issuer_universe SET is_active=FALSE"))
+        for symbol in all_symbols:
+            connection.execute(text("""INSERT INTO idx_issuer_universe (symbol,source_url,is_active,imported_at)
+                VALUES (:symbol,:source_url,TRUE,now())
+                ON CONFLICT (symbol) DO UPDATE SET source_url=COALESCE(EXCLUDED.source_url,idx_issuer_universe.source_url),
+                is_active=TRUE,imported_at=now()"""), {"symbol": symbol, "source_url": args.source_url})
+
+    with get_engine().begin() as connection:
+        connection.execute(text("""INSERT INTO provider_sync(provider,last_attempt,status)
+            VALUES ('yahoo.finance',now(),'running')
+            ON CONFLICT (provider) DO UPDATE SET last_attempt=now(),status='running'"""))
+
+    succeeded, failed = 0, []
+    for index, symbol in enumerate(symbols, start=1):
+        command = [sys.executable, "-m", "scripts.market.sync_market", symbol, "--source", "yahoo.finance"]
+        start_date = args.start
+        if not start_date:
+            with get_engine().connect() as connection:
+                latest_date = connection.execute(text("""SELECT max(market_date) FROM market_close
+                    WHERE symbol=:symbol AND source='yahoo.finance'"""), {"symbol": symbol}).scalar()
+            if latest_date:
+                start_date = (latest_date - timedelta(days=7)).isoformat()
+        if start_date:
+            command.extend(["--from", start_date])
+        if args.end:
+            command.extend(["--to", args.end])
+        print(f"[{index}/{len(symbols)}] {symbol}", flush=True)
+        result = subprocess.run(command, check=False)
+        if result.returncode == 0:
+            succeeded += 1
+        else:
+            failed.append(symbol)
+        if index < len(symbols) and args.pause_seconds:
+            time.sleep(args.pause_seconds)
+
+    with get_engine().begin() as connection:
+        connection.execute(text("""UPDATE provider_sync SET status=:status,
+            last_success=CASE WHEN :succeeded > 0 THEN now() ELSE last_success END
+            WHERE provider='yahoo.finance'"""), {
+                "status": "ok" if not failed else "failed", "succeeded": succeeded,
+            })
+
+    print(f"Selesai: berhasil={succeeded}; gagal={len(failed)}; total={len(symbols)}.")
+    if failed:
+        print("Simbol gagal: " + ", ".join(failed))
+        raise SystemExit(1)
+
+
+if __name__ == "__main__":
+    main()
