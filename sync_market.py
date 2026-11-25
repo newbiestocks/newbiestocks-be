@@ -44,14 +44,19 @@ def main():
     total_snapshots = 0
     for symbol in symbols:
         try:
-            bars, pages, has_more = fetch_daily(symbol, args.start, args.end, args.max_pages)
+            bars, pages, has_more, source_as_of = fetch_daily(symbol, args.start, args.end, args.max_pages)
         except (ApiCoIdError, ValueError, OSError) as exc:
             raise SystemExit(f"{symbol}: sinkronisasi dihentikan: {exc}") from None
         if not bars:
             print(f"{symbol}: provider tidak mengembalikan bar pada rentang tersebut ({pages} request).")
             continue
 
-        now = datetime.now(timezone.utc)
+        try:
+            provider_timestamp = datetime.fromisoformat(source_as_of.replace("Z", "+00:00")) if source_as_of else None
+        except (AttributeError, ValueError):
+            raise SystemExit(f"{symbol}: metadata as_of provider tidak valid.") from None
+        if provider_timestamp is not None and provider_timestamp.utcoffset() is None:
+            raise SystemExit(f"{symbol}: metadata as_of provider tidak memiliki zona waktu.")
         prepared = []
         for bar in bars:
             try:
@@ -69,7 +74,7 @@ def main():
                     "symbol": symbol, "market_date": market_date, "open_price": opening,
                     "high_price": high, "low_price": low, "close_price": close,
                     "volume": volume, "source": SOURCE,
-                    "source_timestamp": datetime.combine(market_date, time(16, 0), tzinfo=WIB),
+                    "source_timestamp": provider_timestamp or datetime.combine(market_date, time.min, tzinfo=WIB),
                 })
             except (KeyError, ValueError, InvalidOperation) as exc:
                 raise SystemExit(f"{symbol}: bar provider tidak valid: {exc}") from None
