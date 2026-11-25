@@ -321,3 +321,8 @@ Migrasi draft `023_xbrl_ingestion` menyiapkan tabel dokumen dan fakta mentah. **
 ## Sector accounting review policy for XBRL
 
 `config/xbrl_sector_accounting_review_policy.json` provides review checklists for banking, insurance, securities, financing, and non-financial operating issuers. These are accounting review archetypes, **not official IDX-IC sector codes** and not issuer classifications. The XBRL mapping validator accepts `--sector-policy` and requires effective-dated issuer classification and accounting evidence before a mapping can be marked reviewed. It never enables runtime mappings. See [docs/XBRL_SECTOR_ACCOUNTING_REVIEW.md](docs/XBRL_SECTOR_ACCOUNTING_REVIEW.md).
+
+
+## XBRL filing scope review
+
+`review_xbrl_filing_scope.py` memeriksa metadata filing yang dipasangkan dengan hash SHA-256 dokumen asli dari output parser. Tool membedakan annual/interim, consolidated/standalone, audited/reviewed/unaudited, original/restated, periode, taxonomy version, dan entry point. Ia hanya membentuk grup kandidat perbandingan yang benar-benar sebanding secara metadata; tidak memilih filing otomatis dan seluruh hasil runtime-ineligible. Panduan: [docs/XBRL_FILING_SCOPE_REVIEW.md](docs/XBRL_FILING_SCOPE_REVIEW.md).
