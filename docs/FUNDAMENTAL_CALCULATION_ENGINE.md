@@ -9,7 +9,7 @@
 Semua input JSON lokal, tanpa data contoh yang menyamar sebagai data pasar:
 
 - Observations: `schema_version=1`, `observations[]`. Setiap observasi harus memiliki `observation_id`, symbol, metric, value, unit, period_type, period_start/period_end sesuai jenis periode, report_scope, source, source_url, filing_ref, file_sha256, available_at, fetched_at, currency bila relevan.
-- Approval manifest: `schema_version=1`, `approvals[]`, dengan observation_id, status `approved`, reviewer, approved_at, dan evidence.
+- Approval manifest: `schema_version=1`, `approvals[]`, dengan observation_id, status `approved`, reviewer, approved_at, evidence, serta kecocokan persis `file_sha256`, `filing_ref`, `metric`, `value`, dan `available_at` terhadap observasi.
 - Sector profiles: `schema_version=1`, `issuers[]`, dengan symbol, sector_profile, dan review_status `approved`.
 - Market prices: `schema_version=1`, `prices[]`, dengan symbol, close, observed_at, dan share_basis untuk valuasi per saham.
 
@@ -36,7 +36,8 @@ Tidak ada konversi mata uang/unit, annualisasi, TTM, penyesuaian stock split, ag
 ## Pengaman
 
 - Observasi tanpa approval eksplisit diabaikan.
-- Timestamp wajib timezone dan harus tersedia pada waktu as-of.
+- Timestamp wajib timezone dan harus tersedia pada waktu as-of; harga pasar setelah as-of diabaikan.
+- Approval diikat ke nilai dan provenance observasi agar approval lama tidak otomatis menyetujui perubahan nilai atau filing.
 - Ambiguitas nilai pada identitas periode yang sama tidak dipilih diam-diam.
 - Setiap kandidat mempertahankan observation IDs, filing references, SHA-256, dan available_at.
 - Semua output berstatus `needs_human_review` dan `runtime_eligible=false`.
