@@ -50,6 +50,7 @@ def main():
     parser.add_argument("--limit", type=int, default=0, help="Batasi jumlah simbol untuk percobaan manual; 0 = semua")
     parser.add_argument("--dry-run", action="store_true", help="Tampilkan jumlah/kode tanpa request provider")
     parser.add_argument("--source-url", help="URL halaman/file resmi IDX asal CSV untuk provenance")
+    parser.add_argument("--pause-seconds", type=float, default=1.5, help="Jeda antar-emiten untuk menjaga batas request provider (default 1.5 detik)")
     args = parser.parse_args()
 
     if not args.csv_file.is_file():
