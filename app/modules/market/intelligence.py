@@ -167,10 +167,19 @@ def publish_daily(symbols=None, sources=None, signal_date=None):
         where.append("source = ANY(:sources)")
         params["sources"] = list(sources)
     predicate = ("WHERE " + " AND ".join(where)) if where else ""
+    default_source = sources[0] if sources else "yahoo.finance"
     with get_engine().connect() as connection:
-        pairs = connection.execute(text(
-            f"SELECT DISTINCT symbol, source FROM market_close {predicate} ORDER BY symbol, source"
-        ), params).all()
+        pairs = connection.execute(text("""SELECT u.symbol, COALESCE(mc.source,:default_source) AS source
+            FROM idx_issuer_universe u
+            LEFT JOIN (SELECT DISTINCT symbol,source FROM market_close) mc ON mc.symbol=u.symbol
+            WHERE u.is_active=TRUE
+              AND (CAST(:symbols AS text[]) IS NULL OR u.symbol=ANY(:symbols))
+              AND (CAST(:sources AS text[]) IS NULL OR mc.source=ANY(:sources) OR mc.source IS NULL)
+            ORDER BY u.symbol, source"""), {
+                "default_source": default_source,
+                "symbols": list(symbols) if symbols else None,
+                "sources": list(sources) if sources else None,
+            }).all()
 
     published = []
     with get_engine().begin() as connection:
