@@ -645,3 +645,10 @@ runtime and tests.
 - Memeriksa artifact SHA-256, kebutuhan 21 candle, dan kesegaran harga maksimum 10 hari kalender.
 - Mengembalikan probabilitas arah lima observasi yang belum dikalibrasi beserta fitur dan provenance; tidak mengeluarkan sinyal BUY/HOLD/SELL atau order.
 - Tidak ada migration, training runtime, provider calls, dummy data, test, lint, atau build.
+
+## Multi-strategy backtesting
+
+- Menambahkan pilihan SMA 5/20 crossover, EMA 9/21 crossover, dan RSI Wilder 14 mean-reversion (entry cross di atas 30, exit pada 55) pada backtest long/cash.
+- Semua sinyal memakai histori yang tersedia sebelum sesi eksekusi; fill/stop dan risk sizing yang sudah ada tetap berlaku.
+- Versi strategi berbeda disimpan pada riwayat backtest; tidak ada migrasi skema karena parameter/hasil berada pada JSON dan strategy_version string.
+- Tidak ada optimasi parameter, short/leverage, provider calls, dummy data, test, lint, build, atau migration.
