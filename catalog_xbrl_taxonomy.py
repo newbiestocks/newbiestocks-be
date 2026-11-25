@@ -193,6 +193,13 @@ def parse_schema(name, root, raw, archive_names):
             "nillable": node.attrib.get("nillable", "false").lower() == "true",
             "period_type": None,
             "balance": None,
+            "typed_domain_ref": node.attrib.get(f"{XBRLDT}typedDomainRef"),
+            "concept_kind": (
+                "dimension" if (node.attrib.get("substitutionGroup") or "").endswith(":dimensionItem")
+                else "hypercube" if (node.attrib.get("substitutionGroup") or "").endswith(":hypercubeItem")
+                else "domain" if (node.attrib.get("substitutionGroup") or "").endswith(":domainItem")
+                else "ordinary"
+            ),
         }
         for annotation in node.findall(f"{XS}annotation/{XS}appinfo/*"):
             kind = annotation.tag
@@ -250,7 +257,14 @@ def parse_linkbase(name, root, schema_ids, archive_names, labels, relationships)
                         "weight": child.attrib.get("weight"),
                         "preferred_label": child.attrib.get("preferredLabel"),
                         "context_element": child.attrib.get(f"{XBRLDT}contextElement"),
+                        "target_role": child.attrib.get(f"{XBRLDT}targetRole"),
+                        "closed": child.attrib.get(f"{XBRLDT}closed"),
+                        "usable": child.attrib.get(f"{XBRLDT}usable"),
                         "linkbase_file": name,
+                        "arc_attributes": {
+                            key: value for key, value in child.attrib.items()
+                            if key not in (f"{XLINK}from", f"{XLINK}to", f"{XLINK}arcrole")
+                        },
                     })
 
 
