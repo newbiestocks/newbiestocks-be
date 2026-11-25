@@ -1,0 +1,87 @@
+"""Batch OHLCV sync for an explicitly supplied IDX issuer-universe CSV.
+
+The CSV must be obtained from an authorized/public IDX issuer-list source.
+This runner never invents symbols and never silently falls back to a paid API.
+"""
+import argparse
+import csv
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+SYMBOL_COLUMNS = ("symbol", "ticker", "kode_emiten", "kode_saham", "kode")
+
+
+def read_symbols(path: Path):
+    with path.open("r", encoding="utf-8-sig", newline="") as handle:
+        reader = csv.DictReader(handle)
+        if not reader.fieldnames:
+            raise ValueError("CSV harus memiliki header kolom kode saham.")
+        normalized = {name.strip().casefold(): name for name in reader.fieldnames}
+        column = next((normalized[name] for name in SYMBOL_COLUMNS if name in normalized), None)
+        if not column:
+            raise ValueError("Kolom simbol tidak ditemukan. Gunakan symbol, ticker, kode_emiten, kode_saham, atau kode.")
+        symbols = []
+        for row in reader:
+            raw = (row.get(column) or "").strip().upper()
+            if not raw:
+                continue
+            symbol = raw.removesuffix(".JK")
+            if not re.fullmatch(r"[A-Z0-9.^-]{1,16}", symbol):
+                print(f"Lewati kode tidak valid: {raw}", file=sys.stderr)
+                continue
+            if symbol not in symbols:
+                symbols.append(symbol)
+    return symbols
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Sinkronkan universe saham dari CSV ke Yahoo Finance gratis.")
+    parser.add_argument("csv_file", type=Path, help="CSV daftar emiten BEI yang diperoleh dari sumber resmi")
+    parser.add_argument("--from", dest="start", help="Tanggal awal YYYY-MM-DD; default 1 tahun")
+    parser.add_argument("--to", dest="end", help="Tanggal akhir inklusif YYYY-MM-DD; default hari ini")
+    parser.add_argument("--limit", type=int, default=0, help="Batasi jumlah simbol untuk percobaan manual; 0 = semua")
+    parser.add_argument("--dry-run", action="store_true", help="Tampilkan jumlah/kode tanpa request provider")
+    args = parser.parse_args()
+
+    if not args.csv_file.is_file():
+        parser.error(f"File universe tidak ditemukan: {args.csv_file}")
+    try:
+        symbols = read_symbols(args.csv_file)
+    except (OSError, UnicodeError, csv.Error, ValueError) as exc:
+        parser.error(str(exc))
+    if args.limit < 0:
+        parser.error("--limit tidak boleh negatif")
+    if args.limit:
+        symbols = symbols[:args.limit]
+    if not symbols:
+        parser.error("Tidak ada kode saham valid pada file universe.")
+
+    print(f"Universe CSV: {args.csv_file}; {len(symbols)} simbol; provider=yahoo.finance; mode=EOD historis.")
+    if args.dry_run:
+        print(", ".join(symbols))
+        return
+
+    succeeded, failed = 0, []
+    for index, symbol in enumerate(symbols, start=1):
+        command = [sys.executable, "-m", "scripts.market.sync_market", symbol, "--source", "yahoo.finance"]
+        if args.start:
+            command.extend(["--from", args.start])
+        if args.end:
+            command.extend(["--to", args.end])
+        print(f"[{index}/{len(symbols)}] {symbol}", flush=True)
+        result = subprocess.run(command, check=False)
+        if result.returncode == 0:
+            succeeded += 1
+        else:
+            failed.append(symbol)
+
+    print(f"Selesai: berhasil={succeeded}; gagal={len(failed)}; total={len(symbols)}.")
+    if failed:
+        print("Simbol gagal: " + ", ".join(failed))
+        raise SystemExit(1)
+
+
+if __name__ == "__main__":
+    main()
