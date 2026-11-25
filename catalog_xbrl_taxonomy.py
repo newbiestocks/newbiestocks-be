@@ -268,6 +268,84 @@ def parse_linkbase(name, root, schema_ids, archive_names, labels, relationships)
                     })
 
 
+
+def parse_instance_contexts(name, root):
+    """Extract context identity and dimensional metadata without interpreting facts."""
+    contexts = []
+    for node in root.iter(f"{XBRLI}context"):
+        entity = node.find(f"{XBRLI}entity")
+        identifier = entity.find(f"{XBRLI}identifier") if entity is not None else None
+        period = node.find(f"{XBRLI}period")
+        period_data = {}
+        if period is not None:
+            for tag in ("instant", "startDate", "endDate", "forever"):
+                child = period.find(f"{XBRLI}{tag}")
+                if child is not None:
+                    period_data[tag] = (child.text or "").strip() or True
+        dimensions = []
+        for container_name in ("segment", "scenario"):
+            container = entity.find(f"{XBRLI}{container_name}") if container_name == "segment" and entity is not None else node.find(f"{XBRLI}{container_name}")
+            if container is None:
+                continue
+            for member in list(container):
+                local = member.tag.rsplit("}", 1)[-1]
+                if local == "explicitMember":
+                    dimensions.append({
+                        "kind": "explicit",
+                        "container": container_name,
+                        "dimension": member.attrib.get("dimension"),
+                        "member": (member.text or "").strip(),
+                    })
+                elif local == "typedMember":
+                    dimensions.append({
+                        "kind": "typed",
+                        "container": container_name,
+                        "dimension": member.attrib.get("dimension"),
+                        "typed_member_xml": SafeET.tostring(member, encoding="unicode"),
+                    })
+        contexts.append({
+            "context_id": node.attrib.get("id"),
+            "entity_scheme": identifier.attrib.get("scheme") if identifier is not None else None,
+            "entity_identifier": (identifier.text or "").strip() if identifier is not None else None,
+            "period": period_data,
+            "dimensions": dimensions,
+            "segment_present": entity is not None and entity.find(f"{XBRLI}segment") is not None,
+            "scenario_present": node.find(f"{XBRLI}scenario") is not None,
+            "source_file": name,
+        })
+    return contexts
+
+
+def build_relationship_sets(relationships):
+    grouped = defaultdict(list)
+    for relation in relationships:
+        key = (
+            relation.get("kind"),
+            relation.get("link_role"),
+            relation.get("arcrole"),
+        )
+        grouped[key].append(relation)
+    result = []
+    for (kind, role, arcrole), arcs in sorted(
+        grouped.items(), key=lambda item: tuple(value or "" for value in item[0])
+    ):
+        result.append({
+            "kind": kind,
+            "link_role": role,
+            "arcrole": arcrole,
+            "arc_count": len(arcs),
+            "arcs": sorted(
+                arcs,
+                key=lambda item: (
+                    item.get("source") or "",
+                    item.get("order") or "",
+                    item.get("target") or "",
+                ),
+            ),
+        })
+    return result
+
+
 def build_catalog(path):
     size = path.stat().st_size
     if size <= 0 or size > MAX_ARCHIVE_BYTES:
@@ -318,6 +396,7 @@ def build_catalog(path):
             raise ValueError("jumlah konsep melebihi batas")
         labels = defaultdict(list)
         relationships = []
+        instance_contexts = []
         for name in sorted(linkbase_names):
             raw = read_member(archive, archive.getinfo(name))
             if not raw.lstrip().startswith(b"<"):
@@ -328,6 +407,10 @@ def build_catalog(path):
                 # Bukan XML taxonomy/linkbase; lewati tanpa mengeksekusi atau mengambil referensi eksternal.
                 continue
             parse_linkbase(name, root, schema_ids, archive_names, labels, relationships)
+            if root.tag == f"{XBRLI}xbrl":
+                instance_contexts.extend(parse_instance_contexts(name, root))
+                if len(instance_contexts) > 100_000:
+                    raise ValueError("jumlah context instance melebihi batas")
 
         for concept in concepts:
             concept["labels"] = sorted(
@@ -360,6 +443,9 @@ def build_catalog(path):
             "concepts": sorted(concepts, key=lambda item: item["qname"]),
             "relationship_count": len(relationships),
             "relationships": relationships,
+            "relationship_sets": build_relationship_sets(relationships),
+            "instance_context_count": len(instance_contexts),
+            "instance_contexts": instance_contexts,
             "mapping": {
                 "status": "not_applied",
                 "note": "Katalog taxonomy bukan mapping metrik fundamental yang disetujui.",
