@@ -127,8 +127,16 @@ def parse_units(root):
         unit_id = element.attrib.get("id")
         if not unit_id:
             continue
-        measures = [(node.text or "").strip() for node in element.iter() if local_name(node.tag) == "measure"]
-        units[unit_id] = " * ".join(measures) if measures else None
+        divide = next((node for node in element if local_name(node.tag) == "divide"), None)
+        if divide is not None:
+            numerator = next((node for node in divide if local_name(node.tag) == "unitNumerator"), None)
+            denominator = next((node for node in divide if local_name(node.tag) == "unitDenominator"), None)
+            numerator_measures = [(node.text or "").strip() for node in numerator.iter() if local_name(node.tag) == "measure"] if numerator is not None else []
+            denominator_measures = [(node.text or "").strip() for node in denominator.iter() if local_name(node.tag) == "measure"] if denominator is not None else []
+            units[unit_id] = f"({' * '.join(numerator_measures)})/({' * '.join(denominator_measures)})"
+        else:
+            measures = [(node.text or "").strip() for node in element.iter() if local_name(node.tag) == "measure"]
+            units[unit_id] = " * ".join(measures) if measures else None
     return units
 
 
@@ -163,8 +171,12 @@ def parse_instance(path, max_facts=MAX_FACTS):
         numeric_value = None
         if unit_ref and raw_value and not is_nil:
             try:
-                parsed = Decimal(raw_value.replace(",", ""))
-                if parsed.is_finite():
+                parsed = Decimal(raw_value)
+                parts = parsed.as_tuple()
+                scale = max(-parts.exponent, 0)
+                integer_digits = max(len(parts.digits) + parts.exponent, 0)
+                # Numeric(38,10) is only a convenience column; raw_value stays lossless.
+                if parsed.is_finite() and scale <= 10 and integer_digits <= 28:
                     numeric_value = str(parsed)
             except InvalidOperation:
                 pass
