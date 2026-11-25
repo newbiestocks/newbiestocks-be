@@ -311,3 +311,8 @@ Migrasi draft `023_xbrl_ingestion` menyiapkan tabel dokumen dan fakta mentah. **
 ## Review IDX XBRL issuer entry point
 
 `review_idx_entry_points.py` memeriksa file CSV assignment emiten ke delapan entry point taxonomy IDX, termasuk tanggal efektif dan provenance. Hasil selalu `needs_review` dan tidak eligible untuk runtime sampai diverifikasi terhadap daftar resmi. Entry point pelaporan XBRL dipisahkan dari klasifikasi sektor IDX-IC. Panduan: [docs/IDX_XBRL_ENTRY_POINT_REVIEW.md](docs/IDX_XBRL_ENTRY_POINT_REVIEW.md).
+
+
+## Fundamental metric dictionary for XBRL review
+
+`config/fundamental_metric_dictionary.json` mendefinisikan semantik internal untuk seluruh kode metrik yang diterima importer fundamental. Jalankan `validate_fundamental_metric_dictionary.py` terhadap registry untuk memblokir pemetaan langsung bagi metrik turunan atau metrik yang definisinya belum tuntas. Ini bukan registry mapping akun IDX; semua hasil tetap perlu review akuntansi dan tidak eligible runtime. Lihat [docs/FUNDAMENTAL_METRIC_DICTIONARY.md](docs/FUNDAMENTAL_METRIC_DICTIONARY.md).
