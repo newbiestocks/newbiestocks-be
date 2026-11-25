@@ -1,6 +1,6 @@
 """Sinkronisasi OHLCV historis dari Api.co.id ke PostgreSQL."""
 import argparse
-from datetime import date, datetime, time, timezone
+from datetime import date, datetime, time
 from decimal import Decimal, InvalidOperation
 from zoneinfo import ZoneInfo
 
