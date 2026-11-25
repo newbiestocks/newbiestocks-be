@@ -274,3 +274,8 @@ Pengguna dapat menyimpan sumber default harga/teknikal dan fundamental per akun 
 ## Perbandingan sumber harga
 
 Menu Perbandingan Sumber dan endpoint `GET /api/v1/stocks/{symbol}/prices/compare` membandingkan harga penutupan dua sumber pada tanggal yang sama, menampilkan sesi yang hilang dan selisih absolut/persentase. Hasil hanya pemeriksaan historis; tidak menganggap provider yang berbeda otomatis salah, tidak merata-ratakan harga, dan bukan sinyal transaksi. Detail perhitungan dan batasan ada di [`docs/SOURCE_COMPARISON.md`](docs/SOURCE_COMPARISON.md).
+
+
+## Impor fundamental dengan provenance
+
+Impor laporan fundamental melalui `import_fundamentals.py` mendukung validasi awal `--dry-run`, pengecekan label sumber, URL dokumen, waktu publikasi (`available_at`), waktu pengambilan (`fetched_at`), dan deduplikasi observasi identik. Panduan format CSV, penggunaan sumber resmi, dan batas ekstraksi XBRL/PDF ada di [`docs/FUNDAMENTAL_IMPORT.md`](docs/FUNDAMENTAL_IMPORT.md).
