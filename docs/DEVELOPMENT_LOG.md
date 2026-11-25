@@ -662,3 +662,13 @@ runtime and tests.
 - Endpoint admin permissioned mendukung review approve/reject dengan audit trail.
 - Sector allocation hanya menghitung klasifikasi approved yang efektif; konflik dan emiten tanpa klasifikasi ditampilkan terpisah.
 - Kedua migration belum dijalankan. Tidak ada data emiten dummy, test, lint, atau build.
+
+## 2026-11-26 — Koneksi login lokal
+
+- Proxy Vite dan launcher backend menggunakan port 8000 sesuai pilihan pengguna. Saat diperiksa port 8000 digunakan layanan lain yang mengembalikan 404; port harus tersedia sebelum backend dijalankan di sana.
+- Test otomatis tidak dijalankan sesuai aturan proyek.
+
+## 2026-11-26 — Sintaks layanan portofolio
+
+- Memperbaiki kurung kurawal yang hilang pada URL performa portofolio yang menyebabkan Vite gagal memproses JavaScript.
+- Test otomatis tidak dijalankan sesuai aturan proyek; pemeriksaan dilakukan melalui respons modul Vite.

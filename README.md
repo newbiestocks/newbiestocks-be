@@ -29,7 +29,7 @@ cd D:\Diki\Project\IDXStock\newbiestocks-fe
 npm.cmd run dev
 ```
 
-Backend juga dapat dijalankan dengan `python main.py`; jika Python sistem digunakan dan `.venv` tersedia, skrip memakai Python dari `.venv` secara otomatis. Pastikan dependensi sudah dipasang ke `.venv` seperti langkah di atas. Server development mendengarkan di `127.0.0.1:8011` dengan reload otomatis; hentikan dengan Ctrl+C. Buka alamat yang ditampilkan Vite (biasanya http://localhost:5173). Dokumentasi API tersedia di http://127.0.0.1:8011/docs. `/api/v1/health` memeriksa proses dan `/api/v1/ready` memeriksa koneksi database. Status 503 menunjukkan database belum siap; periksa konfigurasi dan server tanpa membagikan password.
+Backend juga dapat dijalankan dengan `python main.py`; jika Python sistem digunakan dan `.venv` tersedia, skrip memakai Python dari `.venv` secara otomatis. Pastikan dependensi sudah dipasang ke `.venv` seperti langkah di atas. Server development mendengarkan di `127.0.0.1:8000` dengan reload otomatis; hentikan dengan Ctrl+C. Pastikan port 8000 tidak digunakan layanan lain. Buka alamat yang ditampilkan Vite (biasanya http://localhost:5173). Dokumentasi API tersedia di http://127.0.0.1:8000/docs. `/api/v1/health` memeriksa proses dan `/api/v1/ready` memeriksa koneksi database. Status 503 menunjukkan database belum siap; periksa konfigurasi dan server tanpa membagikan password.
 
 ## Environment dan migrasi
 
