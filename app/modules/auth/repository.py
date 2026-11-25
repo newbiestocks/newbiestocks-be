@@ -2,9 +2,16 @@
 from sqlalchemy import text
 from app.db.connection import get_engine
 
-def count_attempt(client, now, cutoff):
+def get_attempt_count(client_hash, cutoff):
+    """Baca jumlah kegagalan pada jendela 15 menit tanpa menambah hitungan."""
+    with get_engine().connect() as connection:
+        return connection.execute(text("SELECT attempts FROM auth_attempt WHERE client_hash=:client AND window_start>=:cutoff"), {"client": client_hash, "cutoff": cutoff}).scalar_one_or_none() or 0
+
+
+def record_attempt(client_hash, now, cutoff):
+    """Tambah satu kegagalan secara atomik; aman untuk beberapa worker."""
     with get_engine().begin() as connection:
-        return connection.execute(text("""INSERT INTO auth_attempt(client_hash, attempts, window_start) VALUES (:client, 1, :now) ON CONFLICT (client_hash) DO UPDATE SET attempts = CASE WHEN auth_attempt.window_start < :cutoff THEN 1 ELSE auth_attempt.attempts + 1 END, window_start = CASE WHEN auth_attempt.window_start < :cutoff THEN :now ELSE auth_attempt.window_start END RETURNING attempts"""), {"client": client, "now": now, "cutoff": cutoff}).scalar_one()
+        return connection.execute(text("""INSERT INTO auth_attempt(client_hash, attempts, window_start) VALUES (:client, 1, :now) ON CONFLICT (client_hash) DO UPDATE SET attempts = CASE WHEN auth_attempt.window_start < :cutoff THEN 1 ELSE auth_attempt.attempts + 1 END, window_start = CASE WHEN auth_attempt.window_start < :cutoff THEN :now ELSE auth_attempt.window_start END RETURNING attempts"""), {"client": client_hash, "now": now, "cutoff": cutoff}).scalar_one()
 
 def create_user(email, password_hash):
     with get_engine().begin() as connection:

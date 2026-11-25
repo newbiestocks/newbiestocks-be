@@ -327,3 +327,28 @@ runtime and tests.
 - Halaman Portofolio: kolom Status dan Aksi pada riwayat transaksi dan mutasi kas; tombol Batalkan (ikon Lucide Undo2) membuka SweetAlert dengan alasan wajib, memakai satu `request_id` per percobaan. Entri yang sudah dibatalkan diberi label, entri pembalik menampilkan rujukan, dan panel "Jejak pembatalan" membaca `GET /portfolios/{id}/audit`. Tombol aktif sesuai field `reversible` dari backend; aturan akhir tetap diperiksa server.
 - Dashboard: komponen baru `PortfolioSummary` (kartu Kas, biaya perolehan posisi, jumlah posisi, dan diagram komposisi) dan `BarChart` yang dapat dipakai ulang. Komposisi memakai biaya perolehan dari catatan manual, bukan nilai pasar. Total dijumlah dalam sen (BigInt). Header dirapikan; grafik harga, tabel pasar, status data, dan pantauan tetap dipakai ulang. Tanpa dependensi baru; warna lewat token tema.
 - Tidak menjalankan test atau build atas permintaan pengguna; hanya pemeriksaan sintaks script dan keseimbangan tag. Tampilan browser, mode gelap, dan responsif belum diverifikasi visual.
+
+
+## 2026-11-25 — Hardening pembatasan autentikasi dan sinkronisasi dokumentasi
+
+- Pembatasan percobaan registrasi/login menghitung dua dimensi: alamat klien dan identitas email yang dinormalisasi. Batas tetap 10 percobaan per 15 menit untuk masing-masing dimensi; nilai IP/email tidak disimpan mentah, dan kuncinya disamarkan dengan HMAC-SHA256 berbasis `APP_SECRET_KEY` agar tidak mudah ditebak offline. Header forwarded tidak dipercaya otomatis sebelum reverse proxy tepercaya dikonfigurasi.
+- README diperbarui agar menjelaskan rate limit, status migrasi reversal 020_portfolio_reversal yang belum diterapkan ke database lokal, dan penundaan test sesuai keputusan pengguna.
+- Kunci rate limit sekarang menggunakan HMAC-SHA256 dengan `APP_SECRET_KEY`; pesan validasi query GDELT diperbaiki agar rentang 2–200 karakter tampil benar.
+- Tidak menjalankan test, build, migrasi, atau mengakses database aktif sesuai instruksi pengguna. Perubahan perlu pemeriksaan manual setelah diambil; migrasi 020 tetap menunggu backup dan persetujuan eksplisit.
+
+
+## 2026-11-25 — Perbaikan penghitung kegagalan login
+
+- Memisahkan pemeriksaan batas dari pencatatan percobaan. Pemeriksaan hanya membaca jumlah dalam jendela 15 menit; hitungan bertambah setelah login gagal (HTTP 401), permintaan pendaftaran (termasuk duplikat), atau verifikasi sandi saat ganti sandi gagal. Login sukses tidak menghabiskan kuota.
+- File diubah: `app/modules/auth/service.py`, `app/modules/auth/repository.py`, `app/modules/auth/route.py`, dan `README.md`. Identitas klien dan email tetap disimpan sebagai HMAC, bukan nilai mentah.
+- Tidak ada migrasi database. Tidak menjalankan test, build, lint, atau migrasi sesuai keputusan saat ini; verifikasi dilakukan melalui pemeriksaan perubahan source saja.
+- Risiko tersisa: pencatatan memakai jendela tetap 15 menit sejak percobaan pertama, bukan sliding window. Kebijakan lockout berbasis identitas juga perlu dipantau agar tidak menjadi sarana mengganggu login akun tertentu.
+
+
+## 2026-11-25 — Stock Screener lima strategi dan snapshot indikator
+
+- Backend Screener diperluas menjadi Trend Following, Momentum, Breakout, Volume Spike, dan Custom Screener. Filter membaca snapshot per simbol/sumber dari tabel `market_indicator`; tidak menghitung ulang histori pada setiap request. Batch tetap dibatasi 25 simbol dan endpoint memeriksa sesi, permission `market.view`, serta origin.
+- Migrasi `021_market_screener` menambahkan kolom OHLCV opsional pada `market_close` dan tabel snapshot indikator. Dependensi migrasi adalah `020_portfolio_reversal`; keduanya belum dijalankan ke database aktif. Setelah migrasi, impor OHLCV memperbarui snapshot; `refresh_market_indicators.py` membangun ulang snapshot untuk histori yang sudah ada.
+- Breakout memerlukan high 20 sesi sebelumnya; Volume Spike memerlukan volume sesi terakhir dan 20 sesi sebelumnya. CSV close-only tetap dapat diimpor, tetapi dua strategi tersebut tidak akan menghasilkan kecocokan tanpa data OHLCV yang diperlukan. Data tidak cukup tidak diperlakukan sebagai sinyal.
+- Frontend menyediakan lima preset, filter custom, tabel hasil dengan provenance, loading/error/permission states, dan pagination.
+- Tidak menjalankan test, build, lint, migrasi, atau mengakses database aktif sesuai keputusan pengguna. Perlu pemeriksaan source lanjutan dan verifikasi manual setelah pemilik menerapkan migrasi serta mengimpor OHLCV berlisensi.

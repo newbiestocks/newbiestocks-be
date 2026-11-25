@@ -35,9 +35,9 @@ Backend juga dapat dijalankan dengan `python main.py`; jika Python sistem diguna
 
 Semua pengaturan berada dalam `newbiestocks-be/.env`. Ubah `APP_ENV` menjadi `development`, `test`, atau `production` untuk memilih kelompok `DEVELOPMENT_`, `TEST_`, atau `PRODUCTION_`. Restart backend setelah perubahan. Variabel proses berawalan sama dapat menimpa nilai file; `$env:APP_ENV = 'test'` memilih test hanya untuk terminal tersebut. Production memerlukan origin HTTPS, cookie secure, dan secret tersendiri. File `.env` berisi password dan tidak boleh dibagikan atau di-commit. Database dan akun tidak dibuat otomatis. Konfigurasi lama tersimpan dalam `.legacy-config` sebagai cadangan dan tidak lagi dibaca. Database test dinonaktifkan; jangan gunakan database aplikasi untuk menjalankan test.
 
-Dari folder `newbiestocks-be`, jalankan `.\.venv\Scripts\python.exe -m alembic upgrade head` setelah konfigurasi database siap. Migrasi identitas dan sesi sudah tersedia; migrasi baru ditambahkan sesuai fitur. Tidak ada perubahan data otomatis saat startup.
+Dari folder `newbiestocks-be`, jalankan `.\.venv\Scripts\python.exe -m alembic upgrade head` setelah konfigurasi database siap. Migrasi identitas dan sesi sudah tersedia; migrasi baru ditambahkan sesuai fitur. Migrasi terakhir yang tercatat diterapkan pada database lokal adalah `019_user_settings`; migrasi `020_portfolio_reversal` dan `021_market_screener` tersedia di repository tetapi belum diterapkan ke `newbie_stocks`. Migrasi 021 bergantung pada 020. Periksa status dengan `alembic current` sebelum memutuskan migrasi. Jangan menjalankan `alembic upgrade head` sebelum backup dan persetujuan karena perubahan skema dilakukan pada database aktif. Tidak ada perubahan data otomatis saat startup.
 
-Untuk memeriksa konfigurasi: dari folder `newbiestocks-be`, jalankan `.\.venv\Scripts\python.exe -m pytest`. Build frontend: dari folder `newbiestocks-fe`, jalankan `npm.cmd run build`. Komentar berbahasa Indonesia menjelaskan maksud bagian kode dan pengaturan; dokumentasi desain tersedia di folder `../idx-stock-analyzer-codex/`; catatan proyek terbaru ada di `docs/`.
+Pemeriksaan otomatis (test) saat ini ditunda sesuai keputusan pengguna. Jangan menjalankan `pytest` dan jangan mengarahkan test ke database aplikasi. Jika test diaktifkan kembali nanti, siapkan database test terisolasi dengan nama berakhiran `_test` terlebih dahulu. Build frontend dapat dijalankan terpisah dari folder `newbiestocks-fe` dengan `npm.cmd run build`. Dokumentasi desain tersedia di folder `../idx-stock-analyzer-codex/`; catatan proyek terbaru ada di `docs/`.
 
 Aplikasi ini bersifat informasi dan pembelajaran, tanpa eksekusi transaksi uang sungguhan pada tahap awal.
 
@@ -50,7 +50,7 @@ Setelah menjalankan migrasi, buat akun melalui terminal dari folder `newbiestock
 .\.venv\Scripts\python.exe create_user.py
 ```
 
-Masukkan email dan password minimal 8 karakter secara interaktif. Password tidak ditampilkan dan disimpan sebagai hash PBKDF2; pendaftaran juga tersedia dari halaman login. Buka halaman frontend untuk masuk. Logout meminta konfirmasi SweetAlert2. Sesi menggunakan cookie HttpOnly, berakhir setelah 12 jam, dan dihapus di server saat logout. Login dibatasi per alamat klien; proxy produksi harus dikonfigurasi dengan benar sebelum dipakai. Jangan menggunakan implementasi fondasi ini untuk produksi sebelum security review, RBAC, audit, manajemen sesi, dan perlindungan abuse lanjutan selesai.
+Masukkan email dan password minimal 8 karakter secara interaktif. Password tidak ditampilkan dan disimpan sebagai hash PBKDF2; pendaftaran juga tersedia dari halaman login. Buka halaman frontend untuk masuk. Logout meminta konfirmasi SweetAlert2. Sesi menggunakan cookie HttpOnly, berakhir setelah 12 jam, dan dihapus di server saat logout. Percobaan login yang gagal, permintaan pendaftaran, dan kegagalan verifikasi sandi saat mengganti sandi dibatasi berdasarkan alamat klien; kegagalan login dan pendaftaran duplikat juga dibatasi berdasarkan identitas email yang dinormalisasi selama jendela 15 menit. Kunci rate limit disimpan sebagai HMAC berbasis `APP_SECRET_KEY`, bukan hash tanpa kunci atau nilai mentah. Alamat klien berasal dari koneksi langsung; header `X-Forwarded-For` sengaja tidak dipercaya otomatis. Jika aplikasi ditempatkan di belakang reverse proxy, konfigurasi proxy tepercaya harus dirancang dan diverifikasi sebelum meneruskan alamat klien. Jangan menggunakan implementasi fondasi ini untuk produksi sebelum security review, RBAC, audit, manajemen sesi, dan perlindungan abuse lanjutan selesai.
 
 
 ## Struktur aplikasi
@@ -68,8 +68,8 @@ Migrasi `003_favorites` menambahkan daftar pantauan per pengguna dan permission 
 Data historis dapat diimpor menggunakan CSV dari sumber yang pengguna memiliki hak untuk gunakan. Formatnya:
 
 ```csv
-symbol,market_date,close_price,source,source_timestamp
-BBCA,2025-01-02,9125.50,contoh-sumber,2025-01-02T16:00:00+07:00
+symbol,market_date,open_price,high_price,low_price,close_price,volume,source,source_timestamp
+BBCA,2025-01-02,9000,9200,8950,9125.50,1250000,contoh-sumber,2025-01-02T16:00:00+07:00
 ```
 
 Angka di atas hanya contoh format, bukan data pasar. Dari folder backend jalankan `.\.venv\Scripts\python.exe import_market.py lokasi-file.csv`. Baris yang sama berdasarkan simbol, tanggal, dan sumber dilewati; data lama tidak ditimpa. Impor dibatasi 10.000 baris dan memerlukan timestamp dengan zona waktu. Endpoint `GET /api/v1/market/overview` memerlukan permission `market.view` dan mengembalikan harga penutupan terakhir per simbol/sumber, sumber, waktu sumber, waktu impor, serta status `historical`. Tidak ada integrasi provider otomatis atau klaim realtime.
@@ -78,7 +78,7 @@ Angka di atas hanya contoh format, bukan data pasar. Dari folder backend jalanka
 
 Menu Portofolio menyimpan catatan pribadi, tidak mengirim order broker. Akun memerlukan saldo awal; transaksi BUY mengurangi kas sebesar harga dikali jumlah saham ditambah fee, dan SELL menambah kas sebesar nilai penjualan dikurangi fee. Saldo dan jumlah saham tidak boleh negatif. Perhitungan memakai Decimal dengan dua angka desimal (pembulatan `ROUND_HALF_UP` saat alokasi biaya). Nilai posisi menggunakan **weighted average cost**: fee pembelian masuk biaya perolehan; penjualan mengurangi biaya secara proporsional, sedangkan fee penjualan mengurangi laba/rugi terealisasi. Saat seluruh posisi dijual, seluruh sisa biaya dialokasikan. Nominal dinyatakan dalam rupiah dan jumlah dalam lembar saham.
 
-Setiap transaksi memiliki `request_id` UUID untuk menghindari pencatatan ganda pada retry, dan server mengunci portofolio selama pembaruan saldo/posisi serta menyimpan histori. API tidak menerima pemilik dari client, dan membutuhkan `portfolio.view` atau `portfolio.manage`. Implementasi saat ini belum mendukung koreksi/reversal, transaksi bertanggal lampau, corporate action, impor, harga pasar otomatis, atau rekonsiliasi broker. Jangan gunakan sebagai ledger final sebelum fitur-fitur tersebut tersedia dan diverifikasi.
+Setiap transaksi memiliki `request_id` UUID untuk menghindari pencatatan ganda pada retry, dan server mengunci portofolio selama pembaruan saldo/posisi serta menyimpan histori. API tidak menerima pemilik dari client, dan membutuhkan `portfolio.view` atau `portfolio.manage`. Koreksi/reversal didukung melalui entri pembalik yang mempertahankan baris asli dan mencatat audit. Migrasi `020_portfolio_reversal` menambahkan kolom dan tabel yang dibutuhkan; pada database lokal terakhir yang tercatat, migrasi ini belum diterapkan (database masih di revision `019_user_settings`). Karena migrasi mengubah skema database aktif, tinjau dan jalankan secara manual setelah backup serta rekonsiliasi kesiapan. Jangan menganggap fitur reversal siap dipakai sebelum revision database mencapai `020_portfolio_reversal`. Fitur transaksi bertanggal lampau, corporate action, impor, harga pasar otomatis, dan rekonsiliasi broker tetap belum tersedia.
 
 Header dan sidebar mengikuti pola navigasi FDS. Tema terang/gelap disimpan pada akun setelah pengguna mengubahnya, dengan preferensi browser sebagai nilai awal bila belum disetel. Ikon notifikasi menampilkan riwayat dan jumlah belum dibaca untuk akun aktif. Notifikasi transaksi dicatat bersama transaksi portofolio; daftar diperbarui melalui WebSocket dengan pemeriksaan database sekitar setiap 10 detik; REST memulihkan data saat tersambung kembali dan sebagai cadangan tiap 30 detik pada halaman aktif.
 
@@ -146,9 +146,13 @@ Hasil, parameter, versi strategi dan hash dataset disimpan per pengguna; `POST /
 
 `/api/v1/ws/notifications` menerima cookie sesi dan memeriksa origin, sesi serta `notification.manage`. Backend membatasi 50 koneksi per proses dan memeriksa perubahan/validitas sesi sekitar setiap 10 detik; ini bukan jaminan realtime. Socket hanya mengirim pemberitahuan perubahan, bukan isi atau token. Setelah tersambung kembali, frontend mengambil riwayat melalui REST untuk memulihkan data yang terlewat. Sesi yang dicabut ditolak pada pemeriksaan berikutnya. Vite meneruskan WebSocket selama development; reverse proxy production harus dikonfigurasi untuk upgrade WebSocket.
 
-## Screener historis
+## Stock Screener
 
-Menu Screener memakai satu sumber yang dipilih dan memfilter RSI 14 serta hubungan SMA 5/SMA 20. Batch dibatasi 25 simbol menurut abjad; simbol yang kurang histori dilewati dan jumlahnya ditampilkan. `POST /api/v1/screener/run` memerlukan `market.view` dan origin tepercaya. Ini hanya filter data historis, bukan rekomendasi, skor, atau probabilitas.
+Screener menyediakan lima strategi: Trend Following (close > SMA 20, SMA 20 > SMA 50, MACD line > signal), Momentum (RSI 14 50–70 dan MACD histogram positif), Breakout (close menembus high 20 sesi sebelumnya), Volume Spike (volume terbaru minimal 2× rata-rata 20 sesi sebelumnya), dan Custom Screener (kombinasi kriteria yang diizinkan). Semua strategi membaca satu sumber data per pencarian.
+
+Migrasi `021_market_screener` menambah kolom OHLCV dan tabel `market_indicator` untuk menyimpan snapshot indikator per simbol/sumber. Migrasi ini bergantung pada `020_portfolio_reversal`; keduanya belum diterapkan ke database lokal pada catatan terakhir. Setelah backup dan persetujuan, periksa `alembic current` lalu rencanakan upgrade secara manual. Jangan menjalankan migrasi otomatis dari aplikasi.
+
+Setelah migrasi diterapkan, `import_market.py` memperbarui snapshot untuk simbol/sumber yang diimpor. Untuk mengisi snapshot data lama satu kali, jalankan `.\\.venv\\Scripts\\python.exe refresh_market_indicators.py`. Perintah tersebut membaca histori maksimum 250 observasi per simbol/sumber dan menyimpan hasil perhitungan. Request `POST /api/v1/screener/run` hanya membaca snapshot database, dibatasi 25 simbol per batch, memerlukan `market.view` dan origin tepercaya. Data yang kurang tidak dianggap memenuhi filter; indikator tanpa OHLCV tidak tersedia. Ini hanya filter historis, bukan sinyal, probabilitas, atau rekomendasi.
 
 ## Kalender ekonomi
 
