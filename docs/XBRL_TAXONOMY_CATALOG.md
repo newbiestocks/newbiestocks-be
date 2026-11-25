@@ -20,17 +20,20 @@ Nama file di atas contoh lokasi lokal, bukan file yang disediakan atau diverifik
 
 Output memuat:
 - SHA-256 dan ukuran arsip, jumlah anggota, schema, dan file linkbase.
+- Metadata `META-INF/taxonomyPackage.xml` bila tersedia: nama, versi, penerbit, tanggal publikasi, deskripsi, serta entry point dan dokumen entry point yang dinyatakan paket.
 - Target namespace, referensi import/include/redefine schema.
 - Konsep global XSD: QName, namespace, local name, schema ID, type, substitution group, abstract, nillable, period type, dan balance bila dideklarasikan langsung pada appinfo.
 - Label berdasarkan bahasa/role serta relasi presentation, calculation, dan definition yang locator-nya dapat di-resolve.
-- Kandidat entry point berdasarkan nama file; kandidat ini wajib diverifikasi terhadap daftar entry point resmi dan taxonomy package metadata.
+- Kandidat entry point berdasarkan nama file tetap hanya petunjuk. Metadata entry point dari taxonomy package ditampilkan terpisah dan menjadi sumber deklarasi paket, tetapi tetap perlu diverifikasi.
 
 ## Batasan penting
 
 - ZIP dibaca langsung; tidak ada path extraction. Batas arsip 250 MiB, anggota 50 MiB, total ukuran tidak terkompresi 500 MiB, dan 20.000 anggota.
 - DTD/entity ditolak oleh defusedxml. Tidak ada HTTP, schema fetch, atau linkbase fetch.
-- Katalog belum menafsirkan seluruh XBRL specification. Locator yang tidak dapat di-resolve tidak dipaksakan menjadi relasi; custom arcrole, formula, table linkbase, typed dimension semantics, dan taxonomy package catalog belum dinormalisasi.
-- QName dalam atribut XSD/linkbase tertentu dapat tetap berupa lexical QName; prefix resolution lengkap perlu tahap lanjutan.
+- Resolver locator hanya menerima URI relatif yang menunjuk anggota ZIP lokal dan ID schema yang tepat; URI eksternal, query, path keluar arsip, dan target yang tidak ditemukan tidak diikuti.
+- QName lexical untuk atribut `type` dan `substitutionGroup` di-resolve menggunakan deklarasi namespace root schema; nilai lexical asli tetap dipertahankan.
+- Katalog belum menafsirkan seluruh XBRL specification. Custom arcrole, formula, table linkbase, typed dimension semantics, dan seluruh aturan taxonomy package belum dinormalisasi.
+- QName pada atribut XSD/linkbase lain yang belum didukung dapat tetap memerlukan resolusi khusus.
 - Kandidat entry point bukan keputusan final. Verifikasi schemaRef, taxonomy package metadata, entry point list, taxonomy version, dan namespace sebelum membuat mapping.
 - Tidak ada fuzzy mapping akun. Label serupa tidak membuktikan kesamaan definisi, unit, periode, atau konteks.
 - Output berstatus `taxonomy_catalog_unreviewed`. Tidak boleh dipakai untuk mengisi `stock_fundamental` atau menghasilkan sinyal BUY/HOLD/SELL.
