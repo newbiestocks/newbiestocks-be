@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import json
+from datetime import date
 from pathlib import Path
 
 MAX_BYTES = 20 * 1024 * 1024
@@ -27,11 +28,22 @@ def fingerprint_concepts(concepts):
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
 
-def validate(registry, catalog):
+def validate(registry, catalog, sector_policy=None):
     concepts = catalog.get("concepts") or []
     if len(concepts) > MAX_CONCEPTS:
         raise ValueError("jumlah konsep taxonomy melebihi batas")
     by_qname = {item.get("qname"): item for item in concepts if item.get("qname")}
+    profiles = {}
+    if sector_policy is not None:
+        if sector_policy.get("schema_version") != 1:
+            raise ValueError("sector review policy schema_version tidak didukung")
+        items = sector_policy.get("profiles")
+        if not isinstance(items, list):
+            raise ValueError("sector review policy profiles harus berupa array")
+        profiles = {item.get("code"): item for item in items if isinstance(item, dict) and item.get("code")}
+        if len(profiles) != len(items):
+            raise ValueError("kode issuer_profile kosong atau duplikat")
+
     errors, warnings, checked = [], [], []
     if registry.get("schema_version") != 1:
         errors.append({"code": "unsupported_registry_schema_version"})
@@ -71,17 +83,37 @@ def validate(registry, catalog):
         period_type = mapping.get("period_type", "unknown")
         if period_type not in ALLOWED_PERIOD:
             local_errors.append("invalid_period_type")
+        if mapping.get("entry_point") and mapping["entry_point"] != registry.get("entry_point"):
+            local_errors.append("mapping_entry_point_conflicts_with_registry")
+
         if status == "approved":
-            if not mapping.get("evidence"):
-                local_errors.append("approved_mapping_requires_evidence")
-            if not mapping.get("reviewed_by") or not mapping.get("reviewed_at"):
-                local_errors.append("approved_mapping_requires_reviewer_and_timestamp")
+            for field in ("evidence", "reviewed_by", "reviewed_at", "unit_policy", "dimensions_policy"):
+                if not mapping.get(field):
+                    local_errors.append(f"approved_mapping_requires_{field}")
             if period_type == "unknown":
                 local_errors.append("approved_mapping_requires_known_period_type")
-            if not mapping.get("unit_policy"):
-                local_errors.append("approved_mapping_requires_unit_policy")
-            if not mapping.get("dimensions_policy"):
-                local_errors.append("approved_mapping_requires_dimensions_policy")
+            if sector_policy is None:
+                local_errors.append("approved_mapping_requires_sector_review_policy")
+            else:
+                profile_code = mapping.get("issuer_profile")
+                if profile_code not in profiles:
+                    local_errors.append("approved_mapping_requires_known_issuer_profile")
+                for field in ("issuer_classification_source", "issuer_classification_effective_from", "issuer_profile_evidence", "report_scope_policy", "period_alignment_policy", "accounting_equivalence_evidence"):
+                    if not mapping.get(field):
+                        local_errors.append(f"approved_mapping_requires_{field}")
+                effective = mapping.get("issuer_classification_effective_from")
+                if effective:
+                    try:
+                        date.fromisoformat(effective)
+                    except (TypeError, ValueError):
+                        local_errors.append("issuer_classification_effective_from_must_be_yyyy_mm_dd")
+                if profile_code in profiles:
+                    warnings.append({
+                        "index": index,
+                        "code": "issuer_profile_is_review_archetype_not_official_sector_classification",
+                        "issuer_profile": profile_code,
+                    })
+
         key = (sector, metric)
         if key in seen and seen[key] != concept:
             local_errors.append("multiple_concepts_map_to_same_sector_metric_without_explicit_aggregation")
@@ -101,11 +133,14 @@ def validate(registry, catalog):
                 "concept_qname": concept,
                 "sector_code": sector,
                 "fundamental_metric": metric,
+                "issuer_profile": mapping.get("issuer_profile"),
                 "review_status": status,
-                "eligible_for_runtime": status == "approved",
+                "eligible_for_runtime": False,
             })
             if status != "approved":
                 warnings.append({"index": index, "code": "mapping_not_approved_runtime_ineligible", "review_status": status})
+            else:
+                warnings.append({"index": index, "code": "approved_requires_external_runtime_gate_and_independent_review"})
 
     return {
         "validation_status": "mapping_registry_review",
@@ -118,19 +153,20 @@ def validate(registry, catalog):
         "summary": {
             "mapping_count": len(mappings),
             "structurally_checked": len(checked),
-            "approved_runtime_eligible": sum(item["eligible_for_runtime"] for item in checked),
+            "approved_review_records": sum(item["review_status"] == "approved" for item in checked),
+            "runtime_eligible": 0,
             "errors": len(errors),
             "warnings": len(warnings),
         },
         "mappings": checked,
         "errors": errors,
         "warnings": warnings,
-        "runtime_policy": "Only approved mappings with matching taxonomy fingerprint, entry point, sector, period, unit and dimensions policy may be considered by a future integration. This validator does not load mappings into the application.",
+        "runtime_policy": "This validator never enables runtime mappings. A separate application gate must verify issuer classification effective date, exact taxonomy version/entry point, filing scope, period, units, dimensions and accounting equivalence.",
         "limitations": [
-            "No official IDX concept-to-metric mapping is pre-populated; mapping requires review against actual taxonomy and filing disclosures.",
-            "This checks registry structure and basic taxonomy metadata only; it does not prove accounting equivalence or economic comparability.",
-            "Sector codes must be tied to a verified issuer classification source and effective date.",
-            "No automatic aggregation, unit conversion, sign inversion, period conversion, or fallback across sectors.",
+            "Issuer profiles are accounting review archetypes, not official IDX-IC sector codes.",
+            "No official IDX concept-to-metric mapping is pre-populated; actual taxonomy and filing evidence is required.",
+            "The validator checks metadata completeness, not accounting equivalence or issuer classification authenticity.",
+            "No automatic aggregation, unit conversion, sign inversion, period conversion, or cross-sector fallback.",
             "No database, network, fundamental writes, scoring, or trading signals.",
         ],
     }
@@ -140,16 +176,18 @@ def main():
     parser = argparse.ArgumentParser(description="Validasi registry mapping taxonomy XBRL per sektor.")
     parser.add_argument("registry", type=Path)
     parser.add_argument("taxonomy_catalog", type=Path)
+    parser.add_argument("--sector-policy", type=Path, help="Kebijakan review akuntansi per profil industri")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     try:
-        result = validate(read_json(args.registry, "registry"), read_json(args.taxonomy_catalog, "taxonomy catalog"))
+        policy = read_json(args.sector_policy, "sector review policy") if args.sector_policy else None
+        result = validate(read_json(args.registry, "registry"), read_json(args.taxonomy_catalog, "taxonomy catalog"), policy)
         args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
     except (OSError, ValueError, json.JSONDecodeError) as exc:
         raise SystemExit(str(exc)) from None
     print(json.dumps(result["summary"], ensure_ascii=False))
-    print("READ ONLY: registry tidak diaktifkan dan database tidak disentuh.")
+    print("READ ONLY: tidak ada mapping yang diaktifkan; runtime_eligible selalu 0.")
 
 
 if __name__ == "__main__":
