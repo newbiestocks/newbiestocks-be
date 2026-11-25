@@ -75,44 +75,66 @@ def child_text(element, name):
 
 
 def parse_contexts(root):
+    """Index XBRLI contexts by unique ID and retain dimensional placement."""
+    xbrli = "{http://www.xbrl.org/2003/instance}"
+    xbrldi = "{http://xbrl.org/2006/xbrldi}"
     contexts = {}
-    for element in root.iter():
-        if local_name(element.tag) != "context":
-            continue
+    for element in root.iter(f"{xbrli}context"):
         context_id = element.attrib.get("id")
         if not context_id:
-            continue
-        entity = next((node for node in element.iter() if local_name(node.tag) == "identifier"), None)
-        period = next((node for node in element if local_name(node.tag) == "period"), None)
-        period_data = {"instant": None, "start": None, "end": None}
+            raise ValueError("XBRLI context ditemukan tanpa id")
+        if context_id in contexts:
+            raise ValueError(f"context id duplikat: {context_id}")
+
+        entity_node = element.find(f"{xbrli}entity")
+        identifier = entity_node.find(f"{xbrli}identifier") if entity_node is not None else None
+        period = element.find(f"{xbrli}period")
+        period_data = {"instant": None, "start": None, "end": None, "forever": False}
         if period is not None:
             period_data["instant"] = child_text(period, "instant")
             period_data["start"] = child_text(period, "startDate")
             period_data["end"] = child_text(period, "endDate")
+            period_data["forever"] = period.find(f"{xbrli}forever") is not None
+        has_instant = bool(period_data["instant"])
+        has_duration = bool(period_data["start"] and period_data["end"])
+        has_forever = period_data["forever"]
+        if sum((has_instant, has_duration, has_forever)) > 1:
+            raise ValueError(f"context {context_id}: bentuk periode saling bertentangan")
+
         dimensions = []
-        for node in element.iter():
-            kind = local_name(node.tag)
-            if kind not in ("explicitMember", "typedMember"):
+        segment = entity_node.find(f"{xbrli}segment") if entity_node is not None else None
+        scenario = element.find(f"{xbrli}scenario")
+        for container_name, container in (("segment", segment), ("scenario", scenario)):
+            if container is None:
                 continue
-            dimension = node.attrib.get("dimension")
-            if kind == "explicitMember":
-                member = (node.text or "").strip()
-            else:
-                member_node = next(iter(node), None)
-                member = SafeET.tostring(member_node, encoding="unicode") if member_node is not None else ""
-            dimensions.append({
-                "kind": kind,
-                "dimension": qname(dimension),
-                "member": member,
-            })
-            if len(dimensions) > MAX_DIMENSIONS_PER_CONTEXT:
-                raise ValueError(f"context {context_id}: dimensi melebihi batas")
+            for node in list(container):
+                if node.tag == f"{xbrldi}explicitMember":
+                    dimensions.append({
+                        "kind": "explicit",
+                        "container": container_name,
+                        "dimension_qname": node.attrib.get("dimension"),
+                        "member_qname": (node.text or "").strip(),
+                    })
+                elif node.tag == f"{xbrldi}typedMember":
+                    typed_value = next(iter(node), None)
+                    dimensions.append({
+                        "kind": "typed",
+                        "container": container_name,
+                        "dimension_qname": node.attrib.get("dimension"),
+                        "typed_member_xml": SafeET.tostring(typed_value, encoding="unicode") if typed_value is not None else "",
+                    })
+                if len(dimensions) > MAX_DIMENSIONS_PER_CONTEXT:
+                    raise ValueError(f"context {context_id}: dimensi melebihi batas")
+
         contexts[context_id] = {
             "context_id": context_id,
-            "entity_identifier": (entity.text or "").strip() if entity is not None else None,
-            "entity_scheme": entity.attrib.get("scheme") if entity is not None else None,
+            "entity_identifier": (identifier.text or "").strip() if identifier is not None else None,
+            "entity_scheme": identifier.attrib.get("scheme") if identifier is not None else None,
             **period_data,
+            "period_kind": "instant" if has_instant else "duration" if has_duration else "forever" if has_forever else "invalid_or_missing",
             "dimensions": dimensions,
+            "segment_present": segment is not None,
+            "scenario_present": scenario is not None,
         }
         if len(contexts) > MAX_CONTEXTS:
             raise ValueError(f"jumlah context melebihi batas {MAX_CONTEXTS}")
@@ -199,6 +221,7 @@ def parse_instance(path, max_facts=MAX_FACTS):
             "is_nil": is_nil,
             "raw_value": raw_value if not is_nil else None,
             "numeric_value": numeric_value,
+            "context_resolution": "resolved" if context is not None else "unresolved",
             "context": context,
         })
 
