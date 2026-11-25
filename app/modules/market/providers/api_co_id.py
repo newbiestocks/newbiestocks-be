@@ -1,5 +1,6 @@
 """Client resmi adapter untuk endpoint Daily Api.co.id."""
 from datetime import date
+import re
 from urllib.parse import urljoin
 
 import httpx
@@ -12,6 +13,8 @@ class ApiCoIdError(RuntimeError):
 
 
 def fetch_daily(symbol: str, start: date | None = None, end: date | None = None, max_pages: int = 1):
+    if not re.fullmatch(r"[A-Z0-9.^-]{1,16}", symbol):
+        raise ValueError("Kode saham tidak valid")
     settings = get_settings()
     if not settings.idx_api_key:
         raise ApiCoIdError(
@@ -37,14 +40,20 @@ def fetch_daily(symbol: str, start: date | None = None, end: date | None = None,
         while pages < max_pages:
             if next_cursor:
                 params["cursor"] = next_cursor
-            response = client.get(url, headers=headers, params=params)
+            try:
+                response = client.get(url, headers=headers, params=params)
+            except httpx.HTTPError as exc:
+                raise ApiCoIdError(f"Koneksi ke Api.co.id gagal ({type(exc).__name__}).") from None
             if response.status_code == 401:
                 raise ApiCoIdError("Api.co.id menolak API key (401). Periksa key di dashboard.")
             if response.status_code == 402:
                 raise ApiCoIdError("Endpoint memerlukan paket/kuota yang sesuai (402).")
             if response.status_code == 429:
                 raise ApiCoIdError("Kuota atau rate limit Api.co.id tercapai (429). Hentikan sinkronisasi.")
-            response.raise_for_status()
+            try:
+                response.raise_for_status()
+            except httpx.HTTPStatusError as exc:
+                raise ApiCoIdError(f"Api.co.id mengembalikan HTTP {exc.response.status_code}.") from None
             try:
                 payload = response.json()
             except ValueError as exc:
