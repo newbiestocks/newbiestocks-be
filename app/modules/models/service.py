@@ -38,7 +38,7 @@ def preview(token, model_id, as_of):
     if artifact_hash != model["artifact_hash"]:
         raise HTTPException(409, "Hash artifact tidak cocok; preview ditolak")
 
-    rows = repository.load_prices(model["symbol"], model["source"], as_of)
+    rows = repository.load_recent_prices(model["symbol"], model["source"], as_of, limit=21)
     try:
         latest, features = training.make_live_features(rows, as_of)
     except ValueError as exc:
