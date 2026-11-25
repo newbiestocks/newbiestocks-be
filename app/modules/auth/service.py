@@ -32,11 +32,24 @@ def limit_attempts(client, identity=None):
             keys.append(f"identity:{normalized_identity}")
 
     attempts = [
-        repository.count_attempt(_attempt_hash(key), now, cutoff)
+        repository.get_attempt_count(_attempt_hash(key), cutoff)
         for key in keys
     ]
-    if any(count > 10 for count in attempts):
-        raise HTTPException(429, "Terlalu banyak percobaan. Coba lagi nanti.")
+    if any(count >= 10 for count in attempts):
+        raise HTTPException(429, "Terlalu banyak percobaan gagal. Coba lagi nanti.")
+
+
+def record_failed_attempts(client, identity=None):
+    """Catat hanya kegagalan login; login sukses tidak menghabiskan kuota."""
+    now = datetime.now(timezone.utc)
+    cutoff = now - timedelta(minutes=15)
+    keys = [f"client:{client or 'unknown'}"]
+    if identity:
+        normalized_identity = identity.strip().lower()
+        if normalized_identity:
+            keys.append(f"identity:{normalized_identity}")
+    for key in keys:
+        repository.record_attempt(_attempt_hash(key), now, cutoff)
 
 def register(email, password):
     email = email.strip().lower()
