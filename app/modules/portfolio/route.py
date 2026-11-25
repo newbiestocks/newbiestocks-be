@@ -71,3 +71,11 @@ def get_valuation(portfolio_id: int, source: str = Query(..., min_length=1, max_
     from app.modules.market.service import authorize as authorize_market
     authorize_market(newbiestock_session)
     return {"data": repository.valuation(uid, portfolio_id, source)}
+
+
+@router.get("/{portfolio_id}/analytics")
+def get_analytics(portfolio_id: int, source: str = Query(..., min_length=1, max_length=100), newbiestock_session: str | None = Cookie(default=None)):
+    uid = service.authorize(newbiestock_session, 'portfolio.view')
+    from app.modules.market.service import authorize as authorize_market
+    authorize_market(newbiestock_session)
+    return {"data": repository.analytics(uid, portfolio_id, source)}
