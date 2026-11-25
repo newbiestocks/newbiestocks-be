@@ -638,3 +638,10 @@ runtime and tests.
 - Menambahkan endpoint admin untuk review approve/reject dengan permission baru dan audit trail.
 - Sector allocation hanya menghitung klasifikasi approved yang efektif pada market date; konflik dan unclassified ditampilkan terpisah.
 - Tidak ada migration run, data emiten dummy, test, lint, atau build.
+
+## Final migration dependency audit and runbook
+
+- Meninjau metadata revision 001–025; chain linear dari 001_identity sampai 025_issuer_classification.
+- PR #41 menambahkan revision 024 dan 025; PR #35–#40 tidak menambah schema migration baru.
+- Menambahkan runbook backup, pemeriksaan Alembic current/heads/history, upgrade head, post-upgrade checks, dan downgrade safeguards.
+- Audit ini bersifat source-level; tidak menjalankan Alembic atau mengakses database lokal. Tidak menjalankan test/lint/build.
