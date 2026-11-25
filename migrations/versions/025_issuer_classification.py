@@ -47,7 +47,7 @@ def upgrade():
         ),
         sa.CheckConstraint(
             "(review_status = 'pending' AND reviewer_id IS NULL AND reviewed_at IS NULL) OR "
-            "(review_status IN ('approved','rejected') AND reviewer_id IS NOT NULL AND reviewed_at IS NOT NULL)",
+            "(review_status IN ('approved','rejected') AND reviewer_id IS NOT NULL AND reviewed_at IS NOT NULL AND reviewed_at >= available_at)",
             name="ck_issuer_classification_review_evidence",
         ),
     )
