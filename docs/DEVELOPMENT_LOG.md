@@ -381,3 +381,11 @@ runtime and tests.
 - Frontend menampilkan ringkasan metrik terbaru beserta periode, unit, sumber, dan waktu ketersediaan.
 - Menggunakan skema `stock_fundamental` yang sudah ada; tidak perlu migrasi.
 - Test/lint/build tidak dijalankan sesuai instruksi pengguna. Verifikasi runtime lokal masih diperlukan.
+
+## 2026-11-25 — Fondasi parser XBRL IDX (read-only)
+
+- Menambahkan parser lokal untuk XBRL instance XML dengan batas ukuran/jumlah context/dimensi/fakta, SHA-256, metadata filing, context period/entity, dimensi, unit, decimals/precision, dan nilai mentah.
+- Parser menggunakan defusedxml, menolak DTD/entity, tidak mengambil taxonomy/linkbase dari jaringan, tidak mengakses database, dan tidak mengisi stock_fundamental.
+- Menambahkan migrasi draft 023_xbrl_ingestion untuk metadata dokumen dan fakta mentah dengan provenance serta indeks JSONB dimensi. Migrasi belum dijalankan.
+- Belum ada mapping konsep, konversi unit, rasio turunan, atau skor. Seluruh hasil berstatus parsed_unmapped sampai taxonomy version dan entry point dipetakan serta direview.
+- Tidak ada data dummy. Tidak menjalankan test/lint/build/migrasi sesuai instruksi pengguna.
