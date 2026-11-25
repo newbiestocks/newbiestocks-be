@@ -620,3 +620,11 @@ runtime and tests.
 - Membatasi 500 candle per simbol, 100 simbol, dan 100.000 ledger entries per request.
 - Corporate action, dividen, ticker changes, dan delisting belum direkonstruksi. Hasil review-only.
 - Tidak ada migration baru, dummy data, test, lint, atau build.
+
+## Portfolio historical risk exposure
+
+- Menambahkan endpoint risk untuk bobot saham, historical VaR 95/99, expected shortfall 95%, annualized volatility, dan pairwise correlation.
+- Return harian harus tersedia pada tanggal yang sama untuk seluruh posisi; minimal 60 observasi bersama.
+- Tidak ada forward-fill, inferensi sektor, corporate-action adjustment, atau risiko kas yang direkayasa.
+- Model adalah current-weight historical shock, bukan backtest dengan bobot historis dinamis.
+- Tidak ada migration, provider calls, dummy data, tests, lint, atau build.
