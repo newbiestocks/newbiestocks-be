@@ -130,3 +130,35 @@ def fundamental_summary(symbol, source, as_of):
             "sources": sorted({row["source"] for row in data}),
             "data_status": "reported_fundamental",
         }
+
+
+def available_sources(data_type):
+    """Daftar sumber yang benar-benar memiliki observasi tersimpan untuk jenis data."""
+    tables = {
+        "prices": ("market_close", "market_date"),
+        "fundamentals": ("stock_fundamental", "fiscal_period"),
+    }
+    if data_type not in tables:
+        raise ValueError("Jenis data tidak dikenal")
+    table, period_column = tables[data_type]
+    with get_engine().connect() as connection:
+        rows = connection.execute(text(f"""
+            SELECT source, COUNT(*) AS records,
+                   MIN({period_column}) AS first_period,
+                   MAX({period_column}) AS latest_period,
+                   MAX(fetched_at) AS last_fetched_at
+            FROM {table}
+            GROUP BY source
+            ORDER BY source
+        """)).mappings().all()
+        return [
+            {
+                "id": row["source"],
+                "label": row["source"],
+                "records": row["records"],
+                "first_period": str(row["first_period"]) if row["first_period"] is not None else None,
+                "latest_period": str(row["latest_period"]) if row["latest_period"] is not None else None,
+                "last_fetched_at": row["last_fetched_at"],
+            }
+            for row in rows
+        ]
