@@ -602,3 +602,181 @@ def performance_history(user_id, portfolio_id, source, limit=250):
                 "TWR and drawdown are withheld if any session in the reconstructed range is incomplete."
             ],
         }
+
+
+def risk_exposure(user_id, portfolio_id, source, lookback=250):
+    """Historical risk exposure berbasis bobot posisi saat ini dan return harian tersinkron."""
+    from collections import defaultdict
+    from statistics import pstdev
+
+    with get_engine().connect().execution_options(isolation_level="REPEATABLE READ") as connection, localcontext() as context:
+        context.prec = 60
+        account = connection.execute(
+            text("SELECT id, cash FROM portfolio WHERE id=:pid AND user_id=:uid"),
+            {"pid": portfolio_id, "uid": user_id},
+        ).mappings().first()
+        if account is None:
+            raise HTTPException(404, "Portofolio tidak ditemukan")
+        positions = connection.execute(text("""
+            SELECT symbol, quantity, cost_basis
+            FROM portfolio_position
+            WHERE portfolio_id=:pid AND quantity > 0
+            ORDER BY symbol
+        """), {"pid": portfolio_id}).mappings().all()
+        if not positions:
+            return {
+                "portfolio_id": portfolio_id, "source": source, "lookback_sessions": 0,
+                "coverage": {"common_return_sessions": 0, "required_return_sessions": 60},
+                "market_value": "0", "cash": str(account["cash"]),
+                "stock_weights": [], "correlation": [],
+                "historical_var_95_pct": None, "historical_var_99_pct": None,
+                "expected_shortfall_95_pct": None, "annualized_volatility_pct": None,
+                "status": "no_open_positions",
+            }
+        if len(positions) > 100:
+            raise HTTPException(422, "Maksimum 100 posisi untuk analisis risiko")
+        params = {f"symbol_{i}": row["symbol"] for i, row in enumerate(positions)}
+        placeholders = ", ".join(f":symbol_{i}" for i in range(len(positions)))
+        rows = connection.execute(text(f"""
+            WITH ranked AS (
+                SELECT symbol, market_date, close_price,
+                       ROW_NUMBER() OVER (PARTITION BY symbol ORDER BY market_date DESC, id DESC) AS rn
+                FROM market_close
+                WHERE source=:source AND symbol IN ({placeholders})
+            )
+            SELECT symbol, market_date, close_price
+            FROM ranked WHERE rn <= :lookback
+            ORDER BY market_date, symbol
+        """), {"source": source, "lookback": lookback + 1, **params}).mappings().all()
+
+        prices = defaultdict(dict)
+        for row in rows:
+            prices[row["market_date"]][row["symbol"]] = row["close_price"]
+        symbols = [row["symbol"] for row in positions]
+        latest_prices = {}
+        for symbol in symbols:
+            available = [(day, values[symbol]) for day, values in prices.items() if symbol in values]
+            if available:
+                latest_prices[symbol] = max(available, key=lambda item: item[0])[1]
+
+        missing_latest = [symbol for symbol in symbols if symbol not in latest_prices]
+        if missing_latest:
+            return {
+                "portfolio_id": portfolio_id, "source": source,
+                "lookback_sessions": lookback,
+                "coverage": {"common_return_sessions": 0, "required_return_sessions": 60},
+                "missing_latest_price_symbols": missing_latest,
+                "market_value": None, "cash": str(account["cash"]),
+                "stock_weights": [], "correlation": [],
+                "historical_var_95_pct": None, "historical_var_99_pct": None,
+                "expected_shortfall_95_pct": None, "annualized_volatility_pct": None,
+                "status": "incomplete_latest_prices",
+            }
+
+        values = {}
+        total_market_value = Decimal("0")
+        for row in positions:
+            value = money(latest_prices[row["symbol"]] * row["quantity"])
+            values[row["symbol"]] = value
+            total_market_value += value
+        if total_market_value <= 0:
+            raise HTTPException(422, "Nilai pasar posisi harus positif")
+
+        weights = {symbol: value / total_market_value for symbol, value in values.items()}
+        price_dates = sorted(prices)
+        returns_by_symbol = {symbol: {} for symbol in symbols}
+        for symbol in symbols:
+            previous = None
+            for day in price_dates:
+                current = prices[day].get(symbol)
+                if current is None:
+                    previous = None
+                    continue
+                if previous is not None and previous > 0:
+                    returns_by_symbol[symbol][day] = current / previous - 1
+                previous = current
+
+        common_dates = sorted(set.intersection(*[
+            set(returns_by_symbol[symbol]) for symbol in symbols
+        ])) if symbols else []
+        portfolio_returns = []
+        for day in common_dates:
+            portfolio_returns.append(sum(
+                (weights[symbol] * returns_by_symbol[symbol][day] for symbol in symbols),
+                Decimal("0"),
+            ))
+
+        def quantile(values_list, probability):
+            ordered = sorted(values_list)
+            if not ordered:
+                return None
+            index = max(0, min(len(ordered) - 1, int((len(ordered) - 1) * probability)))
+            return ordered[index]
+
+        risk_ready = len(portfolio_returns) >= 60
+        var95 = var99 = es95 = annual_vol = None
+        if risk_ready:
+            loss_returns = sorted(portfolio_returns)
+            var95 = -quantile(loss_returns, Decimal("0.05")) * 100
+            var99 = -quantile(loss_returns, Decimal("0.01")) * 100
+            tail_count = max(1, int(len(loss_returns) * 0.05))
+            es95 = -(sum(loss_returns[:tail_count], Decimal("0")) / tail_count) * 100
+            annual_vol = Decimal(str(pstdev([float(value) for value in portfolio_returns]) * (252 ** 0.5) * 100))
+
+        correlation_rows = []
+        for i, symbol_a in enumerate(symbols):
+            for symbol_b in symbols[i + 1:]:
+                paired = [
+                    (returns_by_symbol[symbol_a][day], returns_by_symbol[symbol_b][day])
+                    for day in common_dates
+                ]
+                correlation = None
+                if len(paired) >= 60:
+                    xs = [float(pair[0]) for pair in paired]
+                    ys = [float(pair[1]) for pair in paired]
+                    mean_x = sum(xs) / len(xs)
+                    mean_y = sum(ys) / len(ys)
+                    cov = sum((x - mean_x) * (y - mean_y) for x, y in zip(xs, ys))
+                    denom = (sum((x - mean_x) ** 2 for x in xs) * sum((y - mean_y) ** 2 for y in ys)) ** 0.5
+                    correlation = cov / denom if denom else None
+                correlation_rows.append({
+                    "symbol_a": symbol_a, "symbol_b": symbol_b,
+                    "observations": len(paired), "correlation": round(correlation, 6) if correlation is not None else None,
+                })
+
+        return {
+            "portfolio_id": portfolio_id,
+            "source": source,
+            "lookback_sessions": lookback,
+            "market_value": str(total_market_value),
+            "cash": str(account["cash"]),
+            "stock_weights": [
+                {"symbol": symbol, "market_value": str(values[symbol]),
+                 "weight_pct": str((weights[symbol] * 100).quantize(Decimal("0.0001")))}
+                for symbol in symbols
+            ],
+            "coverage": {
+                "common_return_sessions": len(common_dates),
+                "required_return_sessions": 60,
+                "ready": risk_ready,
+            },
+            "historical_var_95_pct": str(var95.quantize(Decimal("0.0001"))) if var95 is not None else None,
+            "historical_var_99_pct": str(var99.quantize(Decimal("0.0001"))) if var99 is not None else None,
+            "expected_shortfall_95_pct": str(es95.quantize(Decimal("0.0001"))) if es95 is not None else None,
+            "annualized_volatility_pct": str(annual_vol.quantize(Decimal("0.0001"))) if annual_vol is not None else None,
+            "correlation": correlation_rows,
+            "status": "historical_risk_review" if risk_ready else "insufficient_common_history",
+            "methodology": {
+                "portfolio_weights": "Current stock market values, normalized to 100% of invested stocks; cash excluded from risky-asset weights.",
+                "return_model": "Static current weights applied to same-date historical daily close-to-close returns.",
+                "var": "Historical empirical quantile; no parametric distribution assumption.",
+                "expected_shortfall": "Mean of worst 5% observed portfolio daily returns.",
+                "limitations": [
+                    "This is a current-weight historical shock analysis, not a backtested time-varying portfolio risk series.",
+                    "Requires at least 60 common daily return observations; no forward-fill or synthetic returns.",
+                    "Uses unadjusted provider close prices; corporate actions and dividends are not normalized.",
+                    "No sector or factor classification is inferred.",
+                    "Cash is excluded from stock-risk weights; total portfolio risk contribution from cash is not modeled."
+                ],
+            },
+        }
