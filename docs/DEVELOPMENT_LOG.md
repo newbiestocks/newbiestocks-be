@@ -434,3 +434,12 @@ runtime and tests.
 - Typed member dipertahankan sebagai XML mentah; tidak dilakukan interpretasi nilai dimensi atau mapping akun.
 - Context extraction dibatasi 100.000 context; pembacaan tetap lokal, read-only, dan menggunakan parser XML yang menolak DTD/entity.
 - Tidak ada data dummy, test/lint/build, atau migrasi. Semua migrasi ditahan sampai akhir proyek.
+
+
+## 2026-11-25 — Resolusi fakta ke context XBRL
+
+- Parser instance kini hanya mengindeks elemen XBRLI context dan elemen XBRLDI explicitMember/typedMember pada segment/scenario.
+- Context tanpa ID dan ID context duplikat ditolak agar fakta tidak diam-diam terhubung ke context yang salah.
+- Metadata context menyimpan entity identifier/scheme, bentuk periode instant/duration/forever, serta dimensi dengan lokasi segment atau scenario.
+- Fakta menyimpan status resolusi context `resolved` atau `unresolved`; context yang tidak ditemukan tetap ditandai, tidak dibuat-buat.
+- Tidak ada pemetaan akun, pengubahan nilai, data dummy, test/lint/build, atau migrasi.
