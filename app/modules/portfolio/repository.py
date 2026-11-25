@@ -723,7 +723,7 @@ def performance_history(user_id, portfolio_id, source, limit=250):
             "limitations": [
                 "Ledger events are assigned to the IDX session using Asia/Jakarta calendar date; intraday execution time versus market close is not reconstructed.",
                 "A session is incomplete when any held symbol lacks a same-session close; no forward-fill or zero-price substitution is used.",
-                "Corporate actions, dividends, ticker changes, and delistings are not reconstructed.",
+                "Corporate actions, unrecorded dividends, ticker changes, and delistings are not reconstructed; manually recorded DIVIDEND cash entries are included.",
                 "Historical prices are limited to the latest 500 rows per symbol for the selected source.",
                 "TWR and drawdown are withheld if any session in the reconstructed range is incomplete."
             ],
