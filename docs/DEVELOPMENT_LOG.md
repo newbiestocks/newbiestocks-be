@@ -502,3 +502,12 @@ runtime and tests.
 - Mencegah konflik dua konsep untuk satu pasangan sektor/metrik tanpa aturan agregasi eksplisit.
 - Tidak mengisi mapping IDX spekulatif; belum ada paket taxonomy resmi dan filing nyata yang diverifikasi pada tahap ini.
 - Tidak ada database write, jaringan, dummy data, test/lint/build, atau migrasi.
+
+
+## 2026-11-25 — Review issuer-to-entry-point IDX XBRL
+
+- Menambahkan pemeriksa CSV assignment emiten ke delapan entry point IDX Taxonomy 2020 dengan effective date, source URL, available_at, dan evidence reference.
+- Membedakan entry point pelaporan XBRL dari klasifikasi sektor IDX-IC; tidak menebak sektor dari ticker atau nama.
+- Semua hasil tetap `needs_review` dan runtime-ineligible sampai diverifikasi secara independen terhadap daftar resmi IDX.
+- Referensi resmi IDX XBRL dan guidebook dicatat di dokumentasi.
+- Tidak ada data emiten contoh/dummy, database, jaringan, test/lint/build, atau migrasi.
