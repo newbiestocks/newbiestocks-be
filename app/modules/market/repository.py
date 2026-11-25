@@ -1,12 +1,12 @@
-"""Pembacaan data historis yang telah diimpor."""
+"""Pembacaan data historis dan snapshot indikator tersimpan."""
 from sqlalchemy import text
 from app.db.connection import get_engine
 
+
 def latest(limit, offset):
-    # Satu observasi terbaru per simbol dan sumber; harga tetap berasal dari database.
     with get_engine().connect() as connection:
         rows = connection.execute(text("""SELECT symbol, market_date, close_price, source, source_timestamp, fetched_at, data_status FROM (SELECT *, row_number() OVER (PARTITION BY symbol, source ORDER BY market_date DESC, id DESC) AS rn FROM market_close) latest WHERE rn=1 ORDER BY symbol, source LIMIT :limit OFFSET :offset"""), {"limit": limit, "offset": offset}).mappings().all()
-        return [{**dict(row), "close_price": str(row["close_price"])} for row in rows]  # Decimal dikirim sebagai string agar presisi tidak hilang.
+        return [{**dict(row), "close_price": str(row["close_price"])} for row in rows]
 
 
 def symbols(limit, offset):
@@ -14,38 +14,55 @@ def symbols(limit, offset):
         rows = connection.execute(text("SELECT DISTINCT symbol FROM market_close ORDER BY symbol LIMIT :limit OFFSET :offset"), {"limit": limit, "offset": offset}).scalars().all()
         return list(rows)
 
+
 def history(symbol, start, end, source, limit, offset):
-    # Semua filter diikat sebagai parameter; tidak ada SQL dari teks pengguna.
     with get_engine().connect() as connection:
         rows = connection.execute(text("SELECT symbol, market_date, close_price, source, source_timestamp, fetched_at, data_status FROM market_close WHERE symbol=:symbol AND (CAST(:start AS date) IS NULL OR market_date >= :start) AND (CAST(:end AS date) IS NULL OR market_date <= :end) AND (CAST(:source AS text) IS NULL OR source = :source) ORDER BY market_date DESC, source, id DESC LIMIT :limit OFFSET :offset"), {"symbol": symbol, "start": start, "end": end, "source": source, "limit": limit, "offset": offset}).mappings().all()
-        return [{**dict(row), 'close_price': str(row['close_price'])} for row in rows]
+        return [{**dict(row), "close_price": str(row["close_price"])} for row in rows]
 
 
 def recent_closes(symbol, source, limit=250):
-    # Hanya satu sumber per perhitungan, tanpa mencampur observasi provider.
     with get_engine().connect() as connection:
-        rows = connection.execute(text("SELECT market_date, close_price, source_timestamp, fetched_at FROM market_close WHERE symbol=:symbol AND source=:source ORDER BY market_date DESC LIMIT :limit"), {"symbol": symbol, "source": source, "limit": limit}).mappings().all()
+        rows = connection.execute(text("SELECT symbol, market_date, close_price, high_price, volume, source, source_timestamp, fetched_at FROM market_close WHERE symbol=:symbol AND source=:source ORDER BY market_date DESC, id DESC LIMIT :limit"), {"symbol": symbol, "source": source, "limit": limit}).mappings().all()
         return [dict(row) for row in rows]
 
 
+def refresh_indicator_snapshot(connection, symbol, source):
+    """Hitung ulang snapshot satu simbol/sumber di dalam transaksi pemanggil."""
+    from .service import calculate_indicator_snapshot
+    rows = connection.execute(text("""SELECT symbol,market_date,close_price,high_price,volume,source,source_timestamp,fetched_at
+        FROM market_close WHERE symbol=:symbol AND source=:source
+        ORDER BY market_date DESC,id DESC LIMIT 250"""), {"symbol": symbol, "source": source}).mappings().all()
+    snapshot = calculate_indicator_snapshot(list(rows))
+    if snapshot is None:
+        return False
+    columns = [
+        "symbol", "source", "market_date", "close_price", "source_timestamp", "fetched_at", "observations",
+        "sma_5", "sma_20", "sma_50", "sma_200", "ema_9", "ema_21", "ema_50", "rsi_14",
+        "macd_line", "macd_signal", "macd_histogram", "previous_20_high", "average_volume_20",
+        "latest_volume", "volume_ratio_20",
+    ]
+    params = {key: snapshot[key] for key in columns}
+    names = ", ".join(columns)
+    values = ", ".join(f":{key}" for key in columns)
+    updates = ", ".join(f"{key}=EXCLUDED.{key}" for key in columns if key not in ("symbol", "source"))
+    connection.execute(text(f"""INSERT INTO market_indicator ({names}) VALUES ({values})
+        ON CONFLICT (symbol,source) DO UPDATE SET {updates}, calculated_at=now()"""), params)
+    return True
+
+
 def screener_rows(source, after, limit=25):
-    """Batasi satu batch ke 25 simbol dan 250 observasi per simbol."""
-    from sqlalchemy import bindparam
+    """Ambil snapshot yang sudah dihitung; request screener tidak menghitung ulang histori."""
     with get_engine().connect() as connection:
-        symbols = list(connection.execute(text("SELECT DISTINCT symbol FROM market_close WHERE source=:source AND symbol > :after ORDER BY symbol LIMIT :limit"), {'source':source,'after':after,'limit':limit + 1}).scalars().all())
-        more = len(symbols) > limit
-        selected = symbols[:limit]
-        if not selected: return [], False
-        query = text("""SELECT symbol,market_date,close_price,source_timestamp,fetched_at FROM (SELECT symbol,market_date,close_price,source_timestamp,fetched_at,row_number() OVER (PARTITION BY symbol ORDER BY market_date DESC) AS rn FROM market_close WHERE source=:source AND symbol IN :symbols) x WHERE rn <= 250 ORDER BY symbol,market_date DESC""").bindparams(bindparam('symbols', expanding=True))
-        rows = connection.execute(query, {'source':source,'symbols':selected}).mappings().all()
-        groups = {symbol:[] for symbol in selected}
-        for row in rows:
-            groups[row['symbol']].append(dict(row))
-        return [(symbol,groups[symbol]) for symbol in selected], more
+        rows = connection.execute(text("""SELECT * FROM market_indicator
+            WHERE source=:source AND symbol > :after
+            ORDER BY symbol LIMIT :limit"""), {"source": source, "after": after, "limit": limit + 1}).mappings().all()
+        more = len(rows) > limit
+        selected = list(rows[:limit])
+        return [dict(row) for row in selected], more
 
 
 def fundamentals(symbol, source, as_of, limit, offset):
-    # Versi terbaru yang memang telah tersedia dan diimpor pada waktu as_of.
     with get_engine().connect() as connection:
-        rows = connection.execute(text("""SELECT symbol,fiscal_period,metric,value,unit,source,source_url,available_at,fetched_at FROM (SELECT *,row_number() OVER (PARTITION BY symbol,fiscal_period,metric,source ORDER BY available_at DESC,fetched_at DESC,id DESC) AS rn FROM stock_fundamental WHERE symbol=:symbol AND available_at <= :as_of AND fetched_at <= :as_of AND (CAST(:source AS text) IS NULL OR source=:source)) x WHERE rn=1 ORDER BY fiscal_period DESC,metric,source LIMIT :limit OFFSET :offset"""), {'symbol':symbol,'source':source,'as_of':as_of,'limit':limit,'offset':offset}).mappings().all()
-        return [{**dict(row),'value':str(row['value'])} for row in rows]
+        rows = connection.execute(text("""SELECT symbol,fiscal_period,metric,value,unit,source,source_url,available_at,fetched_at FROM (SELECT *,row_number() OVER (PARTITION BY symbol,fiscal_period,metric,source ORDER BY available_at DESC,fetched_at DESC,id DESC) AS rn FROM stock_fundamental WHERE symbol=:symbol AND available_at <= :as_of AND fetched_at <= :as_of AND (CAST(:source AS text) IS NULL OR source=:source)) x WHERE rn=1 ORDER BY fiscal_period DESC,metric,source LIMIT :limit OFFSET :offset"""), {"symbol": symbol, "source": source, "as_of": as_of, "limit": limit, "offset": offset}).mappings().all()
+        return [{**dict(row), "value": str(row["value"])} for row in rows]
