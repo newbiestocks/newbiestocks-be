@@ -326,3 +326,8 @@ Migrasi draft `023_xbrl_ingestion` menyiapkan tabel dokumen dan fakta mentah. **
 ## XBRL filing scope review
 
 `review_xbrl_filing_scope.py` memeriksa metadata filing yang dipasangkan dengan hash SHA-256 dokumen asli dari output parser. Tool membedakan annual/interim, consolidated/standalone, audited/reviewed/unaudited, original/restated, periode, taxonomy version, dan entry point. Ia hanya membentuk grup kandidat perbandingan yang benar-benar sebanding secara metadata; tidak memilih filing otomatis dan seluruh hasil runtime-ineligible. Panduan: [docs/XBRL_FILING_SCOPE_REVIEW.md](docs/XBRL_FILING_SCOPE_REVIEW.md).
+
+
+## XBRL interim period reconciliation
+
+`review_xbrl_interim_periods.py` meninjau context durasi kumulatif YTD dan menghasilkan kandidat delta antar-periode dengan provenance dan waktu publikasi kedua filing. Delta tidak disetujui sebagai nilai kuartal secara otomatis. Tambahkan `fiscal_year_start` dan `period_basis` pada manifest. Panduan: [docs/XBRL_INTERIM_PERIOD_RECONCILIATION.md](docs/XBRL_INTERIM_PERIOD_RECONCILIATION.md).
