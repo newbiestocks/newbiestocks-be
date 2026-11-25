@@ -51,3 +51,16 @@ Nama file adalah lokasi lokal pengguna; tidak ada fixture atau data dummy disert
 Validator hanya memeriksa struktur registry, keberadaan QName, metadata periodType/balance sederhana, fingerprint, dan kelengkapan review. Ia bukan penentu kesetaraan akuntansi, bukan validasi sektor, dan belum mengintegrasikan mapping ke `stock_fundamental` atau scoring. Belum ada paket IDX resmi maupun filing nyata yang dikonfirmasi oleh tahap ini.
 
 Tidak ada migration, database write, jaringan, dummy data, test/lint/build, atau sinyal BUY/HOLD/SELL.
+
+
+## Kamus semantik metrik
+
+Sebelum memilih konsep taxonomy, gunakan kamus kanonis `config/fundamental_metric_dictionary.json`. Kamus ini menyamakan definisi internal kode metrik yang diterima importer, bukan mengklaim bahwa konsep IDX tertentu setara dengan metrik tersebut.
+
+Validasi tambahan:
+
+```powershell
+.\\.venv\\Scripts\\python.exe .\\validate_fundamental_metric_dictionary.py .\\data\\mapping-registry.json .\\config\\fundamental_metric_dictionary.json --output .\\data\\metric-semantic-review.json
+```
+
+PER, PBV, ROE, DER, revenue growth, dan earnings growth merupakan metrik turunan; jangan memetakan satu konsep XBRL mentah langsung ke metrik tersebut. `dividend` masih diblokir sampai definisinya diperjelas. Metrik dengan ruang lingkup atau atribusi yang belum ditentukan juga diblokir. Hasil validator tidak pernah mengaktifkan mapping.
