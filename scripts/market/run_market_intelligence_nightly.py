@@ -108,9 +108,6 @@ def main():
 
     if not args.universe_csv.is_file():
         parser.error(f"CSV universe tidak ditemukan: {args.universe_csv}")
-    times = (
-        args.collection_hour, args.collection_minute, args.hour, args.minute,
-    )
     if not (0 <= args.collection_hour <= 23 and 0 <= args.hour <= 23
             and 0 <= args.collection_minute <= 59 and 0 <= args.minute <= 59):
         parser.error("Waktu pengumpulan/publikasi tidak valid.")
