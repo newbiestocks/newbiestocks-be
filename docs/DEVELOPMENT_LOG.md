@@ -628,3 +628,19 @@ runtime and tests.
 - Tidak ada forward-fill, inferensi sektor, corporate-action adjustment, atau risiko kas yang direkayasa.
 - Model adalah current-weight historical shock, bukan backtest dengan bobot historis dinamis.
 - Tidak ada migration, provider calls, dummy data, tests, lint, atau build.
+
+## Dividend ledger and issuer sector classification
+
+- Menambahkan arah mutasi kas `DIVIDEND`; penerimaan menambah kas dan hasil investasi, bukan modal eksternal. Reversal dividen juga tidak dihitung sebagai deposit/withdrawal pada TWR.
+- Migration 024 memperluas constraint cash ledger; migration 025 menambahkan registry klasifikasi IDX-IC dengan effective dates, HTTPS source, availability, evidence, status review, reviewer, dan audit.
+- Importer CSV memasukkan klasifikasi sebagai pending; tidak ada emiten/sektor contoh atau inferensi otomatis.
+- Endpoint admin permissioned mendukung review approve/reject dengan audit trail.
+- Sector allocation hanya menghitung klasifikasi approved yang efektif; konflik dan emiten tanpa klasifikasi ditampilkan terpisah.
+- Kedua migration belum dijalankan. Tidak ada data emiten dummy, test, lint, atau build.
+
+
+## Integrated ML & Backtesting stack
+
+- Mengintegrasikan engine backtest SMA/EMA/RSI point-in-time, walk-forward evaluation, dan model research preview ke branch final.
+- Strategi dan model tetap research-only; tidak ada sinyal trading produksi atau order broker.
+- Tidak menjalankan training, backtest runtime, tests, lint, build, atau migration.
