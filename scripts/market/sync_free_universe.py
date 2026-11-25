@@ -10,6 +10,10 @@ import subprocess
 import sys
 from pathlib import Path
 
+from sqlalchemy import text
+
+from app.db.connection import get_engine
+
 SYMBOL_COLUMNS = ("symbol", "ticker", "kode_emiten", "kode_saham", "kode")
 
 
@@ -43,6 +47,7 @@ def main():
     parser.add_argument("--to", dest="end", help="Tanggal akhir inklusif YYYY-MM-DD; default hari ini")
     parser.add_argument("--limit", type=int, default=0, help="Batasi jumlah simbol untuk percobaan manual; 0 = semua")
     parser.add_argument("--dry-run", action="store_true", help="Tampilkan jumlah/kode tanpa request provider")
+    parser.add_argument("--source-url", help="URL halaman/file resmi IDX asal CSV untuk provenance")
     args = parser.parse_args()
 
     if not args.csv_file.is_file():
@@ -62,6 +67,13 @@ def main():
     if args.dry_run:
         print(", ".join(symbols))
         return
+
+    with get_engine().begin() as connection:
+        for symbol in symbols:
+            connection.execute(text("""INSERT INTO idx_issuer_universe (symbol,source_url,is_active,imported_at)
+                VALUES (:symbol,:source_url,TRUE,now())
+                ON CONFLICT (symbol) DO UPDATE SET source_url=COALESCE(EXCLUDED.source_url,idx_issuer_universe.source_url),
+                is_active=TRUE,imported_at=now()"""), {"symbol": symbol, "source_url": args.source_url})
 
     succeeded, failed = 0, []
     for index, symbol in enumerate(symbols, start=1):
