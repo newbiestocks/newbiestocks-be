@@ -530,3 +530,12 @@ runtime and tests.
 - Memperketat validator mapping: status approved memerlukan provenance klasifikasi emiten bertanggal efektif, evidence profil, report scope, period alignment, unit/dimensions policy, dan accounting equivalence evidence.
 - Validator kini selalu mengembalikan `runtime_eligible=0`; integrasi runtime memerlukan gate terpisah.
 - Tidak ada concept-to-metric mapping, data emiten contoh, database, test/lint/build, atau migrasi.
+
+
+## 2026-11-25 — XBRL filing period and scope review
+
+- Menambahkan review metadata filing berbasis SHA-256 dokumen asli dan manifest provenance lokal.
+- Memvalidasi jenis filing, periode, audit status, restatement, source evidence, report scope, taxonomy version, entry point, serta waktu publikasi/pengambilan.
+- Membentuk kandidat perbandingan hanya jika emiten, periode, scope, taxonomy version, dan entry point cocok.
+- Tidak memilih filing authoritative secara otomatis; semua hasil tetap `runtime_eligible=false`.
+- Tidak ada data filing/emiten contoh, dummy data, database, test/lint/build, atau migrasi.
