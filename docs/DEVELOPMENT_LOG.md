@@ -637,3 +637,11 @@ runtime and tests.
 - Feature version dinaikkan ke `close_features_v2`; model tetap research-only dan belum dikalibrasi.
 - Menghapus skrip backtest duplikat dan mengembangkan engine/module backtest yang sudah ada.
 - Tidak menjalankan training, backtest, test, lint, build, atau migration. Tidak ada data dummy.
+
+## Research-only model preview
+
+- Menambahkan endpoint preview untuk logistic baseline berstatus research dengan feature version yang persis cocok.
+- Mengikat as-of ke training cutoff; candle hanya dipakai bila source_timestamp dan fetched_at sudah tersedia pada waktu acuan.
+- Memeriksa artifact SHA-256, kebutuhan 21 candle, dan kesegaran harga maksimum 10 hari kalender.
+- Mengembalikan probabilitas arah lima observasi yang belum dikalibrasi beserta fitur dan provenance; tidak mengeluarkan sinyal BUY/HOLD/SELL atau order.
+- Tidak ada migration, training runtime, provider calls, dummy data, test, lint, atau build.
