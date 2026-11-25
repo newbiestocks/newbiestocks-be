@@ -352,3 +352,11 @@ runtime and tests.
 - Breakout memerlukan high 20 sesi sebelumnya; Volume Spike memerlukan volume sesi terakhir dan 20 sesi sebelumnya. CSV close-only tetap dapat diimpor, tetapi dua strategi tersebut tidak akan menghasilkan kecocokan tanpa data OHLCV yang diperlukan. Data tidak cukup tidak diperlakukan sebagai sinyal.
 - Frontend menyediakan lima preset, filter custom, tabel hasil dengan provenance, loading/error/permission states, dan pagination.
 - Tidak menjalankan test, build, lint, migrasi, atau mengakses database aktif sesuai keputusan pengguna. Perlu pemeriksaan source lanjutan dan verifikasi manual setelah pemilik menerapkan migrasi serta mengimpor OHLCV berlisensi.
+
+
+## 2026-11-25 — Integrasi awal provider data pasar Api.co.id
+
+- Menambahkan konfigurasi API key opsional di backend dan skrip sinkronisasi OHLCV harian dari endpoint Daily Api.co.id. Skrip menerima daftar simbol eksplisit, rentang tanggal, mengikuti cursor, memvalidasi respons serta OHLCV, melakukan upsert hanya untuk sumber provider yang sama berdasarkan timestamp sumber, lalu membangun ulang snapshot indikator.
+- Provider mengumumkan 500 hit/bulan pada paket Free dan Daily tersedia pada paket tersebut. Data berasal dari pihak ketiga laboon.id, bukan data resmi BEI; akurasi/ketersediaan tidak dijamin. Tidak ada scraping, tidak ada auto-scheduler, tidak ada data dummy, dan tidak ada perubahan skema database.
+- File ditambah: `sync_market.py`; diperbarui: `.env.example`, `app/core/config.py`, `README.md`, `docs/DEVELOPMENT_LOG.md`. Tidak menambah dependency karena httpx sudah tersedia.
+- Tidak menjalankan test, build, lint, sinkronisasi jaringan, atau mengubah database sesuai keputusan pengguna. Integrasi runtime menunggu API key provider milik pengguna; jangan mengirim key melalui chat.
