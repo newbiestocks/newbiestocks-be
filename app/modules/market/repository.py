@@ -66,3 +66,35 @@ def fundamentals(symbol, source, as_of, limit, offset):
     with get_engine().connect() as connection:
         rows = connection.execute(text("""SELECT symbol,fiscal_period,metric,value,unit,source,source_url,available_at,fetched_at FROM (SELECT *,row_number() OVER (PARTITION BY symbol,fiscal_period,metric,source ORDER BY available_at DESC,fetched_at DESC,id DESC) AS rn FROM stock_fundamental WHERE symbol=:symbol AND available_at <= :as_of AND fetched_at <= :as_of AND (CAST(:source AS text) IS NULL OR source=:source)) x WHERE rn=1 ORDER BY fiscal_period DESC,metric,source LIMIT :limit OFFSET :offset"""), {"symbol": symbol, "source": source, "as_of": as_of, "limit": limit, "offset": offset}).mappings().all()
         return [{**dict(row), "value": str(row["value"])} for row in rows]
+
+
+def data_freshness(source="api.co.id", stale_after_days=5):
+    """Status de atualizacao por simbolo sem consultar o provider."""
+    with get_engine().connect() as connection:
+        rows = connection.execute(text("""
+            SELECT latest.symbol, latest.market_date, latest.source_timestamp,
+                   latest.fetched_at,
+                   CASE
+                     WHEN latest.market_date >= CURRENT_DATE - (:stale_after_days * INTERVAL '1 day')
+                       THEN 'fresh'
+                     ELSE 'stale'
+                   END AS freshness
+            FROM (
+                SELECT DISTINCT ON (symbol)
+                       symbol, market_date, source_timestamp, fetched_at
+                FROM market_close
+                WHERE source = :source
+                ORDER BY symbol, market_date DESC, id DESC
+            ) latest
+            ORDER BY latest.symbol
+        """), {"source": source, "stale_after_days": stale_after_days}).mappings().all()
+        sync = connection.execute(text("""
+            SELECT provider, last_attempt, last_success, status
+            FROM provider_sync WHERE provider = :source
+        """), {"source": source}).mappings().first()
+        return {
+            "source": source,
+            "stale_after_days": stale_after_days,
+            "symbols": [dict(row) for row in rows],
+            "provider_sync": dict(sync) if sync else None,
+        }
