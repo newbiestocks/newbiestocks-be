@@ -53,24 +53,27 @@ def main():
     if not args.csv_file.is_file():
         parser.error(f"File universe tidak ditemukan: {args.csv_file}")
     try:
-        symbols = read_symbols(args.csv_file)
+        all_symbols = read_symbols(args.csv_file)
     except (OSError, UnicodeError, csv.Error, ValueError) as exc:
         parser.error(str(exc))
     if args.limit < 0:
         parser.error("--limit tidak boleh negatif")
     if args.limit:
-        symbols = symbols[:args.limit]
+        symbols = all_symbols[:args.limit]
+    else:
+        symbols = all_symbols
     if not symbols:
         parser.error("Tidak ada kode saham valid pada file universe.")
 
-    print(f"Universe CSV: {args.csv_file}; {len(symbols)} simbol; provider=yahoo.finance; mode=EOD historis.")
+    print(f"Universe CSV: {args.csv_file}; {len(all_symbols)} simbol aktif; diproses={len(symbols)}; provider=yahoo.finance; mode=EOD historis.")
     if args.dry_run:
         print(", ".join(symbols))
         return
 
     with get_engine().begin() as connection:
-        connection.execute(text("UPDATE idx_issuer_universe SET is_active=FALSE"))
-        for symbol in symbols:
+        if not args.limit:
+            connection.execute(text("UPDATE idx_issuer_universe SET is_active=FALSE"))
+        for symbol in all_symbols:
             connection.execute(text("""INSERT INTO idx_issuer_universe (symbol,source_url,is_active,imported_at)
                 VALUES (:symbol,:source_url,TRUE,now())
                 ON CONFLICT (symbol) DO UPDATE SET source_url=COALESCE(EXCLUDED.source_url,idx_issuer_universe.source_url),
