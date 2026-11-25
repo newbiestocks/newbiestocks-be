@@ -105,3 +105,28 @@ def get_data_sources(
     """Daftar sumber yang memang sudah mempunyai data di database."""
     service.authorize(newbiestock_session)
     return {"data": repository.available_sources(data_type), "meta": {"data_type": data_type}}
+
+
+@stocks_router.get("/{symbol}/prices/compare")
+def compare_prices(
+    symbol: str,
+    source_a: str = Query(..., min_length=1, max_length=100),
+    source_b: str = Query(..., min_length=1, max_length=100),
+    start: date | None = None,
+    end: date | None = None,
+    limit: int = Query(250, ge=1, le=500),
+    newbiestock_session: str | None = Cookie(default=None),
+):
+    """Bandingkan harga penutupan tersimpan pada tanggal yang sama; tidak memanggil provider."""
+    service.authorize(newbiestock_session)
+    symbol = symbol.strip().upper()
+    if not re.fullmatch(r"[A-Z0-9.^-]{1,16}", symbol):
+        raise HTTPException(422, "Simbol tidak valid")
+    if source_a == source_b:
+        raise HTTPException(422, "Pilih dua sumber yang berbeda")
+    if start and end and start > end:
+        raise HTTPException(422, "Tanggal awal melebihi tanggal akhir")
+    available = {item["id"] for item in repository.available_sources("prices")}
+    if source_a not in available or source_b not in available:
+        raise HTTPException(422, "Sumber harga belum memiliki data tersimpan")
+    return {"data": repository.compare_price_sources(symbol, source_a, source_b, start, end, limit)}
