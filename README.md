@@ -257,3 +257,10 @@ Endpoint `GET /api/v1/stocks/{symbol}/fundamentals/score` menghasilkan skor heur
 ## Ringkasan fundamental point-in-time
 
 Endpoint `GET /api/v1/stocks/{symbol}/fundamentals/summary` menampilkan satu observasi terakhir untuk setiap kombinasi metrik dan sumber berdasarkan periode fiskal, waktu ketersediaan, serta waktu impor. Parameter `source` dan `as_of` opsional; `as_of` wajib memiliki zona waktu dan tidak boleh berada di masa depan. Data yang baru diimpor setelah waktu acuan tidak akan muncul. Periode antar-metrik dapat berbeda dan nilai tetap mengikuti sumber aslinya; endpoint tidak mengarang rasio atau memberi rekomendasi. Fitur ini memakai tabel `stock_fundamental` dari migrasi `015_fundamental`, sehingga tidak menambah migrasi.
+
+## Pemilihan sumber data
+
+Backend menyediakan `GET /api/v1/market/sources?data_type=prices` dan `data_type=fundamentals` untuk menampilkan **sumber yang benar-benar sudah memiliki data tersimpan**. Hasil menyertakan jumlah observasi, periode awal/terakhir, dan waktu impor terakhir. Filter sumber pada endpoint harga dan fundamental menerima ID sumber yang dipilih; nilai kosong berarti seluruh sumber. Sumber fundamental dapat berasal dari impor CSV dan nama sumber dicatat sesuai asal data, bukan diasumsikan dari nama file.
+
+Saat ini adapter sinkronisasi otomatis OHLCV yang aktif adalah Api.co.id. Pemilihan sumber di halaman Fundamental memilih di antara sumber fundamental yang sudah diimpor; endpoint daftar sumber harga disediakan untuk dropdown halaman harga. Sumber baru tidak akan ditampilkan sebagai tersedia sebelum ada observasi yang benar-benar tersimpan. Jangan menganggap Yahoo Finance, dataset pihak ketiga, atau situs IDX sudah terintegrasi otomatis hanya karena masuk daftar kandidat; setiap adapter perlu validasi lisensi, kualitas, simbol, penyesuaian corporate action, dan freshness terlebih dahulu.
+
