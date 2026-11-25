@@ -68,3 +68,13 @@ Minimal 100 sampel point-in-time dibutuhkan untuk training; tiap fold walk-forwa
 - Artifact SHA-256 diverifikasi sebelum inferensi.
 - Output hanya probabilitas arah lima observasi yang belum dikalibrasi dan fitur yang dipakai; tidak mengeluarkan BUY/HOLD/SELL, confidence, atau order.
 - Model dengan feature version lama ditolak, bukan dipaksa kompatibel.
+
+## Strategy set
+
+Backtest kini menyediakan tiga strategi long/cash yang memakai data point-in-time dan asumsi fill/stop yang sama:
+
+- `sma_5_20`: entry saat SMA5 menembus ke atas SMA20; exit saat SMA5 turun ke bawah SMA20 atau stop.
+- `ema_9_21`: entry saat EMA9 menembus ke atas EMA21; exit saat EMA9 turun ke bawah EMA21 atau stop. EMA diinisialisasi dengan SMA awal.
+- `rsi_14_reversion`: entry saat RSI Wilder 14 menembus naik melewati 30; exit saat RSI mencapai 55 atau stop.
+
+Strategi dipilih pada field `strategy` di request backtest. Versi strategi dicatat di hasil. Tidak ada short, leverage, pyramiding, atau optimasi parameter. Threshold RSI adalah parameter strategi yang transparan, bukan klaim optimal.
