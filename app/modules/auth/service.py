@@ -1,20 +1,27 @@
 """Aturan pendaftaran, autentikasi, dan pembatasan percobaan."""
 from datetime import datetime, timedelta, timezone
 import hashlib
+import hmac
 import re
 import secrets
 from fastapi import HTTPException
 from sqlalchemy.exc import IntegrityError
+from app.core.config import get_settings
 from app.core.security import hash_password, hash_token
 from . import repository
 
 DUMMY_HASH = hash_password(secrets.token_urlsafe(24))  # Biaya verifikasi untuk akun yang tidak ada.
 
+def _attempt_hash(value):
+    """HMAC mencegah tebakan offline terhadap email/IP dari tabel auth_attempt."""
+    secret = get_settings().app_secret_key.encode("utf-8")
+    return hmac.new(secret, value.encode("utf-8"), hashlib.sha256).hexdigest()
+
 def limit_attempts(client, identity=None):
     """Batasi per alamat klien dan, bila tersedia, per identitas akun.
 
-    Kunci dipisahkan domainnya agar hash IP dan email tidak bertabrakan
-    secara semantik. Nilai mentah tidak pernah disimpan di tabel auth_attempt.
+    Kunci dipisahkan domainnya. Nilai IP/email tidak disimpan mentah dan
+    digest HMAC tidak dapat dicocokkan tanpa APP_SECRET_KEY.
     """
     now = datetime.now(timezone.utc)
     cutoff = now - timedelta(minutes=15)
@@ -25,7 +32,7 @@ def limit_attempts(client, identity=None):
             keys.append(f"identity:{normalized_identity}")
 
     attempts = [
-        repository.count_attempt(hashlib.sha256(key.encode("utf-8")).hexdigest(), now, cutoff)
+        repository.count_attempt(_attempt_hash(key), now, cutoff)
         for key in keys
     ]
     if any(count > 10 for count in attempts):
@@ -33,7 +40,7 @@ def limit_attempts(client, identity=None):
 
 def register(email, password):
     email = email.strip().lower()
-    if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email):
+    if not re.fullmatch(r"[^\\s@]+@[^\\s@]+\\.[^\\s@]+", email):
         raise HTTPException(422, "Format email tidak valid")
     try:
         repository.create_user(email, hash_password(password))
