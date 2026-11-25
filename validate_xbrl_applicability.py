@@ -84,16 +84,26 @@ def build_hypercubes(catalog):
     member_index = defaultdict(list)
     for path in paths:
         if path.get("path_type") == "dimension_member":
-            key = (path.get("hypercube"), path.get("dimension"))
+            key = (
+                path.get("primary_item"),
+                path.get("link_role"),
+                path.get("hypercube"),
+                path.get("dimension"),
+            )
             member_index[key].append({
                 "member": path.get("member"),
                 "usable": parse_bool(path.get("member_usable")),
             })
 
     defaults = defaultdict(set)
-    for relation in relationships:
-        if arc_suffix(relation) == "dimension-default":
-            defaults[relation.get("source")].add(relation.get("target"))
+    effective_defaults = network.get("effective_dimension_defaults")
+    if effective_defaults is not None:
+        for item in effective_defaults:
+            defaults[(item.get("link_role"), item.get("dimension"))].add(item.get("member"))
+    else:
+        for relation in relationships:
+            if arc_suffix(relation) == "dimension-default":
+                defaults[(relation.get("link_role"), relation.get("source"))].add(relation.get("target"))
 
     return list(grouped.values()), member_index, defaults
 
@@ -147,7 +157,7 @@ def validate_cube(fact, context, cube, member_index, defaults, concept_qnames):
             })
             continue
         if not entries:
-            if defaults.get(dimension):
+            if defaults.get((cube.get("link_role"), dimension)):
                 continue
             issues.append({
                 "code": "required_dimension_missing_without_default",
@@ -170,14 +180,14 @@ def validate_cube(fact, context, cube, member_index, defaults, concept_qnames):
                     "member": member,
                 })
                 continue
-            if member in defaults.get(dimension, set()):
+            if member in defaults.get((cube.get("link_role"), dimension), set()):
                 issues.append({
                     "code": "explicit_default_member_reported",
                     "severity": "error",
                     "dimension": dimension,
                     "member": member,
                 })
-            candidates = member_index.get((cube.get("hypercube"), dimension), [])
+            candidates = member_index.get((cube.get("primary_item"), cube.get("link_role"), cube.get("hypercube"), dimension), [])
             if not candidates:
                 issues.append({
                     "code": "member_relationships_unavailable",
@@ -292,24 +302,15 @@ def evaluate(instance, catalog):
                 check["status"] = "unknown"
                 check["issues"].append({"code": "dimension_network_truncated", "severity": "unknown"})
             if cube.get("arc_type") == "notAll":
-                if check["status"] == "satisfied":
-                    check["status"] = "invalid"
-                    check["issues"].append({"code": "notall_hypercube_is_satisfied", "severity": "error"})
-                elif check["status"] == "invalid":
-                    # Only a missing required dimension or an extra dimension against a
-                    # closed cube proves this notAll cube is not satisfied. Other errors
-                    # (duplicate dimensions, invalid members, typed content) remain errors.
-                    decisive_mismatch = {
-                        "required_dimension_missing_without_default",
-                        "closed_hypercube_extra_dimension",
-                    }
-                    error_codes = {
-                        item.get("code") for item in check["issues"]
-                        if item.get("severity") == "error"
-                    }
-                    if error_codes and error_codes.issubset(decisive_mismatch):
-                        check["status"] = "satisfied"
-                        check["issues"].append({"code": "notall_hypercube_not_satisfied", "severity": "info"})
+                # notAll constraints must be evaluated together with the relevant
+                # positive all relationship set and its effective relationship network.
+                # Until that conjunction is modeled, never turn a local cube result
+                # into a definitive valid/invalid fact conclusion.
+                check["status"] = "unknown"
+                check["issues"].append({
+                    "code": "notall_conjunction_not_fully_evaluated",
+                    "severity": "unknown",
+                })
             checks.append({
                 "arc_type": cube.get("arc_type"),
                 "link_role": cube.get("link_role"),
