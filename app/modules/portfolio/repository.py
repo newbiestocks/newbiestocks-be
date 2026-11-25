@@ -215,3 +215,160 @@ def valuation(user_id, portfolio_id, source):
                 item.update({'market_value': str(value), 'unrealized_pnl': str(pnl)})
             positions.append(item)
         return {'source': source, 'cash': str(account['cash']), 'positions': positions, 'complete': complete, 'total_market_value': str(total_value) if complete else None, 'total_unrealized_pnl': str(total_unrealized) if complete else None, 'estimated_equity': str(total_value + account['cash']) if complete else None}
+
+
+def analytics(user_id, portfolio_id, source):
+    """Snapshot analytics dari ledger aktif dan satu sumber harga historis."""
+    with get_engine().connect().execution_options(isolation_level="REPEATABLE READ") as connection, localcontext() as context:
+        context.prec = 60
+        account = connection.execute(
+            text("SELECT id, opening_cash, cash FROM portfolio WHERE id=:pid AND user_id=:uid"),
+            {"pid": portfolio_id, "uid": user_id},
+        ).mappings().first()
+        if account is None:
+            raise HTTPException(404, "Portofolio tidak ditemukan")
+
+        rows = connection.execute(text("""
+            SELECT p.symbol, p.quantity, p.cost_basis,
+                   m.close_price, m.market_date, m.source_timestamp, m.fetched_at
+            FROM portfolio_position p
+            LEFT JOIN LATERAL (
+                SELECT close_price, market_date, source_timestamp, fetched_at
+                FROM market_close
+                WHERE symbol=p.symbol AND source=:source
+                ORDER BY market_date DESC, id DESC LIMIT 1
+            ) m ON true
+            WHERE p.portfolio_id=:pid AND p.quantity > 0
+            ORDER BY p.symbol
+        """), {"pid": portfolio_id, "source": source}).mappings().all()
+
+        realized = connection.execute(text("""
+            SELECT COALESCE(SUM(t.realized_pnl), 0)
+            FROM portfolio_transaction t
+            WHERE t.portfolio_id=:pid
+              AND t.reversal_of IS NULL
+              AND NOT EXISTS (
+                  SELECT 1 FROM portfolio_transaction r WHERE r.reversal_of=t.id
+              )
+        """), {"pid": portfolio_id}).scalar_one()
+        fees = connection.execute(text("""
+            SELECT COALESCE(SUM(t.fee), 0)
+            FROM portfolio_transaction t
+            WHERE t.portfolio_id=:pid
+              AND t.reversal_of IS NULL
+              AND NOT EXISTS (
+                  SELECT 1 FROM portfolio_transaction r WHERE r.reversal_of=t.id
+              )
+        """), {"pid": portfolio_id}).scalar_one()
+        cash_flows = connection.execute(text("""
+            SELECT
+                COALESCE(SUM(CASE WHEN c.direction='DEPOSIT' THEN c.amount ELSE 0 END), 0) AS deposits,
+                COALESCE(SUM(CASE WHEN c.direction='WITHDRAW' THEN c.amount ELSE 0 END), 0) AS withdrawals
+            FROM portfolio_cash_entry c
+            WHERE c.portfolio_id=:pid
+              AND c.reversal_of IS NULL
+              AND NOT EXISTS (
+                  SELECT 1 FROM portfolio_cash_entry r WHERE r.reversal_of=c.id
+              )
+        """), {"pid": portfolio_id}).mappings().one()
+
+        positions = []
+        market_value = Decimal("0")
+        cost_basis = Decimal("0")
+        unrealized = Decimal("0")
+        complete = True
+        latest_market_date = None
+        for row in rows:
+            basis = row["cost_basis"]
+            cost_basis += basis
+            item = serialize(row)
+            if row["close_price"] is None:
+                complete = False
+                item.update({"market_value": None, "unrealized_pnl": None, "return_pct": None})
+            else:
+                value = money(row["close_price"] * row["quantity"])
+                pnl = value - basis
+                market_value += value
+                unrealized += pnl
+                if row["market_date"] and (latest_market_date is None or row["market_date"] > latest_market_date):
+                    latest_market_date = row["market_date"]
+                item.update({
+                    "market_value": str(value),
+                    "unrealized_pnl": str(pnl),
+                    "return_pct": str((pnl / basis * 100).quantize(Decimal("0.0001"))) if basis > 0 else None,
+                })
+            positions.append(item)
+
+        cash = account["cash"]
+        deposits = cash_flows["deposits"]
+        withdrawals = cash_flows["withdrawals"]
+        net_contributions = account["opening_cash"] + deposits - withdrawals
+        equity = cash + market_value if complete else None
+        total_pnl = equity - net_contributions if complete else None
+        return_pct = (
+            (total_pnl / net_contributions * 100).quantize(Decimal("0.0001"))
+            if total_pnl is not None and net_contributions > 0 else None
+        )
+
+        if complete and equity is not None and equity > 0:
+            for item in positions:
+                item["weight_pct"] = str(
+                    (Decimal(item["market_value"]) / equity * 100).quantize(Decimal("0.0001"))
+                )
+            cash_weight = (cash / equity * 100).quantize(Decimal("0.0001"))
+            weights = [Decimal(item["market_value"]) / equity for item in positions]
+            hhi = sum((weight * weight for weight in weights), Decimal("0"))
+            top_five = sum(sorted(weights, reverse=True)[:5], Decimal("0"))
+            effective_positions = (Decimal("1") / hhi) if hhi > 0 else None
+            concentration = {
+                "cash_weight_pct": str(cash_weight),
+                "top_5_positions_weight_pct": str((top_five * 100).quantize(Decimal("0.0001"))),
+                "position_hhi": str(hhi.quantize(Decimal("0.000001"))),
+                "effective_number_of_positions": str(effective_positions.quantize(Decimal("0.0001"))) if effective_positions is not None else None,
+            }
+        else:
+            for item in positions:
+                item["weight_pct"] = None
+            concentration = {
+                "cash_weight_pct": None,
+                "top_5_positions_weight_pct": None,
+                "position_hhi": None,
+                "effective_number_of_positions": None,
+            }
+
+        return {
+            "portfolio_id": portfolio_id,
+            "source": source,
+            "latest_market_date": str(latest_market_date) if latest_market_date else None,
+            "market_data_complete": complete,
+            "cash": str(cash),
+            "opening_cash": str(account["opening_cash"]),
+            "deposits": str(deposits),
+            "withdrawals": str(withdrawals),
+            "net_contributions": str(net_contributions),
+            "positions": positions,
+            "position_count": len(positions),
+            "total_cost_basis": str(cost_basis),
+            "total_market_value": str(market_value) if complete else None,
+            "realized_pnl": str(realized),
+            "unrealized_pnl": str(unrealized) if complete else None,
+            "total_pnl": str(total_pnl) if total_pnl is not None else None,
+            "return_pct": str(return_pct) if return_pct is not None else None,
+            "fees_paid": str(fees),
+            "equity": str(equity) if equity is not None else None,
+            "concentration": concentration,
+            "performance_history": {
+                "available": False,
+                "reason": "Belum ada snapshot valuasi portofolio historis; drawdown dan time-weighted return tidak dihitung.",
+            },
+            "dividends": {
+                "available": False,
+                "reason": "Ledger saat ini belum memiliki jenis transaksi dividen khusus.",
+            },
+            "sector_allocation": {
+                "available": False,
+                "reason": "Klasifikasi sektor emiten yang disetujui belum tersedia di ledger portofolio.",
+            },
+            "status": "historical_snapshot",
+            "calculation_note": "Return dihitung terhadap modal bersih (opening cash + deposit - withdrawal), bukan time-weighted return. Tidak memasukkan dividen yang belum dicatat.",
+        }
