@@ -56,3 +56,15 @@ Minimal 100 sampel point-in-time dibutuhkan untuk training; tiap fold walk-forwa
 - Backtest menyimpan request hash untuk idempotensi dan dataset hash untuk provenance.
 - Tidak ada order broker, paper/live execution, auto-activation model, atau rekomendasi BUY/HOLD/SELL.
 - Hasil tidak diverifikasi runtime pada perubahan ini. Tidak menjalankan test, lint, build, training, backtest, atau migration.
+
+## Model preview (research only)
+
+`GET /api/v1/models/{model_id}/preview?as_of=...`
+
+- Hanya model berstatus `research`, jenis logistic baseline, dan feature version yang cocok.
+- Waktu acuan wajib timezone-aware, tidak boleh di masa depan, dan tidak boleh mendahului training cutoff model.
+- Data harga disaring berdasarkan `source_timestamp` dan `fetched_at` yang sudah tersedia pada `as_of`.
+- Memerlukan 21 candle dan harga terakhir tidak boleh lebih tua dari 10 hari kalender.
+- Artifact SHA-256 diverifikasi sebelum inferensi.
+- Output hanya probabilitas arah lima observasi yang belum dikalibrasi dan fitur yang dipakai; tidak mengeluarkan BUY/HOLD/SELL, confidence, atau order.
+- Model dengan feature version lama ditolak, bukan dipaksa kompatibel.
