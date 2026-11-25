@@ -531,9 +531,16 @@ def performance_history(user_id, portfolio_id, source, limit=250):
             equity = cash + market_value if complete else None
             flow = cash_flow_by_date[market_date]
             daily_return = None
-            if complete and previous_equity is not None and previous_equity > 0:
-                daily_return = (equity - flow) / previous_equity - 1
-                daily_returns.append(daily_return)
+            if complete and previous_equity is not None:
+                if previous_equity > 0:
+                    candidate_return = (equity - flow) / previous_equity - 1
+                    if candidate_return > -1:
+                        daily_return = candidate_return
+                        daily_returns.append(daily_return)
+                    else:
+                        all_complete = False
+                else:
+                    all_complete = False
             elif not complete:
                 all_complete = False
             previous_equity = equity if complete else None
