@@ -286,3 +286,8 @@ Impor laporan fundamental melalui `import_fundamentals.py` mendukung validasi aw
 Backend menyediakan parser read-only untuk instance XBRL XML lokal melalui `parse_xbrl.py`. Parser mempertahankan QName konsep, context/periode, dimensi, unit, nilai mentah, decimals/precision, hash file, dan provenance filing. Parser tidak mengunduh dokumen, tidak menulis database, tidak melakukan mapping akun, dan tidak menghasilkan metrik fundamental atau sinyal transaksi. Panduan penggunaan, batasan, dan rancangan migrasi ada di [docs/XBRL_INGESTION.md](docs/XBRL_INGESTION.md).
 
 Migrasi draft `023_xbrl_ingestion` menyiapkan tabel dokumen dan fakta mentah. **Migrasi belum dijalankan**; periksa revision database dan backup terlebih dahulu. Hasil parser tetap berstatus `parsed_unmapped` sampai mapping taxonomy versi/entry point direview.
+
+
+## Katalog taxonomy XBRL
+
+`catalog_xbrl_taxonomy.py` membaca ZIP taxonomy lokal tanpa ekstraksi file atau akses jaringan, lalu menghasilkan katalog konsep, label, dan relasi schema/linkbase yang dapat di-resolve. Output tetap `taxonomy_catalog_unreviewed`; belum ada mapping fundamental. Panduan dan batasannya ada di [docs/XBRL_TAXONOMY_CATALOG.md](docs/XBRL_TAXONOMY_CATALOG.md).
