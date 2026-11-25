@@ -365,8 +365,15 @@ Preview mewajibkan klasifikasi issuer dan filing yang disetujui, taxonomy finger
 
 ### Portfolio intelligence (snapshot)
 
-`GET /api/v1/portfolios/{portfolio_id}/analytics?source=...` menggabungkan ledger portofolio dan satu sumber harga untuk menghitung equity, realized/unrealized P&L, return atas modal bersih, serta konsentrasi posisi. Data yang hilang tidak diisi nol. Dividen, sector allocation, historical drawdown, dan time-weighted return belum tersedia. Panduan: [docs/PORTFOLIO_INTELLIGENCE.md](docs/PORTFOLIO_INTELLIGENCE.md).
+`GET /api/v1/portfolios/{portfolio_id}/analytics?source=...` menggabungkan ledger portofolio dan satu sumber harga untuk menghitung equity, realized/unrealized P&L, return atas modal bersih, serta konsentrasi posisi. Data yang hilang tidak diisi nol. Dividen dapat dicatat manual sebagai mutasi kas; alokasi sektor memakai klasifikasi IDX-IC yang telah disetujui reviewer. Historical performance dan risk tersedia melalui endpoint terpisah. Panduan: [docs/PORTFOLIO_INTELLIGENCE.md](docs/PORTFOLIO_INTELLIGENCE.md).
 
 Endpoint `GET /api/v1/portfolios/{portfolio_id}/performance?source=...` merekonstruksi histori equity, TWR, volatilitas, dan drawdown dari ledger serta harga harian; metrik agregat ditahan jika coverage harga tidak lengkap. Lihat [docs/PORTFOLIO_INTELLIGENCE.md](docs/PORTFOLIO_INTELLIGENCE.md).
 
 Endpoint `GET /api/v1/portfolios/{portfolio_id}/risk?source=...` menambahkan historical VaR, expected shortfall, volatilitas, dan korelasi antarposisi dengan coverage minimum 60 sesi. Lihat [docs/PORTFOLIO_INTELLIGENCE.md](docs/PORTFOLIO_INTELLIGENCE.md).
+
+Portfolio Intelligence mendukung pencatatan dividen tunai manual dan sector allocation dari klasifikasi IDX-IC yang disetujui reviewer. Registry sektor tidak diisi otomatis; simbol tanpa evidence approved tetap unclassified. Migrasi 024–025 ditambahkan tetapi belum dijalankan. Lihat [docs/PORTFOLIO_INTELLIGENCE.md](docs/PORTFOLIO_INTELLIGENCE.md).
+
+
+### ML & backtesting research
+
+The integrated feature branch includes point-in-time SMA/EMA/RSI backtesting and expanding-window logistic research evaluation. Outputs remain research-only; see [docs/ML_BACKTESTING.md](docs/ML_BACKTESTING.md).
