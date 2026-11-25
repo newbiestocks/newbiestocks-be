@@ -269,3 +269,8 @@ Adapter sinkronisasi OHLCV harian tersedia untuk Api.co.id dan Yahoo Finance mel
 ## Preferensi sumber data
 
 Pengguna dapat menyimpan sumber default harga/teknikal dan fundamental per akun melalui halaman Sumber Data. Preferensi hanya mengatur pilihan awal filter; sumber yang berbeda tetap dipisahkan dan tidak dicampur. Endpoint pengaturan memvalidasi bahwa sumber yang dipilih memang sudah memiliki data tersimpan. Detail API dan migrasi ada di [`docs/SOURCE_PREFERENCES.md`](docs/SOURCE_PREFERENCES.md). Migrasi `022_source_preferences` bergantung pada `021_market_screener` dan `020_portfolio_reversal`; periksa revision database dan backup sebelum menjalankan migrasi.
+
+
+## Perbandingan sumber harga
+
+Menu Perbandingan Sumber dan endpoint `GET /api/v1/stocks/{symbol}/prices/compare` membandingkan harga penutupan dua sumber pada tanggal yang sama, menampilkan sesi yang hilang dan selisih absolut/persentase. Hasil hanya pemeriksaan historis; tidak menganggap provider yang berbeda otomatis salah, tidak merata-ratakan harga, dan bukan sinyal transaksi. Detail perhitungan dan batasan ada di [`docs/SOURCE_COMPARISON.md`](docs/SOURCE_COMPARISON.md).
