@@ -52,10 +52,21 @@ Replace the example with a real HTTPS RSS/Atom URL whose publisher permits feed 
 
 The technical Signal Engine now publishes a conservative `BUY`, `HOLD`, `SELL`, or `NO SIGNAL` decision per imported active symbol and provider. It requires at least 50 observations, fresh data (maximum five calendar days), and SMA20/SMA50/RSI/MACD/volume confirmation. Same-session provider closes differing by more than 2% are blocked as `NO SIGNAL`; prices are never averaged. The score is a transparent technical heuristic, not a trained model. Fundamental scores, article sentiment, macro regime, liquidity, corporate actions, and an authoritative exchange calendar are not yet integrated into the signal score. These remain explicit caveats, not assumed inputs. The target trading date remains null until a verified IDX trading calendar is integrated.
 
-## Nightly pipeline and API\n\nApply migrations before the first run, then start the orchestrator. It imports the complete official universe, synchronizes Yahoo OHLCV, runs GDELT and any explicitly configured RSS feeds, and publishes signals last. A partial provider failure is reported and does not invent missing data; missing symbols are still published as `NO SIGNAL`.\n\n```powershell\n.\\.venv\\Scripts\\alembic.exe upgrade head\n.\\.venv\\Scripts\\python.exe -m scripts.market.run_market_intelligence_nightly --universe-csv .\\data\\idx_issuer_universe.csv --source-url \"https://www.idx.co.id/\"\n```\n\nTo keep the nightly process running at 20:45 WIB, add `--schedule`. RSS feeds can be supplied with repeated `--feed \"https://publisher.example/rss\"` arguments. The read-only API is `GET /api/v1/market-intelligence/signals` and `GET /api/v1/market-intelligence/signals/{symbol}`; both require the existing `market.view` permission.\n\n## Operational constraints
+## Nightly pipeline and API
+
+Apply migrations before the first run, then start the orchestrator. It imports the complete official universe, synchronizes Yahoo OHLCV, runs GDELT and any explicitly configured RSS feeds, and publishes signals last. A partial provider failure is reported and does not invent missing data; missing symbols are still published as `NO SIGNAL`.
+
+```powershell
+.\\.venv\\Scripts\\python.exe -m alembic upgrade head
+.\\.venv\\Scripts\\python.exe -m scripts.market.run_market_intelligence_nightly --universe-csv .\\data\\idx_issuer_universe.csv --source-url \"https://www.idx.co.id/\"
+```
+
+To keep the nightly process running at 20:45 WIB, add `--schedule`. RSS feeds can be supplied with repeated `--feed \"https://publisher.example/rss\"` arguments. The read-only API is `GET /api/v1/market-intelligence/signals` and `GET /api/v1/market-intelligence/signals/{symbol}`; both require the existing `market.view` permission.
+
+## Operational constraints
 
 - Existing `yfinance` dependency is already in `requirements.txt`; no API key is required for Yahoo.
 - The Api.co.id client requires an API key and is optional; do not configure or rely on it for the free-only baseline.
 - Existing GDELT collector stores headline metadata and links, not full article content.
-- Do not run database migrations for these collector additions; they reuse existing `market_close`, `provider_sync`, and `news_article` tables.
+- Migration `026_market_intelligence` is required for the issuer universe and signal history; apply it before importing the CSV or publishing signals.
 - Run collectors as scheduled jobs, not inside HTTP request handlers. Start with a small ticker subset, inspect source coverage, then expand to the full official universe.
