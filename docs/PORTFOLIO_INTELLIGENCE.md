@@ -28,3 +28,18 @@ Baris transaksi/mutasi yang telah dibatalkan melalui reversal tidak dihitung seb
 - Harga adalah data historis dari source terpilih, bukan harga realtime. Corporate action dan perubahan jumlah saham belum direkonstruksi otomatis.
 
 Tidak ada migration baru, data dummy, test, lint, atau build.
+
+## Historical performance endpoint
+
+`GET /api/v1/portfolios/{portfolio_id}/performance?source=api.co.id&limit=250`
+
+Endpoint ini merekonstruksi nilai portofolio per sesi dari ledger transaksi/setoran/penarikan dan harga penutupan harian dari satu source. Default output 250 sesi; query limit maksimum 500. Perhitungan membaca maksimal 500 candle terbaru per simbol dan membatasi ledger gabungan hingga 100.000 baris serta 100 simbol.
+
+- Replay BUY/SELL dan reversal menggunakan biaya transaksi serta realized P/L ledger.
+- Setoran/penarikan dan reversal-nya diperlakukan sebagai external cash flow untuk perhitungan TWR.
+- Menghasilkan equity, cash, market value, daily return, cumulative time-weighted return, annualized volatility, dan maximum drawdown.
+- Tanggal ledger dikonversi ke kalender sesi `Asia/Jakarta`.
+
+TWR, volatilitas, dan drawdown hanya diterbitkan jika seluruh sesi yang direkonstruksi memiliki harga untuk semua posisi yang sedang dipegang. Jika ada harga hilang, sesi ditandai incomplete dan metrik agregat tersebut menjadi null. Tidak ada forward-fill atau harga nol.
+
+**Catatan rekonstruksi:** transaksi hanya memiliki waktu pencatatan, bukan timestamp eksekusi broker. Karena itu event dipetakan ke tanggal kalender IDX dan intraday timing relatif terhadap waktu penutupan tidak diketahui. Hasil adalah rekonstruksi review, bukan laporan broker atau NAV resmi. Corporate action, dividen, ticker berubah, dan delisting belum direkonstruksi. Harga dibatasi 500 sesi per simbol.
