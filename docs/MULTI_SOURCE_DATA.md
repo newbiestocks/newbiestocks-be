@@ -30,4 +30,4 @@ Endpoint harga `GET /api/v1/stocks/{symbol}/prices?source=...` dan endpoint fund
 6. Sebelum menambahkan adapter baru, verifikasi dokumentasi, lisensi penggunaan, cakupan ticker IDX, kuota/rate limit, timezone, dan konsistensi corporate action.
 7. Pilihan sumber hanya tersedia setelah data sumber tersebut benar-benar tersimpan; kandidat provider tidak ditampilkan seolah sudah aktif.
 
-Perubahan ini menyediakan discovery dan pemilihan sumber fundamental yang sudah diimpor. Dropdown sumber untuk halaman harga dapat memakai endpoint yang sama; adapter harga tambahan belum diaktifkan.
+Perubahan ini menyediakan discovery dan dropdown pemilihan sumber di halaman Data Saham, Screener, dan Fundamental. Dropdown hanya menampilkan sumber yang sudah memiliki observasi tersimpan; adapter harga tambahan belum diaktifkan.
