@@ -43,30 +43,42 @@ def build_hypercubes(catalog):
     if len(paths) > MAX_PATHS:
         raise ValueError("jumlah dimension paths melebihi batas")
 
-    starts = {}
-    for relation in relationships:
-        kind = arc_suffix(relation)
-        if kind not in ("all", "notAll"):
-            continue
-        key = (
-            relation.get("link_role"),
-            relation.get("source"),
-            relation.get("target"),
-            kind,
-        )
-        starts[key] = {
-            "link_role": relation.get("link_role"),
-            "primary_item": relation.get("source"),
-            "hypercube": relation.get("target"),
-            "arc_type": kind,
-            "context_element": relation.get("context_element"),
-            "closed": parse_bool(relation.get("closed")),
-            "target_role": relation.get("target_role"),
-        }
+    starts = network.get("hypercube_bindings")
+    if starts is None:
+        starts = []
+        for relation in relationships:
+            kind = arc_suffix(relation)
+            if kind not in ("all", "notAll"):
+                continue
+            starts.append({
+                "link_role": relation.get("link_role"),
+                "primary_item": relation.get("source"),
+                "hypercube": relation.get("target"),
+                "arc_type": kind,
+                "context_element": relation.get("context_element"),
+                "closed": relation.get("closed"),
+                "target_role": relation.get("target_role"),
+                "effective": False,
+            })
 
     grouped = {}
-    for key, start in starts.items():
-        grouped[key] = {**start, "dimensions": [], "network_complete": not network.get("dimension_paths_truncated", False)}
+    for start in starts:
+        key = (
+            start.get("link_role"),
+            start.get("primary_item"),
+            start.get("hypercube"),
+            start.get("arc_type"),
+            start.get("target_role"),
+        )
+        grouped[key] = {
+            **start,
+            "closed": parse_bool(start.get("closed")),
+            "dimensions": [],
+            "network_complete": (
+                not network.get("dimension_paths_truncated", False)
+                and start.get("effective") is True
+            ),
+        }
 
     for path in paths:
         if path.get("path_type") != "hypercube_dimension":
@@ -76,6 +88,7 @@ def build_hypercubes(catalog):
             path.get("primary_item"),
             path.get("hypercube"),
             path.get("arc_type"),
+            next((item.get("target_role") for item in path.get("relationship_chain", []) if item.get("relation_type") in ("all", "notAll")), None),
         )
         cube = grouped.get(key)
         if cube is not None:
