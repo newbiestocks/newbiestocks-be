@@ -336,3 +336,13 @@ Migrasi draft `023_xbrl_ingestion` menyiapkan tabel dokumen dan fakta mentah. **
 ## XBRL TTM candidate review
 
 `review_xbrl_ttm.py` menyusun kandidat trailing twelve months dari empat delta durasi yang tepat berurutan, konsisten secara emiten/konsep/unit/dimensi/scope/taxonomy, dan dapat melintasi batas tahun buku. Hasil tetap review-only dan runtime-ineligible. Panduan: [docs/XBRL_TTM_REVIEW.md](docs/XBRL_TTM_REVIEW.md).
+
+### XBRL fundamental mapping preview
+
+Setelah fakta XBRL, taxonomy, klasifikasi issuer, persetujuan filing, dan bukti mapping direview, buat preview metrik kanonis yang hanya untuk review:
+
+~~~powershell
+.\.venv\Scripts\python.exe .\preview_xbrl_fundamentals.py .\data\parsed-instance.json .\data\mapping-registry.json .\data\taxonomy-catalog.json .\config\fundamental_metric_dictionary.json .\config\xbrl_sector_accounting_review_policy.json .\data\issuer-classifications.json .\data\filing-approvals.json --output .\data\fundamental-mapping-preview.json
+~~~
+
+Preview mewajibkan klasifikasi issuer dan filing yang disetujui, taxonomy fingerprint/QName persis, izin kamus metrik, report scope, period basis, unit persis, dan allowlist dimensi. Tool tidak menulis stock_fundamental; semua kandidat tetap needs_human_review dan runtime_eligible=false. Lihat docs/XBRL_FUNDAMENTAL_MAPPING_PREVIEW.md.
