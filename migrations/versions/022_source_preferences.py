@@ -9,10 +9,14 @@ depends_on = None
 
 
 def upgrade():
-    op.add_column("user_setting", sa.Column("price_source", sa.String(100), nullable=True))
-    op.add_column("user_setting", sa.Column("fundamental_source", sa.String(100), nullable=True))
+    op.create_table(
+        "user_source_preference",
+        sa.Column("user_id", sa.BigInteger(), sa.ForeignKey("mst_user.id", ondelete="CASCADE"), primary_key=True),
+        sa.Column("price_source", sa.String(100), nullable=True),
+        sa.Column("fundamental_source", sa.String(100), nullable=True),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
+    )
 
 
 def downgrade():
-    op.drop_column("user_setting", "fundamental_source")
-    op.drop_column("user_setting", "price_source")
+    op.drop_table("user_source_preference")
