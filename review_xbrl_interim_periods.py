@@ -1,7 +1,7 @@
 """Review YTD versus discrete-period XBRL facts; local/read-only, no auto-normalization."""
 import argparse
 from collections import defaultdict
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 import hashlib
 import json
@@ -25,6 +25,16 @@ def as_date(value, field):
         return date.fromisoformat(str(value))
     except (TypeError, ValueError):
         raise ValueError(f"{field} harus YYYY-MM-DD") from None
+
+
+def parse_timestamp(value):
+    try:
+        parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except (TypeError, ValueError):
+        raise ValueError("available_at harus ISO-8601") from None
+    if parsed.tzinfo is None or parsed.utcoffset() is None:
+        raise ValueError("available_at wajib memiliki timezone")
+    return parsed.astimezone(timezone.utc)
 
 
 def decimal_value(value):
@@ -199,6 +209,9 @@ def review(parsed_directory, manifest_path):
                         continue
                     # A restated or revised prior filing may create multiple candidates; retain all.
                     delta = current["numeric_value"] - previous["numeric_value"]
+                    prior_available = parse_timestamp(previous["available_at"])
+                    current_available = parse_timestamp(current["available_at"])
+                    candidate_available = max(prior_available, current_available)
                     candidates.append({
                         "symbol": current["symbol"],
                         "concept_qname": current["concept_qname"],
@@ -227,6 +240,8 @@ def review(parsed_directory, manifest_path):
                             "decimals": current["decimals"],
                         },
                         "candidate_delta": str(delta),
+                        "candidate_available_at": candidate_available.isoformat(),
+                        "uses_later_published_prior_filing": prior_available > current_available,
                         "status": "needs_human_review",
                         "runtime_eligible": False,
                         "warning": "Delta kumulatif adalah kandidat estimasi periode diskrit; review restatement, filing basis, decimals/accuracy, perubahan scope, dan ketersediaan pada tanggal analisis sebelum digunakan.",
