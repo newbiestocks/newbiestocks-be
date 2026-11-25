@@ -9,7 +9,7 @@
 Jalankan terlebih dahulu \`scripts.xbrl.review_xbrl_interim_periods\`, kemudian:
 
 \`\`\`powershell
-.\\\\.venv\\\\Scripts\\\\python.exe .\\\-m scripts.xbrl.review_xbrl_ttm .\\\\data\\\\interim-period-review.json --output .\\\\data\\\\ttm-review.json
+.\\\\.venv\\\\Scripts\\\\python.exe -m scripts.xbrl.review_xbrl_ttm .\\\\data\\\\interim-period-review.json --output .\\\\data\\\\ttm-review.json
 \`\`\`
 
 ## Aturan kandidat
