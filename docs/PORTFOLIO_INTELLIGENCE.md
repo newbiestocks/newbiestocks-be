@@ -69,7 +69,7 @@ Pencatatan ini manual. Pengguna wajib menyimpan bukti pembayaran pada catatan/ev
 ## IDX-IC issuer classification
 
 - Migration \`025_issuer_classification\` menyediakan registry dengan effective period, source URL HTTPS, publication/availability timestamp, evidence reference, review status, reviewer, dan review note.
-- \`import_issuer_classifications.py\` menerima CSV dan memasukkan record sebagai \`pending\`; tidak mengisi klasifikasi otomatis.
+- \`scripts.importers.import_issuer_classifications\` menerima CSV dan memasukkan record sebagai \`pending\`; tidak mengisi klasifikasi otomatis.
 - Admin permission \`issuer.classification.manage\` dapat melihat antrean dan approve/reject satu record; perubahan dicatat di role audit.
 - Portfolio sector allocation hanya memakai klasifikasi IDX-IC approved yang efektif pada tanggal market snapshot dan sudah tersedia saat ini.
 - Konflik klasifikasi untuk issuer/periode ditandai, tidak dipilih otomatis. Symbol tanpa evidence approved tetap unclassified.
