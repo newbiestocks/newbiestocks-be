@@ -5,7 +5,7 @@ from secrets import token_urlsafe
 from urllib.parse import quote
 from dotenv import set_key
 
-root = Path(__file__).resolve().parent.parent
+root = Path(__file__).resolve().parents[2]
 target = root / '.env'
 if target.exists():
     raise SystemExit('.env sudah ada dan tidak diubah.')
