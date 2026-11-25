@@ -1,0 +1,206 @@
+"""Conservative, explainable daily signals from one validated OHLCV source."""
+import json
+from datetime import date, datetime, timezone
+from decimal import Decimal
+from zoneinfo import ZoneInfo
+
+from sqlalchemy import text
+
+from app.db.connection import get_engine
+from . import repository, service
+
+WIB = ZoneInfo("Asia/Jakarta")
+MAX_STALE_DAYS = 5
+MIN_OBSERVATIONS = 50
+
+
+def _number(value):
+    return None if value is None else Decimal(str(value))
+
+
+def evaluate_symbol(symbol: str, source: str, signal_date: date | None = None):
+    """Evaluate one symbol/source without mixing provider observations."""
+    now = datetime.now(WIB)
+    as_of = signal_date or now.date()
+    rows = repository.recent_closes(symbol, source, limit=250)
+    if not rows:
+        return _no_signal(symbol, source, as_of, None, None, "Tidak ada data OHLCV tersimpan.")
+
+    latest = rows[0]
+    market_date = latest["market_date"]
+    source_timestamp = latest["source_timestamp"]
+    age_days = (as_of - market_date).days
+    if age_days < 0:
+        return _no_signal(symbol, source, as_of, market_date, source_timestamp, "Tanggal data berada di masa depan.", "invalid")
+    if age_days > MAX_STALE_DAYS:
+        return _no_signal(symbol, source, as_of, market_date, source_timestamp, f"Data penutupan sudah {age_days} hari; melewati batas kesegaran {MAX_STALE_DAYS} hari.", "stale")
+    if len(rows) < MIN_OBSERVATIONS:
+        return _no_signal(symbol, source, as_of, market_date, source_timestamp, f"Riwayat baru {len(rows)} observasi; minimum {MIN_OBSERVATIONS}.")
+
+    snapshot = service.calculate_indicator_snapshot(rows)
+    if not snapshot:
+        return _no_signal(symbol, source, as_of, market_date, source_timestamp, "Indikator tidak dapat dihitung.")
+    required = ("sma_20", "sma_50", "rsi_14", "macd_histogram", "volume_ratio_20")
+    missing = [key for key in required if snapshot.get(key) is None]
+    if missing:
+        return _no_signal(symbol, source, as_of, market_date, source_timestamp, "Indikator wajib belum tersedia: " + ", ".join(missing) + ".")
+
+    close = _number(snapshot["close_price"])
+    sma20 = _number(snapshot["sma_20"])
+    sma50 = _number(snapshot["sma_50"])
+    rsi = _number(snapshot["rsi_14"])
+    macd_hist = _number(snapshot["macd_histogram"])
+    volume_ratio = _number(snapshot["volume_ratio_20"])
+    if any(value is None or not value.is_finite() for value in (close, sma20, sma50, rsi, macd_hist, volume_ratio)):
+        return _no_signal(symbol, source, as_of, market_date, source_timestamp, "Ada indikator non-finite; data ditolak.", "invalid")
+    if close <= 0 or sma20 <= 0 or sma50 <= 0 or volume_ratio < 0 or not (0 <= rsi <= 100):
+        return _no_signal(symbol, source, as_of, market_date, source_timestamp, "Nilai OHLCV/indikator berada di luar rentang valid.", "invalid")
+
+    score = Decimal("0")
+    rationale = []
+    risks = []
+    if close > sma20 > sma50:
+        score += 30
+        rationale.append("Tren positif: harga di atas SMA20 dan SMA20 di atas SMA50.")
+    elif close > sma20:
+        score += 20
+        rationale.append("Harga berada di atas SMA20, tetapi konfirmasi SMA50 belum lengkap.")
+    elif close < sma20 < sma50:
+        score += 0
+        rationale.append("Tren negatif: harga di bawah SMA20 dan SMA20 di bawah SMA50.")
+    else:
+        score += 10
+        rationale.append("Struktur tren campuran di sekitar SMA20/SMA50.")
+
+    if Decimal("50") <= rsi <= Decimal("65"):
+        score += 25
+        rationale.append(f"RSI {rsi:.2f} mendukung momentum tanpa kondisi jenuh beli.")
+    elif Decimal("45") <= rsi < Decimal("50"):
+        score += 15
+        rationale.append(f"RSI {rsi:.2f} menunjukkan momentum belum kuat.")
+    elif Decimal("65") < rsi <= Decimal("70"):
+        score += 15
+        rationale.append(f"RSI {rsi:.2f} kuat tetapi mulai mendekati area jenuh beli.")
+        risks.append("Momentum mendekati area jenuh beli.")
+    elif rsi > Decimal("70"):
+        score += 5
+        rationale.append(f"RSI {rsi:.2f} berada di area jenuh beli.")
+        risks.append("Risiko koreksi meningkat karena RSI di atas 70.")
+    elif rsi >= Decimal("35"):
+        score += 8
+        rationale.append(f"RSI {rsi:.2f} lemah; momentum belum mengonfirmasi kenaikan.")
+    else:
+        risks.append("RSI di bawah 35 menunjukkan tekanan jual/risiko volatilitas.")
+
+    if macd_hist > 0:
+        score += 20
+        rationale.append("Histogram MACD positif.")
+    else:
+        rationale.append("Histogram MACD negatif atau belum mengonfirmasi momentum.")
+
+    if volume_ratio >= Decimal("1.2"):
+        score += 15
+        rationale.append(f"Volume {volume_ratio:.2f}x rata-rata 20 sesi.")
+    elif volume_ratio >= Decimal("0.8"):
+        score += 10
+        rationale.append(f"Volume relatif normal ({volume_ratio:.2f}x rata-rata 20 sesi).")
+    else:
+        score += 3
+        rationale.append(f"Volume rendah ({volume_ratio:.2f}x rata-rata 20 sesi).")
+        risks.append("Volume di bawah 80% rata-rata 20 sesi; konfirmasi partisipasi lemah.")
+
+    if snapshot.get("previous_20_high") is not None:
+        high20 = _number(snapshot["previous_20_high"])
+        if high20 and close >= high20:
+            score += 10
+            rationale.append("Harga menembus atau menyamai high 20 sesi sebelumnya.")
+        elif high20 and close >= high20 * Decimal("0.97"):
+            score += 5
+            rationale.append("Harga mendekati high 20 sesi sebelumnya.")
+    else:
+        risks.append("High 20 sesi sebelumnya belum tersedia.")
+
+    score = min(Decimal("100"), score)
+    if score >= 70 and close > sma20 and macd_hist > 0 and rsi <= 70:
+        signal = "BUY"
+    elif score <= 30 and close < sma20 and macd_hist <= 0:
+        signal = "SELL"
+    else:
+        signal = "HOLD"
+
+    confidence = min(Decimal("95"), Decimal("55") + min(Decimal("25"), Decimal(len(rows)) / Decimal("8")) + (Decimal("10") if snapshot.get("previous_20_high") is not None else Decimal("0")))
+    if len(rows) < 200:
+        risks.append("Riwayat belum mencapai 200 sesi; SMA200 tidak digunakan sebagai konfirmasi.")
+    risks.extend([
+        "Sinyal berbasis OHLCV historis satu sumber; bukan jaminan hasil atau perintah transaksi.",
+        "Fundamental, berita, kondisi indeks, likuiditas, dan aksi korporasi belum menjadi konfirmasi pada skor teknikal ini.",
+    ])
+    return {
+        "symbol": symbol, "signal_date": as_of, "target_date": None, "source": source,
+        "market_date": market_date, "source_timestamp": source_timestamp,
+        "signal": signal, "score": score.quantize(Decimal("0.01")),
+        "confidence": confidence.quantize(Decimal("0.01")), "data_status": "validated",
+        "rationale": rationale, "risk_notes": risks,
+    }
+
+
+def _no_signal(symbol, source, signal_date, market_date, source_timestamp, reason, status="insufficient_data"):
+    return {
+        "symbol": symbol, "signal_date": signal_date, "target_date": None, "source": source,
+        "market_date": market_date or signal_date,
+        "source_timestamp": source_timestamp or datetime.now(timezone.utc),
+        "signal": "NO SIGNAL", "score": None, "confidence": None,
+        "data_status": status, "rationale": [reason],
+        "risk_notes": ["Tidak ada sinyal transaksi yang diterbitkan karena prasyarat kualitas data belum terpenuhi."],
+    }
+
+
+def publish_daily(symbols=None, sources=None, signal_date=None):
+    """Persist one immutable daily decision per symbol and source."""
+    as_of = signal_date or datetime.now(WIB).date()
+    params = {}
+    where = []
+    if symbols:
+        where.append("symbol = ANY(:symbols)")
+        params["symbols"] = list(symbols)
+    if sources:
+        where.append("source = ANY(:sources)")
+        params["sources"] = list(sources)
+    predicate = ("WHERE " + " AND ".join(where)) if where else ""
+    with get_engine().connect() as connection:
+        pairs = connection.execute(text(
+            f"SELECT DISTINCT symbol, source FROM market_close {predicate} ORDER BY symbol, source"
+        ), params).all()
+
+    published = []
+    with get_engine().begin() as connection:
+        for symbol, source in pairs:
+            item = evaluate_symbol(symbol, source, as_of)
+            connection.execute(text("""INSERT INTO market_signal
+                (symbol,signal_date,target_date,source,market_date,source_timestamp,signal,score,confidence,data_status,rationale,risk_notes)
+                VALUES (:symbol,:signal_date,:target_date,:source,:market_date,:source_timestamp,:signal,:score,:confidence,:data_status,
+                        CAST(:rationale AS jsonb),CAST(:risk_notes AS jsonb))
+                ON CONFLICT (symbol,signal_date,source) DO UPDATE SET
+                    target_date=EXCLUDED.target_date, market_date=EXCLUDED.market_date,
+                    source_timestamp=EXCLUDED.source_timestamp, signal=EXCLUDED.signal,
+                    score=EXCLUDED.score, confidence=EXCLUDED.confidence,
+                    data_status=EXCLUDED.data_status, rationale=EXCLUDED.rationale,
+                    risk_notes=EXCLUDED.risk_notes, created_at=now()"""), {
+                **item, "rationale": json.dumps(item["rationale"], ensure_ascii=False),
+                "risk_notes": json.dumps(item["risk_notes"], ensure_ascii=False),
+            })
+            published.append(item)
+    return published
+
+
+def list_signals(signal_date=None, signal=None, limit=50, offset=0):
+    as_of = signal_date or datetime.now(WIB).date()
+    with get_engine().connect() as connection:
+        rows = connection.execute(text("""SELECT symbol,signal_date,target_date,source,market_date,source_timestamp,
+            signal,score,confidence,data_status,rationale,risk_notes,created_at
+            FROM market_signal WHERE signal_date=:signal_date
+            AND (CAST(:signal AS text) IS NULL OR signal=:signal)
+            ORDER BY CASE signal WHEN 'BUY' THEN 1 WHEN 'HOLD' THEN 2 WHEN 'SELL' THEN 3 ELSE 4 END,
+            score DESC NULLS LAST,symbol,source LIMIT :limit OFFSET :offset"""),
+            {"signal_date": as_of, "signal": signal, "limit": limit, "offset": offset}).mappings().all()
+        return [dict(row) for row in rows]
