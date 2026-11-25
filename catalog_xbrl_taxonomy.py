@@ -491,6 +491,7 @@ def build_dimension_network(relationships, concepts, max_paths=10000, max_depth=
                 }]
                 if suffix == "hypercube-dimension":
                     paths.append({
+                        "path_type": "hypercube_dimension",
                         "primary_item": start.get("source"),
                         "hypercube": start.get("target"),
                         "arc_type": relation_type,
@@ -505,13 +506,36 @@ def build_dimension_network(relationships, concepts, max_paths=10000, max_depth=
                         truncated = True
                         stack.clear()
                         break
-                else:
-                    stack.append({
-                        "node": arc.get("target"),
-                        "role": arc.get("target_role") or arc.get("link_role"),
-                        "chain": chain,
-                        "visited": state["visited"] | {marker},
+                elif suffix == "domain-member":
+                    dimension = next(
+                        (item.get("target") for item in chain if item.get("relation_type") == "hypercube-dimension"),
+                        None,
+                    )
+                    paths.append({
+                        "path_type": "dimension_member",
+                        "primary_item": start.get("source"),
+                        "hypercube": start.get("target"),
+                        "arc_type": relation_type,
+                        "link_role": start.get("link_role"),
+                        "dimension": dimension,
+                        "domain": next(
+                            (item.get("target") for item in chain if item.get("relation_type") == "dimension-domain"),
+                            None,
+                        ),
+                        "member": arc.get("target"),
+                        "member_usable": arc.get("usable"),
+                        "relationship_chain": chain,
                     })
+                    if len(paths) >= max_paths:
+                        truncated = True
+                        stack.clear()
+                        break
+                stack.append({
+                    "node": arc.get("target"),
+                    "role": arc.get("target_role") or arc.get("link_role"),
+                    "chain": chain,
+                    "visited": state["visited"] | {marker},
+                })
             if truncated:
                 break
         if truncated:
