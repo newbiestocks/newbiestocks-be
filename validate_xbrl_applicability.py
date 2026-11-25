@@ -170,6 +170,13 @@ def validate_cube(fact, context, cube, member_index, defaults, concept_qnames):
                     "member": member,
                 })
                 continue
+            if member in defaults.get(dimension, set()):
+                issues.append({
+                    "code": "explicit_default_member_reported",
+                    "severity": "error",
+                    "dimension": dimension,
+                    "member": member,
+                })
             candidates = member_index.get((cube.get("hypercube"), dimension), [])
             if not candidates:
                 issues.append({
