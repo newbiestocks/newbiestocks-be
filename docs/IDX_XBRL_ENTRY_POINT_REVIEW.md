@@ -23,7 +23,7 @@ Kolom opsional: `effective_to` (YYYY-MM-DD). Nilai entry_point harus salah satu 
 ## Menjalankan review
 
 ```powershell
-.\\.venv\\Scripts\\python.exe .\-m scripts.xbrl.review_idx_entry_points .\\data\\issuer-entry-points.csv --output .\\data\\issuer-entry-point-review.json
+.\\.venv\\Scripts\\python.exe -m scripts.xbrl.review_idx_entry_points .\\data\\issuer-entry-points.csv --output .\\data\\issuer-entry-point-review.json
 ```
 
 Path file di atas hanya lokasi input lokal yang harus diisi dari daftar resmi IDX yang diperoleh pengguna secara sah.
