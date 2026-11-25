@@ -123,11 +123,16 @@ def fundamental_score(symbol, source, as_of):
     summary = repository.fundamental_summary(symbol, source, as_of)
     grouped = {}
     for item in summary["metrics"]:
-        grouped.setdefault(item["source"], {})[item["metric"]] = item
-    scores = [
-        calculate_fundamental_score(symbol, item_source, metrics, as_of)
-        for item_source, metrics in sorted(grouped.items())
-    ]
+        grouped.setdefault(item["source"], {}).setdefault(item["fiscal_period"], {})[item["metric"]] = item
+    scores = []
+    for item_source, periods in sorted(grouped.items()):
+        # Jangan campur rasio dari periode laporan yang berbeda.
+        latest_period = max(periods)
+        scores.append(
+            calculate_fundamental_score(
+                symbol, item_source, latest_period, periods[latest_period], as_of
+            )
+        )
     return {
         "symbol": symbol,
         "as_of": as_of,
