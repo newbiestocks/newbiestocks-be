@@ -2,7 +2,7 @@
 
 ## Tujuan
 
-`review_news_intelligence.py` menormalkan metadata artikel yang sudah dikumpulkan secara terpisah, memeriksa sumber dan domain, menghapus duplikasi kandidat, mencocokkan alias emiten secara exact, mengelompokkan tema berita, dan memberi sentiment candidate yang transparan.
+`scripts.research.review_news_intelligence` menormalkan metadata artikel yang sudah dikumpulkan secara terpisah, memeriksa sumber dan domain, menghapus duplikasi kandidat, mencocokkan alias emiten secara exact, mengelompokkan tema berita, dan memberi sentiment candidate yang transparan.
 
 Tool ini offline. Tidak mengambil berita, tidak scraping, tidak menghubungi URL, tidak menulis database, dan tidak mengeluarkan sinyal transaksi.
 
@@ -18,7 +18,7 @@ Approval registry adalah bukti review internal; tool tidak mengautentikasi sumbe
 ## Perintah PowerShell
 
 ```powershell
-.\.venv\Scripts\python.exe .\review_news_intelligence.py .\data\articles.json .\config\news-source-registry.json .\config\issuer-aliases.json --as-of 2026-11-25T16:00:00+07:00 --output .\data\news-review.json
+.\.venv\Scripts\python.exe -m scripts.research.review_news_intelligence .\data\articles.json .\config\news-source-registry.json .\config\issuer-aliases.json --as-of 2026-11-25T16:00:00+07:00 --output .\data\news-review.json
 ```
 
 Timestamp hanya contoh format, bukan berita aktual.
