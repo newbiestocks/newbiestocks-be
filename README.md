@@ -264,3 +264,8 @@ Backend menyediakan `GET /api/v1/market/sources?data_type=prices` dan `data_type
 
 Saat ini adapter sinkronisasi otomatis OHLCV yang aktif adalah Api.co.id. Pemilihan sumber tersedia di halaman Data Saham, Screener, dan Fundamental; masing-masing menampilkan sumber yang benar-benar sudah diimpor untuk jenis datanya. Sumber baru tidak akan ditampilkan sebagai tersedia sebelum ada observasi yang benar-benar tersimpan. Jangan menganggap Yahoo Finance, dataset pihak ketiga, atau situs IDX sudah terintegrasi otomatis hanya karena masuk daftar kandidat; setiap adapter perlu validasi lisensi, kualitas, simbol, penyesuaian corporate action, dan freshness terlebih dahulu.
 
+
+
+## Preferensi sumber data
+
+Pengguna dapat menyimpan sumber default harga/teknikal dan fundamental per akun melalui halaman Sumber Data. Preferensi hanya mengatur pilihan awal filter; sumber yang berbeda tetap dipisahkan dan tidak dicampur. Endpoint pengaturan memvalidasi bahwa sumber yang dipilih memang sudah memiliki data tersimpan. Detail API dan migrasi ada di [`docs/SOURCE_PREFERENCES.md`](docs/SOURCE_PREFERENCES.md). Migrasi `022_source_preferences` bergantung pada `021_market_screener` dan `020_portfolio_reversal`; periksa revision database dan backup sebelum menjalankan migrasi.
