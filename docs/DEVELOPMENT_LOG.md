@@ -473,3 +473,13 @@ runtime and tests.
 - Hasil per context memisahkan invalid, needs_review, dan structurally_unchecked; bukti taxonomy yang tidak tersedia ditandai unknown, bukan dianggap valid.
 - Applicability hypercube terhadap primary item belum dapat diputuskan karena parser belum menghubungkan fakta dengan context dalam tahap ini; contextElement/closed dan validasi XML Schema typed content juga belum lengkap.
 - Tidak ada data dummy, test/lint/build, atau migrasi.
+
+
+## 2026-11-25 — Evaluasi applicability fakta dan hypercube XBRL
+
+- Menambahkan tool read-only untuk menggabungkan hasil parser instance dengan katalog taxonomy lokal.
+- QName fakta dicocokkan dengan konsep taxonomy sebagai kandidat primary item, lalu relasi `all`/`notAll` dihubungkan ke jalur hypercube-dimension dan dimension-member.
+- Evaluasi awal memeriksa contextElement segment/scenario, required dimension, default member implisit, explicit member, `usable=false`, dan closed hypercube.
+- Status per fakta memisahkan invalid, needs_review/unknown, unresolved context, primary item yang tidak dikenal, serta fakta tanpa relasi hypercube.
+- Hasil hanya inspeksi struktural. Aturan XBRL relationship/effective relationship lengkap, conjunction antar ELR, typed-domain schema, dan full conformance belum dijamin.
+- Tidak ada data dummy, test/lint/build, atau migrasi. Belum ada klaim validasi menggunakan paket IDX dan filing nyata.
