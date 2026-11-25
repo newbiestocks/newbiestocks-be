@@ -28,7 +28,7 @@ def parse_articles(payload):
 
 def fetch_articles(query, transport=None):
     if not 2 <= len(query.strip()) <= 200:
-        raise ValueError('Query harus 2?200 karakter')
+        raise ValueError('Query harus 2–200 karakter')
     deadline = time.monotonic() + 20
     payload = bytearray()
     with httpx.Client(timeout=12, follow_redirects=False, transport=transport, headers={'User-Agent': 'newbiestocks/0.1 (GDELT DOC client)'}) as client:
