@@ -30,7 +30,7 @@ def get_symbol_signal(
     symbol = symbol.strip().upper()
     if not symbol or len(symbol) > 16 or not all(c.isalnum() or c in ".^-" for c in symbol):
         raise HTTPException(422, "Simbol tidak valid")
-    rows = intelligence.list_signals(signal_date, None, 200, 0)
+    rows = intelligence.list_signals(signal_date, None, 200, 0, symbol=symbol)
     selected = [row for row in rows if row["symbol"] == symbol]
     if not selected:
         raise HTTPException(404, "Sinyal belum tersedia untuk simbol dan tanggal tersebut")
