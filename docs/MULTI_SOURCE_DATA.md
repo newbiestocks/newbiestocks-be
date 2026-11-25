@@ -6,11 +6,11 @@ Sumber dipilih per jenis data. Harga harian, fundamental, berita, dan referensi 
 
 ## Sumber yang tersedia saat ini
 
-- **Harga harian (OHLCV):** Api.co.id merupakan adapter sinkronisasi otomatis yang sudah aktif pada tahap ini. Paket Free memiliki kuota terbatas; cek kuota provider sebelum sinkronisasi massal.
+- **Harga harian (OHLCV):** Api.co.id dan Yahoo Finance (`yahoo.finance`) dapat dipilih pada perintah sinkronisasi. Api.co.id Free memiliki kuota terbatas; Yahoo Finance melalui yfinance bukan API resmi, ditujukan untuk penggunaan personal/riset, dan tidak boleh digunakan untuk redistribusi atau produk komersial tanpa hak yang sesuai. Data Yahoo disimpan sebagai OHLCV raw (`auto_adjust=False`), bukan harga realtime.
 - **Fundamental:** dapat berasal dari impor laporan/CSV. Kolom source dan source_url harus mengidentifikasi asal data sebenarnya. Data dari beberapa penerbit dapat dipilih dan dibandingkan, tetapi scoring tetap memisahkan sumber.
 - **Yahoo Finance, dataset komunitas, dan IDX:** kandidat sumber tambahan, belum diaktifkan sebagai adapter otomatis dalam perubahan ini. Yahoo Finance menggunakan akses tidak resmi melalui library komunitas dan tidak boleh diasumsikan sebagai feed resmi atau real-time. Dataset pihak ketiga harus dicek lisensi, cakupan, tanggal pembaruan, dan definisi adjusted/raw. IDX menyediakan produk data resmi dengan skema lisensi; data publik tidak otomatis berarti API bebas untuk scraping/redistribusi.
 
-## API daftar sumber
+## Sinkronisasi OHLCV dengan sumber pilihan\n\nApi.co.id (default): `python sync_market.py BBCA`. Yahoo Finance: `python sync_market.py BBCA --source yahoo.finance`. Tambahkan `--from YYYY-MM-DD` dan `--to YYYY-MM-DD` untuk rentang tanggal. Untuk Yahoo, tanggal akhir CLI inklusif. Tanpa rentang, masing-masing adapter mengambil histori default sekitar satu tahun. Yahoo Finance hanya data harian historis, bukan intraday/real-time; raw OHLC dapat menunjukkan gap saat stock split/dividen.\n\n## API daftar sumber
 
 `GET /api/v1/market/sources?data_type=prices`
 
@@ -30,4 +30,4 @@ Endpoint harga `GET /api/v1/stocks/{symbol}/prices?source=...` dan endpoint fund
 6. Sebelum menambahkan adapter baru, verifikasi dokumentasi, lisensi penggunaan, cakupan ticker IDX, kuota/rate limit, timezone, dan konsistensi corporate action.
 7. Pilihan sumber hanya tersedia setelah data sumber tersebut benar-benar tersimpan; kandidat provider tidak ditampilkan seolah sudah aktif.
 
-Perubahan ini menyediakan discovery dan dropdown pemilihan sumber di halaman Data Saham, Screener, dan Fundamental. Dropdown hanya menampilkan sumber yang sudah memiliki observasi tersimpan; adapter harga tambahan belum diaktifkan.
+Perubahan ini menyediakan discovery dan dropdown pemilihan sumber di halaman Data Saham, Screener, dan Fundamental. Dropdown hanya menampilkan sumber yang sudah memiliki observasi tersimpan. Sinkronisasi OHLCV mendukung Api.co.id dan Yahoo Finance; sumber yang dipilih disimpan terpisah sehingga indikator tetap dihitung per provider.
