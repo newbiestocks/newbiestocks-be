@@ -5,7 +5,6 @@ from pathlib import PurePosixPath
 import hashlib
 import json
 from pathlib import Path
-import re
 import zipfile
 
 from defusedxml import ElementTree as SafeET
@@ -85,9 +84,9 @@ def parse_schema(name, root):
         for annotation in node.findall(f"{XS}annotation/{XS}appinfo/*"):
             kind = annotation.tag
             if kind == f"{XBRLI}periodType":
-                concept["period_type"] = annotation.attrib.get("periodType")
+                concept["period_type"] = (annotation.text or "").strip() or annotation.attrib.get("periodType")
             elif kind == f"{XBRLI}balance":
-                concept["balance"] = annotation.attrib.get("balance")
+                concept["balance"] = (annotation.text or "").strip() or annotation.attrib.get("balance")
         concepts.append(concept)
         if concept["schema_id"]:
             ids[f"{PurePosixPath(name).name}#{concept['schema_id']}"] = concept["qname"]
