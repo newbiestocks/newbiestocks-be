@@ -16,7 +16,7 @@ from sqlalchemy import text
 
 from app.db.connection import get_engine
 
-SYMBOL_COLUMNS = ("symbol", "ticker", "kode_emiten", "kode_saham", "kode")
+SYMBOL_COLUMNS = ("symbol", "ticker", "kode_emiten", "kode emiten", "kode_saham", "kode saham", "kode")
 
 
 def read_symbols(path: Path):
@@ -27,7 +27,7 @@ def read_symbols(path: Path):
         normalized = {name.strip().casefold(): name for name in reader.fieldnames}
         column = next((normalized[name] for name in SYMBOL_COLUMNS if name in normalized), None)
         if not column:
-            raise ValueError("Kolom simbol tidak ditemukan. Gunakan symbol, ticker, kode_emiten, kode_saham, atau kode.")
+            raise ValueError("Kolom simbol tidak ditemukan. Gunakan symbol, ticker, kode_emiten, kode emiten, kode_saham, kode saham, atau kode.")
         symbols = []
         for row in reader:
             raw = (row.get(column) or "").strip().upper()
