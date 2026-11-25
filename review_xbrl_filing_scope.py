@@ -50,6 +50,13 @@ def sha256_file(path):
 
 def validate_manifest_row(row, doc):
     issues = []
+    symbol = str(doc.get("symbol") or "").strip().upper()
+    if not symbol or len(symbol) > 16 or not all(ch.isalnum() or ch in ".^-" for ch in symbol):
+        issues.append("invalid_or_missing_issuer_symbol")
+    if not doc.get("filing_ref"):
+        issues.append("filing_reference_missing")
+    if not doc.get("taxonomy_version"):
+        issues.append("taxonomy_version_missing")
     required = (
         "file_sha256", "filing_type", "period_start", "period_end",
         "audit_status", "restatement_status", "evidence_ref",
