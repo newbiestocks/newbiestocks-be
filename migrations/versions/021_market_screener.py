@@ -40,6 +40,13 @@ def upgrade():
 
 
 def downgrade():
+    bind = op.get_bind()
+    used = bind.execute(sa.text("""SELECT
+        (SELECT count(*) FROM market_indicator) +
+        (SELECT count(*) FROM market_close WHERE open_price IS NOT NULL OR high_price IS NOT NULL
+            OR low_price IS NOT NULL OR volume IS NOT NULL)""")).scalar()
+    if used:
+        raise RuntimeError("Downgrade ditolak: snapshot atau data OHLCV sudah tersimpan. Rekonsiliasi dan ekspor data terlebih dahulu.")
     op.drop_index("ix_market_indicator_source_symbol", table_name="market_indicator")
     op.drop_table("market_indicator")
     op.drop_constraint("ck_market_close_volume_nonnegative", "market_close", type_="check")
