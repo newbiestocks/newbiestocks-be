@@ -591,3 +591,13 @@ runtime and tests.
 - Seluruh artikel tetap needs_human_review dan runtime_eligible=false; tidak ada network, scraping, DB writes, atau trading signal.
 - Lexicon bukan NLP finansial; negasi, konteks, dan causal impact belum ditangani.
 - Tidak ada dummy data, test, lint, build, atau migration.
+
+## IHSG & market intelligence review (offline)
+
+- Menambahkan benchmark review: SMA20/SMA50, return 20 sesi, volatilitas historis 20 return yang dianualisasi, dan regime candidate yang explainable.
+- Menambahkan market breadth: advancers/decliners/unchanged, advance-decline ratio, net breadth, persentase, volume, serta traded value.
+- Menambahkan sector breadth dari label sektor yang disediakan sebagai metadata.
+- Memvalidasi tanggal sesi, timestamp timezone-aware, source approval/evidence, HTTPS source URL, angka finite, dan duplikasi symbol.
+- Cakupan breadth hanya dari konstituen valid yang diberikan; tidak mengklaim cakupan penuh IDX.
+- Output tetap needs_human_review dan runtime_eligible=false. Belum ada provider ingestion, API, dashboard, DB writes, atau corporate-action adjustment.
+- Tidak ada dummy data, test, lint, build, atau migration.
