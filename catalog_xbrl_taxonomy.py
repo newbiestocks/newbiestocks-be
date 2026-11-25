@@ -542,9 +542,25 @@ def build_dimension_network(relationships, concepts, max_paths=10000, max_depth=
         if truncated:
             break
 
+    hypercube_bindings = []
+    for arc in starts:
+        suffix = (arc.get("arcrole") or "").rsplit("/", 1)[-1]
+        hypercube_bindings.append({
+            "primary_item": arc.get("source"),
+            "hypercube": arc.get("target"),
+            "arc_type": suffix,
+            "link_role": arc.get("link_role"),
+            "context_element": arc.get("context_element"),
+            "closed": arc.get("closed"),
+            "target_role": arc.get("target_role"),
+            "effective": True,
+        })
+
     return {
         "effective_arc_count": len(effective),
         "suppressed_arc_count": len(suppressed),
+        "hypercube_binding_count": len(hypercube_bindings),
+        "hypercube_bindings": hypercube_bindings,
         "dimension_path_count": len(paths),
         "dimension_paths_truncated": truncated,
         "dimension_paths": paths,
