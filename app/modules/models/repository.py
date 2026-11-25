@@ -23,3 +23,37 @@ def get_model(model_id):
     with get_engine().connect() as connection:
         row = connection.execute(text("SELECT id,version,model_type,status,symbol,source,feature_version,training_cutoff,dataset_hash,artifact_hash,evaluation,created_at FROM model_registry WHERE id=:id"), {'id':model_id}).mappings().first()
         return dict(row) if row else None
+
+
+def get_model_for_preview(model_id):
+    """Artifact lengkap hanya dibaca untuk preview riset dengan pemeriksaan hash di service."""
+    with get_engine().connect() as connection:
+        row = connection.execute(text("""
+            SELECT id, version, model_type, status, symbol, source, feature_version,
+                   training_cutoff, dataset_hash, artifact_hash, artifact, evaluation, created_at
+            FROM model_registry WHERE id=:id
+        """), {"id": model_id}).mappings().first()
+        return dict(row) if row else None
+
+
+def load_recent_prices(symbol, source, cutoff, limit=21):
+    """Read the latest point-in-time candles for a model preview."""
+    with get_engine().connect() as connection:
+        rows = connection.execute(text("""
+            SELECT market_date, close_price, source_timestamp, fetched_at
+            FROM (
+                SELECT id, market_date, close_price, source_timestamp, fetched_at
+                FROM market_close
+                WHERE symbol=:symbol AND source=:source
+                  AND source_timestamp <= :cutoff AND fetched_at <= :cutoff
+                  AND market_date <= :cutoff_day
+                ORDER BY market_date DESC, id DESC
+                LIMIT :limit
+            ) recent
+            ORDER BY market_date, id
+        """), {
+            "symbol": symbol, "source": source, "cutoff": cutoff,
+            "cutoff_day": cutoff.astimezone(timezone(timedelta(hours=7))).date(),
+            "limit": limit,
+        }).mappings().all()
+        return [dict(row) for row in rows]
