@@ -296,8 +296,20 @@ def evaluate(instance, catalog):
                     check["status"] = "invalid"
                     check["issues"].append({"code": "notall_hypercube_is_satisfied", "severity": "error"})
                 elif check["status"] == "invalid":
-                    check["status"] = "satisfied"
-                    check["issues"].append({"code": "notall_hypercube_not_satisfied", "severity": "info"})
+                    # Only a missing required dimension or an extra dimension against a
+                    # closed cube proves this notAll cube is not satisfied. Other errors
+                    # (duplicate dimensions, invalid members, typed content) remain errors.
+                    decisive_mismatch = {
+                        "required_dimension_missing_without_default",
+                        "closed_hypercube_extra_dimension",
+                    }
+                    error_codes = {
+                        item.get("code") for item in check["issues"]
+                        if item.get("severity") == "error"
+                    }
+                    if error_codes and error_codes.issubset(decisive_mismatch):
+                        check["status"] = "satisfied"
+                        check["issues"].append({"code": "notall_hypercube_not_satisfied", "severity": "info"})
             checks.append({
                 "arc_type": cube.get("arc_type"),
                 "link_role": cube.get("link_role"),
