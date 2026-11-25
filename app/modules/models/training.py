@@ -207,3 +207,41 @@ def fit(rows, cutoff):
         "limitations": "Label kenaikan lima observasi tanpa fee; satu simbol/sumber; probabilitas belum dikalibrasi; belum ada validasi lintas emiten, regime, atau biaya eksekusi. Tidak untuk rekomendasi.",
     }
     return artifact, evaluation
+
+
+def make_live_features(rows, as_of):
+    """Build one unlabelled feature vector from bars already available at the as-of timestamp."""
+    if len(rows) < 21:
+        raise ValueError("Minimal 21 candle historis yang tersedia pada as_of diperlukan")
+    selected = rows[-21:]
+    for row in selected:
+        if row["source_timestamp"] > as_of or row["fetched_at"] > as_of:
+            raise ValueError("Ada candle yang belum tersedia pada waktu acuan")
+        if row["source_timestamp"] < next_midnight(row["market_date"] - timedelta(days=1)):
+            raise ValueError("Timestamp sumber tidak sesuai dengan tanggal candle")
+    values = [float(row["close_price"]) for row in selected]
+    if any(value <= 0 or not math.isfinite(value) for value in values):
+        raise ValueError("Candle memiliki harga tidak valid")
+    last = values[-1]
+    features = [
+        last / values[-6] - 1,
+        last / values[0] - 1,
+        (sum(values[-5:]) / 5) / (sum(values[-20:]) / 20) - 1,
+    ]
+    return selected[-1], features
+
+
+def preview_probability(artifact, features):
+    """Return uncalibrated research probability; never maps it to a trading signal."""
+    if artifact.get("features") != FEATURES or len(features) != len(FEATURES):
+        raise ValueError("Feature version model tidak cocok")
+    means, scales, weights = artifact.get("means"), artifact.get("scales"), artifact.get("weights")
+    if not (len(means) == len(scales) == len(weights) == len(FEATURES)):
+        raise ValueError("Artifact model tidak lengkap")
+    normalized = []
+    for value, mean, scale in zip(features, means, scales):
+        if not all(math.isfinite(float(item)) for item in (value, mean, scale)) or float(scale) <= 0:
+            raise ValueError("Artifact atau fitur mengandung angka tidak valid")
+        normalized.append((float(value) - float(mean)) / float(scale))
+    score = sum(float(weight) * value for weight, value in zip(weights, normalized)) + float(artifact["bias"])
+    return sigmoid(score)
