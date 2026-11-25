@@ -98,3 +98,35 @@ def data_freshness(source="api.co.id", stale_after_days=5):
             "symbols": [dict(row) for row in rows],
             "provider_sync": dict(sync) if sync else None,
         }
+
+def fundamental_summary(symbol, source, as_of):
+    """Nilai terakhir per metrik dan sumber yang sudah tersedia pada waktu acuan."""
+    with get_engine().connect() as connection:
+        rows = connection.execute(text("""
+            SELECT symbol, fiscal_period, metric, value, unit, source,
+                   source_url, available_at, fetched_at
+            FROM (
+                SELECT *,
+                       row_number() OVER (
+                           PARTITION BY metric, source
+                           ORDER BY fiscal_period DESC, available_at DESC,
+                                    fetched_at DESC, id DESC
+                       ) AS rn
+                FROM stock_fundamental
+                WHERE symbol = :symbol
+                  AND available_at <= :as_of
+                  AND fetched_at <= :as_of
+                  AND (CAST(:source AS text) IS NULL OR source = :source)
+            ) latest
+            WHERE rn = 1
+            ORDER BY source, metric
+        """), {"symbol": symbol, "source": source, "as_of": as_of}).mappings().all()
+        data = [{**dict(row), "value": str(row["value"])} for row in rows]
+        return {
+            "symbol": symbol,
+            "as_of": as_of,
+            "metrics": data,
+            "metric_count": len(data),
+            "sources": sorted({row["source"] for row in data}),
+            "data_status": "reported_fundamental",
+        }
