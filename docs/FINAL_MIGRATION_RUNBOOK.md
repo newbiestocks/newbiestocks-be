@@ -36,7 +36,8 @@
 | 022 | `022_source_preferences` | Per-user data-source preferences |
 | 023 | `023_xbrl_ingestion` | Raw XBRL document/fact storage |
 | 024 | `024_portfolio_dividends` | Cash ledger supports DIVIDEND |
-| 025 | `025_issuer_classification` | Evidence-backed IDX-IC issuer classification and review permission |\n| 026 | `026_market_intelligence` | Active IDX issuer universe and daily market signal history |
+| 025 | `025_issuer_classification` | Evidence-backed IDX-IC issuer classification and review permission |
+| 026 | `026_market_intelligence` | Active IDX issuer universe and daily market signal history |
 
 Revisions 024–025 add portfolio dividend ledger support and evidence-backed issuer classification. Revision 026 adds the issuer universe and persisted Market Intelligence signal history.
 
@@ -48,7 +49,8 @@ Revisions 024–025 add portfolio dividend ledger support and evidence-backed is
 4. Take a PostgreSQL backup and verify the backup file is non-empty.
 5. Confirm the active database and Alembic state.
 
-Example PowerShell commands from `D:\Diki\Project\IDXStock\newbiestocks-be`:
+Example PowerShell commands from `D:\Diki\Project\IDXStock
+ewbiestocks-be`:
 
 ```powershell
 # Inspect the configured Alembic state
@@ -83,7 +85,9 @@ The expected current revision is `026_market_intelligence` for the current `main
 
 Use DBeaver or psql to confirm:
 
-- `alembic_version` records `026_market_intelligence`.\n- `idx_issuer_universe` exists and contains only symbols imported from the explicitly supplied official-universe CSV.\n- `market_signal` exists and stores per-symbol, per-date, per-source signal snapshots.
+- `alembic_version` records `026_market_intelligence`.
+- `idx_issuer_universe` exists and contains only symbols imported from the explicitly supplied official-universe CSV.
+- `market_signal` exists and stores per-symbol, per-date, per-source signal snapshots.
 - `portfolio_cash_entry` accepts only DEPOSIT, WITHDRAW, or DIVIDEND.
 - `issuer_classification` exists and is initially empty; no issuer/sector records are seeded.
 - Permission `issuer.classification.manage` exists and is assigned to Super Admin.
@@ -99,7 +103,8 @@ Several revisions intentionally refuse destructive downgrade after data has been
 - 021 refuses when OHLCV or indicator snapshots exist.
 - 023 refuses when XBRL documents/facts exist.
 - 024 refuses when DIVIDEND entries exist.
-- 025 refuses when issuer classification evidence exists.\n- 026 removes the universe and signal history tables; back up and confirm retention requirements before any downgrade.
+- 025 refuses when issuer classification evidence exists.
+- 026 removes the universe and signal history tables; back up and confirm retention requirements before any downgrade.
 
 Do not drop these tables or use downgrade as a routine rollback after production data has been collected. Prepare a forward-fix migration and backup/restore plan instead.
 
