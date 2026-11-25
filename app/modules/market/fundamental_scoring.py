@@ -118,7 +118,7 @@ def _valuation(metrics):
     return earned / possible * Decimal("25"), evidence
 
 
-def calculate_fundamental_score(symbol, source, metrics, as_of):
+def calculate_fundamental_score(symbol, source, fiscal_period, metrics, as_of):
     """Skor 0-100 per sumber; skor hanya muncul jika >= 2 kategori tersedia."""
     calculators = {
         "profitability": _profitability,
@@ -163,6 +163,7 @@ def calculate_fundamental_score(symbol, source, metrics, as_of):
     return {
         "symbol": symbol,
         "source": source,
+        "fiscal_period": fiscal_period,
         "as_of": as_of,
         "score": str(score) if score is not None else None,
         "status": status,
