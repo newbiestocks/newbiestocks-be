@@ -1,0 +1,49 @@
+"""Endpoint data historis dengan permission backend."""
+from datetime import date, datetime, timezone
+import re
+from fastapi import APIRouter, Cookie, HTTPException, Query
+from . import repository, service
+
+router = APIRouter(prefix="/api/v1/market", tags=["market"])
+
+@router.get("/overview")
+def overview(limit: int = Query(20, ge=1, le=100), offset: int = Query(0, ge=0), newbiestock_session: str | None = Cookie(default=None)):
+    service.authorize(newbiestock_session)
+    return {"data": repository.latest(limit, offset), "meta": {"limit": limit, "offset": offset}}
+
+
+stocks_router = APIRouter(prefix="/api/v1/stocks", tags=["stocks"])
+
+@stocks_router.get("")
+def get_symbols(limit: int = Query(20, ge=1, le=100), offset: int = Query(0, ge=0), newbiestock_session: str | None = Cookie(default=None)):
+    service.authorize(newbiestock_session)
+    return {"data": repository.symbols(limit, offset), "meta": {"limit": limit, "offset": offset}}
+
+@stocks_router.get("/{symbol}/prices")
+def get_prices(symbol: str, start: date | None = None, end: date | None = None, source: str | None = Query(None, max_length=100), limit: int = Query(20, ge=1, le=100), offset: int = Query(0, ge=0), newbiestock_session: str | None = Cookie(default=None)):
+    service.authorize(newbiestock_session)
+    symbol = symbol.strip().upper()
+    if not re.fullmatch(r"[A-Z0-9.^-]{1,16}", symbol): raise HTTPException(422, "Simbol tidak valid")
+    if start and end and start > end: raise HTTPException(422, "Tanggal awal melebihi tanggal akhir")
+    return {"data": repository.history(symbol, start, end, source, limit, offset), "meta": {"limit": limit, "offset": offset, "symbol": symbol}}
+
+
+@stocks_router.get("/{symbol}/indicators")
+def get_indicators(symbol: str, source: str = Query(..., min_length=1, max_length=100), newbiestock_session: str | None = Cookie(default=None)):
+    service.authorize(newbiestock_session)
+    symbol = symbol.strip().upper()
+    if not re.fullmatch(r"[A-Z0-9.^-]{1,16}", symbol): raise HTTPException(422, "Simbol tidak valid")
+    result = service.technical_indicators(symbol, source)
+    if result is None: raise HTTPException(404, "Data untuk simbol dan sumber tidak ditemukan")
+    return {"data": result}
+
+
+@stocks_router.get("/{symbol}/fundamentals")
+def get_fundamentals(symbol: str, source: str | None = Query(None,max_length=100), as_of: datetime | None = None, limit: int = Query(20,ge=1,le=100), offset: int = Query(0,ge=0), newbiestock_session: str | None = Cookie(default=None)):
+    service.authorize(newbiestock_session)
+    symbol = symbol.strip().upper()
+    if not re.fullmatch(r'[A-Z0-9.^-]{1,16}',symbol): raise HTTPException(422, 'Simbol tidak valid')
+    now = datetime.now(timezone.utc)
+    if as_of and (as_of.utcoffset() is None or as_of > now): raise HTTPException(422, 'Waktu acuan harus memiliki zona waktu dan tidak di masa depan')
+    cutoff = as_of or now
+    return {'data':repository.fundamentals(symbol,source,cutoff,limit,offset),'meta':{'symbol':symbol,'as_of':cutoff,'limit':limit,'offset':offset}}

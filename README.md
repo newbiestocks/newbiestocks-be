@@ -1,0 +1,210 @@
+# newbiestocks
+
+Aplikasi pengembangan analisis saham Indonesia dengan login, RBAC, data historis impor, screener, portofolio manual, paper trading, backtest terbatas dan notifikasi. Fitur-fitur ini masih memiliki batasan yang dijelaskan di bawah dan belum siap produksi.
+
+## Persiapan Windows
+
+1. Pasang Python 3.10+, Node.js, dan PostgreSQL. Database aplikasi lokal bernama `newbie_stocks` dan saat ini menggunakan role PostgreSQL `newbiestock_dev`; akun tersebut bukan nama database. Pada instalasi baru, siapkan database dan akun dengan hak minimum. Aplikasi tidak membuat atau menghapus database secara otomatis.
+2. Salin `.env.example` menjadi `.env` di folder backend, atau jalankan `.\.venv\Scripts\python.exe scripts\setup_env.py` setelah membuat virtual environment untuk mengisi development dan test secara interaktif. Database test dinonaktifkan atas pilihan pengguna; jangan mengarahkan test ke database aplikasi.
+3. Di PowerShell dari folder `newbiestocks-be`:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+cd ..\newbiestocks-fe
+npm.cmd install
+```
+
+4. Jalankan backend pada terminal pertama:
+
+```powershell
+cd D:\Diki\Project\IDXStock\newbiestocks-be
+.\.venv\Scripts\python.exe main.py
+```
+
+5. Jalankan frontend pada terminal kedua:
+
+```powershell
+cd D:\Diki\Project\IDXStock\newbiestocks-fe
+npm.cmd run dev
+```
+
+Backend juga dapat dijalankan dengan `python main.py`; jika Python sistem digunakan dan `.venv` tersedia, skrip memakai Python dari `.venv` secara otomatis. Pastikan dependensi sudah dipasang ke `.venv` seperti langkah di atas. Server development mendengarkan di `127.0.0.1:8011` dengan reload otomatis; hentikan dengan Ctrl+C. Buka alamat yang ditampilkan Vite (biasanya http://localhost:5173). Dokumentasi API tersedia di http://127.0.0.1:8011/docs. `/api/v1/health` memeriksa proses dan `/api/v1/ready` memeriksa koneksi database. Status 503 menunjukkan database belum siap; periksa konfigurasi dan server tanpa membagikan password.
+
+## Environment dan migrasi
+
+Semua pengaturan berada dalam `newbiestocks-be/.env`. Ubah `APP_ENV` menjadi `development`, `test`, atau `production` untuk memilih kelompok `DEVELOPMENT_`, `TEST_`, atau `PRODUCTION_`. Restart backend setelah perubahan. Variabel proses berawalan sama dapat menimpa nilai file; `$env:APP_ENV = 'test'` memilih test hanya untuk terminal tersebut. Production memerlukan origin HTTPS, cookie secure, dan secret tersendiri. File `.env` berisi password dan tidak boleh dibagikan atau di-commit. Database dan akun tidak dibuat otomatis. Konfigurasi lama tersimpan dalam `.legacy-config` sebagai cadangan dan tidak lagi dibaca. Database test dinonaktifkan; jangan gunakan database aplikasi untuk menjalankan test.
+
+Dari folder `newbiestocks-be`, jalankan `.\.venv\Scripts\python.exe -m alembic upgrade head` setelah konfigurasi database siap. Migrasi identitas dan sesi sudah tersedia; migrasi baru ditambahkan sesuai fitur. Tidak ada perubahan data otomatis saat startup.
+
+Untuk memeriksa konfigurasi: dari folder `newbiestocks-be`, jalankan `.\.venv\Scripts\python.exe -m pytest`. Build frontend: dari folder `newbiestocks-fe`, jalankan `npm.cmd run build`. Komentar berbahasa Indonesia menjelaskan maksud bagian kode dan pengaturan; dokumentasi desain tersedia di folder `../idx-stock-analyzer-codex/`; catatan proyek terbaru ada di `docs/`.
+
+Aplikasi ini bersifat informasi dan pembelajaran, tanpa eksekusi transaksi uang sungguhan pada tahap awal.
+
+
+## Akun dan login lokal
+
+Setelah menjalankan migrasi, buat akun melalui terminal dari folder `newbiestocks-be`:
+
+```powershell
+.\.venv\Scripts\python.exe create_user.py
+```
+
+Masukkan email dan password minimal 8 karakter secara interaktif. Password tidak ditampilkan dan disimpan sebagai hash PBKDF2; pendaftaran juga tersedia dari halaman login. Buka halaman frontend untuk masuk. Logout meminta konfirmasi SweetAlert2. Sesi menggunakan cookie HttpOnly, berakhir setelah 12 jam, dan dihapus di server saat logout. Login dibatasi per alamat klien; proxy produksi harus dikonfigurasi dengan benar sebelum dipakai. Jangan menggunakan implementasi fondasi ini untuk produksi sebelum security review, RBAC, audit, manajemen sesi, dan perlindungan abuse lanjutan selesai.
+
+
+## Struktur aplikasi
+
+Backend `newbiestocks-be/app` memisahkan `core` untuk konfigurasi dan keamanan, `db` untuk koneksi, serta `modules/auth` untuk route, schema, service, dan repository. Frontend `newbiestocks-fe/src` memisahkan `pages`, `components`, `services`, `shared`, dan `assets/styles` agar tampilan dan logika mudah dirawat. Nama database dan akun PostgreSQL lama tetap digunakan agar data tidak berubah.
+
+## Role dan daftar pantauan
+
+Migrasi `002_rbac` membuat role `User`, `Analyst`, `Admin`, dan `Super Admin` serta permission granular; seluruh akun yang sudah ada mendapat role `User`. Akun baru juga mendapat role `User` secara atomik. Penugasan role dan permission tersedia untuk Super Admin; tidak ada akun yang otomatis menjadi admin. Endpoint `GET /api/v1/auth/profile` memerlukan sesi serta permission `account.view`.
+
+Migrasi `003_favorites` menambahkan daftar pantauan per pengguna dan permission `favorite.manage`. `GET /api/v1/favorites` mendukung `limit` (1–100) dan `offset`; `POST /api/v1/favorites` menambahkan `{ "symbol": "BBCA" }`, dan `DELETE /api/v1/favorites/{symbol}` menghapus kode milik sesi aktif. Operasi perubahan memerlukan origin yang diizinkan. Kode belum diverifikasi terhadap master emiten, dan belum menampilkan harga atau rekomendasi. Endpoint tidak menerima user ID dari client.
+
+## Data pasar historis lokal
+
+Data historis dapat diimpor menggunakan CSV dari sumber yang pengguna memiliki hak untuk gunakan. Formatnya:
+
+```csv
+symbol,market_date,close_price,source,source_timestamp
+BBCA,2025-01-02,9125.50,contoh-sumber,2025-01-02T16:00:00+07:00
+```
+
+Angka di atas hanya contoh format, bukan data pasar. Dari folder backend jalankan `.\.venv\Scripts\python.exe import_market.py lokasi-file.csv`. Baris yang sama berdasarkan simbol, tanggal, dan sumber dilewati; data lama tidak ditimpa. Impor dibatasi 10.000 baris dan memerlukan timestamp dengan zona waktu. Endpoint `GET /api/v1/market/overview` memerlukan permission `market.view` dan mengembalikan harga penutupan terakhir per simbol/sumber, sumber, waktu sumber, waktu impor, serta status `historical`. Tidak ada integrasi provider otomatis atau klaim realtime.
+
+## Portofolio manual
+
+Menu Portofolio menyimpan catatan pribadi, tidak mengirim order broker. Akun memerlukan saldo awal; transaksi BUY mengurangi kas sebesar harga dikali jumlah saham ditambah fee, dan SELL menambah kas sebesar nilai penjualan dikurangi fee. Saldo dan jumlah saham tidak boleh negatif. Perhitungan memakai Decimal dengan dua angka desimal (pembulatan `ROUND_HALF_UP` saat alokasi biaya). Nilai posisi menggunakan **weighted average cost**: fee pembelian masuk biaya perolehan; penjualan mengurangi biaya secara proporsional, sedangkan fee penjualan mengurangi laba/rugi terealisasi. Saat seluruh posisi dijual, seluruh sisa biaya dialokasikan. Nominal dinyatakan dalam rupiah dan jumlah dalam lembar saham.
+
+Setiap transaksi memiliki `request_id` UUID untuk menghindari pencatatan ganda pada retry, dan server mengunci portofolio selama pembaruan saldo/posisi serta menyimpan histori. API tidak menerima pemilik dari client, dan membutuhkan `portfolio.view` atau `portfolio.manage`. Implementasi saat ini belum mendukung koreksi/reversal, transaksi bertanggal lampau, corporate action, impor, harga pasar otomatis, atau rekonsiliasi broker. Jangan gunakan sebagai ledger final sebelum fitur-fitur tersebut tersedia dan diverifikasi.
+
+Header dan sidebar mengikuti pola navigasi FDS. Tema terang/gelap disimpan pada akun setelah pengguna mengubahnya, dengan preferensi browser sebagai nilai awal bila belum disetel. Ikon notifikasi menampilkan riwayat dan jumlah belum dibaca untuk akun aktif. Notifikasi transaksi dicatat bersama transaksi portofolio; daftar diperbarui melalui WebSocket dengan pemeriksaan database sekitar setiap 10 detik; REST memulihkan data saat tersambung kembali dan sebagai cadangan tiap 30 detik pada halaman aktif.
+
+
+## Notifikasi dalam aplikasi
+
+Jika notifikasi dalam aplikasi telah diaktifkan, setiap transaksi saham atau mutasi kas portofolio yang berhasil menciptakan satu notifikasi untuk pemiliknya; retry dengan ID sama tidak membuat notifikasi baru. `GET /api/v1/notifications` mendukung `limit` dan `offset` serta mengembalikan jumlah belum dibaca. `PATCH /api/v1/notifications/{id}/read` menandai notifikasi milik akun sendiri; endpoint memerlukan izin `notification.manage` dan perubahan membutuhkan origin tepercaya. Notifikasi Telegram dan WhatsApp belum diimplementasikan.
+
+## Kalkulator risiko
+
+Menu Kalkulator Risiko dan `POST /api/v1/risk/position-size` memberikan estimasi posisi long saja; endpoint memerlukan sesi dan permission `risk.calculate`. Seluruh fraksi dikirim sebagai nilai desimal, misalnya `0.01` berarti 1%. Angka bawaan hanyalah contoh yang bisa diubah, bukan tarif broker, kepastian likuiditas, atau rekomendasi investasi.
+
+Perhitungan memakai harga beli efektif `entry × (1 + slippage) × (1 + fee beli)` dan harga stop efektif `stop × (1 - slippage) × (1 - fee jual)`. Lot maksimum adalah nilai terendah dari batas anggaran risiko (`ekuitas × fraksi risiko`), kas, anggaran alokasi (`ekuitas × fraksi alokasi`), dan jumlah saham likuid yang dimasukkan, masing-masing dibulatkan ke bawah dalam satuan lot. Nilai tampil dua desimal. Estimasi belum memperhitungkan posisi yang sudah ada, total paparan, konsentrasi sektor, perubahan harga pasar, gap, partial fill, atau biaya lain; hasilnya tidak menjamin batas kerugian aktual dan tidak membuat order.
+
+
+## Mutasi kas dan keamanan akun
+
+Setoran/penarikan kas dicatat secara manual di menu Portofolio dan tidak memindahkan dana sungguhan. Nilai harus positif; penarikan tidak boleh melebihi saldo. Riwayat mutasi tidak dihapus oleh aplikasi dan memakai request UUID untuk mencegah retry ganda. API `GET` dan `POST /api/v1/portfolios/{id}/cash-entries` dibatasi pemilik, permission, dan origin untuk perubahan.
+
+Pada menu Keamanan Akun pengguna dapat mengganti sandi dengan memverifikasi sandi lama. Setelah perubahan, semua sesi lain dicabut; sesi saat ini tetap aktif. Login dan perubahan sandi diserialisasi pada akun agar login bersamaan memakai sandi lama tidak membuat sesi setelah pencabutan. API `POST /api/v1/auth/password/change` memakai sesi, origin, batas percobaan dan permission akun. Reset sandi yang terlupa belum tersedia.
+
+## Penelusuran data historis
+
+Menu Data Saham menampilkan simbol yang ada pada hasil impor, bukan master emiten resmi. Pengguna dapat melihat penutupan berdasarkan simbol, rentang tanggal, dan sumber. `GET /api/v1/stocks` mengembalikan simbol yang tersimpan dan `GET /api/v1/stocks/{symbol}/prices` menerima `start`, `end`, `source`, `limit` dan `offset`. Kedua endpoint memerlukan `market.view`; data memiliki status historis dan provenance, tanpa mengklaim harga realtime.
+
+## Indikator historis dasar
+
+Pada halaman Data Saham, tombol Indikator menghitung SMA 5/20/50/200, EMA 9/21/50, RSI 14 Wilder, dan MACD 12/26/9 dari paling banyak 250 observasi penutupan terakhir satu sumber. EMA dimulai dari SMA periode awal; RSI datar bernilai 50. Semua perhitungan menggunakan Decimal dan pembulatan 6 desimal. Hasil kurang data ditampilkan kosong, bukan nol. Perhitungan memakai histori terbaru sumber tersebut, bukan filter tanggal tabel, dan tidak menghasilkan sinyal atau keputusan. `GET /api/v1/stocks/{symbol}/indicators?source=...` memerlukan `market.view`. Indikator ini belum merupakan backtest point-in-time.
+
+## Paper trading (simulasi)
+
+Menu Paper Trading terpisah dari portofolio manual dan tidak terhubung broker. Pengguna membuat akun dengan kas virtual dan mengatur fee, slippage, batas risiko per transaksi, batas total risiko, alokasi per saham, lot, dan jumlah posisi. Nilai default adalah ilustrasi, bukan tarif broker atau aturan bursa yang diverifikasi. Pengaturan akun belum dapat diubah setelah dibuat.
+
+Harga referensi dan batas jumlah saham likuid dimasukkan manual oleh pengguna, bukan harga bursa. Fill beli disimulasikan pada `harga × (1 + slippage)` dan jual pada `harga × (1 - slippage)`, dibulatkan 2 desimal; fee dihitung atas nilai fill dan dibulatkan 2 desimal. Beli mensyaratkan stop di bawah harga referensi dan melewati pemeriksaan deterministik lot, likuiditas input, kas, jumlah posisi, alokasi, risiko transaksi, dan risiko seluruh posisi terbuka. Risiko stop memakai harga stop setelah slippage dan fee jual. Sebagai pendekatan, ekuitas dihitung dari kas ditambah biaya perolehan posisi, bukan valuasi pasar. Batas likuiditas dan harga tidak diverifikasi otomatis. Stop hanya parameter estimasi: tidak ada eksekusi stop otomatis dan gap dapat menyebabkan kerugian berbeda dari estimasi.
+
+Pembelian baru untuk simbol yang masih memiliki posisi ditolak; tutup posisi terlebih dahulu. Penjualan sebagian didukung dalam kelipatan lot dan mengalokasikan biaya serta risiko secara proporsional. Order diisi langsung sebagai simulasi; belum ada order tertunda, pembatalan, corporate action, data realtime, perhitungan konsentrasi sektor, atau integrasi langsung dengan modul backtest. Pengiriman ulang dengan request UUID yang sama tidak menduplikasi order. Endpoint `/api/v1/paper/accounts` dan turunannya memerlukan permission serta selalu terikat pengguna yang login.
+
+## Valuasi historis portofolio
+
+`GET /api/v1/portfolios/{id}/valuation?source=...` dan panel di menu Portofolio memakai penutupan historis terbaru untuk setiap posisi dari satu sumber yang diminta pengguna. Harga, tanggal pasar, timestamp sumber, timestamp impor dan P/L belum terealisasi ditampilkan per posisi. Valuasi memakai snapshot database konsisten. Bila ada harga posisi yang hilang, total nilai, P/L total dan estimasi ekuitas dikosongkan agar data parsial tidak dianggap lengkap. P/L belum mengurangi fee jual; harga tidak realtime. Sistem belum memverifikasi mata uang harga atau kecocokan emiten: pengguna harus memastikan data impor memakai rupiah dan simbol yang tepat.
+
+## Berita GDELT
+
+Menu Berita menampilkan judul dan tautan yang tersimpan, tanpa menyalin isi artikel. Sumber: [The GDELT Project](https://www.gdeltproject.org/). `source_seen_at` adalah waktu teramati oleh GDELT, bukan waktu publikasi; `fetched_at` adalah waktu aplikasi menyimpan hasil. Data tidak dijamin lengkap atau realtime. Periksa ketentuan penerbit sebelum penggunaan ulang konten.
+
+Sinkronisasi berjalan secara eksplisit dan terpisah dari request halaman. Di folder backend, jalankan `.\.venv\Scripts\python.exe sync_news.py "Indonesia saham"` menggunakan jaringan yang dapat mengakses GDELT. Satu percobaan maksimal 50 hasil dari 24 jam terakhir; batas 30 detik antar percobaan ditegakkan di database, timeout dibatasi, dan data lama tetap tersimpan ketika gagal. Worker terpisah opsional dapat dijalankan dengan `.\.venv\Scripts\python.exe news_worker.py --query "Indonesia saham" --interval-minutes 15`; interval minimum lima menit dan worker harus dikelola sebagai satu proses. Worker tidak dimulai otomatis oleh server web. Endpoint `GET /api/v1/news` membaca cache, memerlukan `news.view`, dan menyediakan status sinkronisasi. Belum ada sentiment, pemetaan saham, atau sinyal berita.
+
+
+## Administrasi pengguna dan role
+
+Akun baru dan akun yang sudah ada tetap ber-role User. Untuk menetapkan Super Admin pertama, jalankan `.\.venv\Scripts\python.exe bootstrap_admin.py` dari folder backend, lalu masukkan email akun aktif dan sandinya langsung di terminal. Bootstrap hanya bekerja ketika belum ada Super Admin aktif; tindakan ini dicatat dalam audit. Jangan kirim sandi melalui chat.
+
+Menu Pengguna dan Role hanya muncul untuk akun dengan `user.view`; penggantian role dan permission memerlukan `role.manage` yang diverifikasi kembali di backend. Perubahan berlaku kepada semua pengguna yang memiliki role terkait, dicatat di `role_audit`, dan meminta konfirmasi. Super Admin aktif terakhir serta permission dasarnya dilindungi. Akun dapat dinonaktifkan dengan permission `user.update`; semua sesi akun tersebut dicabut. Audit administrasi tersedia dengan permission `system.audit`. Pendaftaran pengguna masih melalui halaman login.
+
+## Backtest SMA point-in-time terbatas
+
+Menu Backtest menjalankan satu strategi long-only SMA 5/20 versi `sma_5_20_v1` untuk satu simbol dan satu sumber, selama maksimal 730 hari. Sinyal untuk suatu hari hanya memakai bar dengan tanggal lebih lama yang `source_timestamp` dan `fetched_at`-nya sudah tersedia sebelum tengah malam Asia/Jakarta pada hari tersebut. Bar eksekusi/valuasi hanya dipakai jika timestamp sumber tidak sebelum hari pasar dan sumber serta impor tersedia paling lambat tengah malam hari berikutnya. Akibatnya, data historis yang baru diimpor belakangan tidak boleh dianggap tersedia di masa lalu; hasil dapat berstatus tidak lengkap dan metrik total dikosongkan.
+
+Beli saat SMA 5 melintasi ke atas SMA 20, dengan ukuran dari kalkulator risiko deterministik berdasarkan penutupan terakhir yang sudah diketahui dan limit pada harga tersebut. Fill hipotetis menggunakan penutupan hari simulasi berikutnya plus slippage dan hanya diterima jika tidak melebihi limit. Jual saat persilangan turun atau stop teramati dari penutupan yang telah diketahui, dengan fill hipotetis penutupan berikutnya dikurangi slippage. Stop bukan eksekusi intraday dan gap dapat memperbesar kerugian. Fee, slippage, lot, risiko dan batas likuiditas manual dicatat; belum ada data volume aktual, antrean order, dividen, corporate action, pajak, survivorship bias atau verifikasi kalender bursa. Ekuitas akhir menandai posisi terbuka pada penutupan terakhir tanpa fee jual hipotetis. Hasil bukan prediksi atau jaminan.
+
+Hasil, parameter, versi strategi dan hash dataset disimpan per pengguna; `POST /api/v1/backtests` membutuhkan UUID idempoten serta permission `backtest.run` dan `market.view`. Satu backtest per pengguna dapat berjalan bersamaan dan ada jeda 5 detik antar-run baru. Grafik SVG bersifat ilustrasi; angka resmi diambil dari respons desimal. Grafik TradingView yang disebut dalam rancangan belum terintegrasi.
+
+
+## WebSocket notifikasi
+
+`/api/v1/ws/notifications` menerima cookie sesi dan memeriksa origin, sesi serta `notification.manage`. Backend membatasi 50 koneksi per proses dan memeriksa perubahan/validitas sesi sekitar setiap 10 detik; ini bukan jaminan realtime. Socket hanya mengirim pemberitahuan perubahan, bukan isi atau token. Setelah tersambung kembali, frontend mengambil riwayat melalui REST untuk memulihkan data yang terlewat. Sesi yang dicabut ditolak pada pemeriksaan berikutnya. Vite meneruskan WebSocket selama development; reverse proxy production harus dikonfigurasi untuk upgrade WebSocket.
+
+## Screener historis
+
+Menu Screener memakai satu sumber yang dipilih dan memfilter RSI 14 serta hubungan SMA 5/SMA 20. Batch dibatasi 25 simbol menurut abjad; simbol yang kurang histori dilewati dan jumlahnya ditampilkan. `POST /api/v1/screener/run` memerlukan `market.view` dan origin tepercaya. Ini hanya filter data historis, bukan rekomendasi, skor, atau probabilitas.
+
+## Kalender ekonomi
+
+Kalender memakai data yang diimpor operator dari sumber yang memiliki izin. Impor dengan `.\.venv\Scripts\python.exe import_calendar.py file.csv` dari folder backend. Contoh format (data ilustrasi, bukan jadwal sesungguhnya):
+
+```csv
+title,region,scheduled_at,importance,source,source_url
+Contoh peristiwa,Indonesia,2026-12-01T10:00:00+07:00,high,Sumber contoh,https://example.com/event
+```
+
+Tanggal wajib memiliki zona waktu dan `importance` adalah `low`, `medium`, atau `high`. Impor atomik maksimal 10.000 baris dan melewati duplikat tanpa menimpa data. `GET /api/v1/calendar` memerlukan `market.view`, maksimal rentang 366 hari, dan mengembalikan sumber serta waktu impor. UI menampilkan WIB dan default 90 hari ke depan. Jadwal belum diverifikasi atau diperbarui otomatis; cek kembali ke sumber.
+
+## Data fundamental point-in-time
+
+Metrik fundamental hanya berasal dari CSV yang diimpor operator, tidak diverifikasi otomatis. Jalankan `.\.venv\Scripts\python.exe import_fundamentals.py file.csv` dari backend. Format contoh berikut hanya ilustrasi, bukan data emiten:
+
+```csv
+symbol,fiscal_period,metric,value,unit,source,source_url,available_at
+BBCA,2023-12-31,revenue,1000,IDR,Sumber contoh,https://example.com/report,2024-04-01T10:00:00+07:00
+```
+
+Metrik yang diterima: `revenue`, `net_income`, `assets`, `liabilities`, `equity`, `eps`, `per`, `pbv`, `roe`, `der`, `revenue_growth`, `earnings_growth`, `dividend`. Unit dan timestamp ketersediaan harus disediakan secara benar oleh operator. Versi dengan waktu ketersediaan berbeda disimpan terpisah; duplikat dilewati. Import maksimal 10.000 baris dan atomik. `GET /api/v1/stocks/{symbol}/fundamentals` memerlukan `market.view` dan mendukung `source`, `as_of`, `limit`, `offset`. Hanya versi yang waktu ketersediaan **dan** waktu impor telah lewat pada `as_of` yang ditampilkan, sehingga impor terlambat tidak dianggap tersedia di masa lalu. UI menampilkan sumber, waktu tersedia dan impor; belum menghitung rasio atau rekomendasi.
+
+
+## Pengaturan notifikasi
+
+Notifikasi dalam aplikasi bersifat opt-in dan awalnya nonaktif. Aktifkan atau matikan di menu Keamanan Akun; mematikan pengaturan menghentikan pembuatan notifikasi baru tanpa menghapus riwayat. Pilihan disimpan per pengguna dan perubahannya dicatat. `GET`/`PUT /api/v1/notification-settings` memerlukan sesi dan `notification.manage`; perubahan memeriksa origin. Channel Telegram dan WhatsApp belum tersedia.
+
+## Model riset (belum untuk prediksi)
+
+Registry model tersedia untuk pengguna berizin `model.manage`. Training baseline logistik berjalan di luar proses web, contohnya:
+
+```powershell
+.\.venv\Scripts\python.exe train_model.py --symbol BBCA --source "nama-sumber" --version "baseline-v1"
+```
+
+Opsional `--cutoff` menerima timestamp ISO 8601 dengan zona waktu, tidak boleh di masa depan. Training membutuhkan minimal 100 sampel point-in-time dengan label matang dan kedua kelas pada train maupun test. Fitur memakai return 5/20 observasi dan rasio SMA 5/20; target adalah arah penutupan lima observasi ke depan tanpa biaya. Data fitur harus tersedia sebelum tengah malam WIB setelah tanggal observasi. Pemisahan 80/20 berdasarkan waktu dengan purge label yang tumpang tindih, serta normalisasi yang dipelajari hanya dari data train. Dataset, versi fitur, cutoff, hyperparameter, hash artifact, jumlah sampel dan metrik agregat holdout dicatat.
+
+Ini hanya baseline riset satu simbol/sumber dengan satu holdout, belum walk-forward, belum dikalibrasi dan belum memakai model pretrained. Tidak ada model yang dilatih otomatis, tidak ada inference atau confidence untuk pengguna, dan hasil bukan rekomendasi. Import data historis belakangan umumnya tidak memenuhi ketersediaan point-in-time; kebutuhan data dan hak penggunaan harus dipenuhi sebelum training.
+
+Notifikasi juga mendukung `POST /api/v1/notifications/read-all` untuk menandai semua notifikasi milik akun aktif sebagai dibaca. Perubahan memerlukan origin tepercaya dan `notification.manage`; UI meminta konfirmasi.
+
+## Status data dashboard
+
+`GET /api/v1/system/data-status` memerlukan `market.view` dan mengembalikan waktu impor pada catatan ber-ID terakhir untuk harga historis, fundamental dan kalender, serta status sinkronisasi GDELT. Waktu impor bukan waktu harga realtime atau jaminan cakupan data.
+
+
+## Sesi login
+
+Menu Keamanan Akun menampilkan sesi aktif milik pengguna dan menyediakan pencabutan dengan konfirmasi. Identitas sesi menggunakan UUID acak dan token tidak ditampilkan. `GET /api/v1/auth/sessions` dan `DELETE /api/v1/auth/sessions/{id}` memerlukan sesi serta `account.view`; pencabutan memeriksa origin dan kepemilikan. Pencabutan sesi saat ini menghapus cookie dan membawa pengguna ke halaman login. Informasi perangkat belum tersedia.
+
+Grafik penutupan historis pada halaman Data Saham ditampilkan per sumber dan per halaman hasil; grafik SVG hanya visualisasi dan tidak memverifikasi mata uang harga. Saat menjalankan backtest dalam rupiah, pengguna wajib memastikan data yang diimpor memang berdenominasi rupiah dan simbolnya tepat.
+
+Konfigurasi lokal saat ini hanya mengaktifkan database development `newbie_stocks`. `TEST_DATABASE_URL` dan `PRODUCTION_DATABASE_URL` dikosongkan; memilih environment tersebut akan memerlukan konfigurasi terpisah dan tidak otomatis memakai data aplikasi.
+
+
+## Tema per akun
+
+Pilihan tema pada header disimpan per pengguna melalui `GET`/`PUT /api/v1/settings`, dengan permission `settings.manage` dan pemeriksaan origin untuk perubahan. Sebelum pengguna memilih tema, aplikasi memakai preferensi browser. Perubahan tema dicatat di `user_setting_audit`; nilai pengguna lain tidak dapat diubah melalui request.

@@ -1,0 +1,73 @@
+"""Endpoint pencatatan portofolio manual, tanpa eksekusi broker."""
+from fastapi import APIRouter, Cookie, Query, Request
+from app.modules.auth.route import check_origin
+from . import repository, service
+from .schema import CashInput, PortfolioInput, ReversalInput, TradeInput
+
+router = APIRouter(prefix="/api/v1/portfolios", tags=["portfolio"])
+
+@router.get("")
+def list_portfolios(limit: int = Query(20, ge=1, le=100), offset: int = Query(0, ge=0), newbiestock_session: str | None = Cookie(default=None)):
+    uid = service.authorize(newbiestock_session, 'portfolio.view')
+    return {"data": repository.list_portfolios(uid, limit, offset), "meta": {"limit": limit, "offset": offset}}
+
+@router.post("", status_code=201)
+def create_portfolio(payload: PortfolioInput, request: Request, newbiestock_session: str | None = Cookie(default=None)):
+    check_origin(request)
+    uid = service.authorize(newbiestock_session, 'portfolio.manage')
+    return {"data": repository.create_portfolio(uid, payload)}
+
+@router.get("/{portfolio_id}")
+def get_portfolio(portfolio_id: int, newbiestock_session: str | None = Cookie(default=None)):
+    uid = service.authorize(newbiestock_session, 'portfolio.view')
+    return {"data": repository.details(uid, portfolio_id)}
+
+@router.get("/{portfolio_id}/transactions")
+def get_transactions(portfolio_id: int, limit: int = Query(20, ge=1, le=100), offset: int = Query(0, ge=0), newbiestock_session: str | None = Cookie(default=None)):
+    uid = service.authorize(newbiestock_session, 'portfolio.view')
+    return {"data": repository.transactions(uid, portfolio_id, limit, offset), "meta": {"limit": limit, "offset": offset}}
+
+@router.post("/{portfolio_id}/transactions", status_code=201)
+def create_transaction(portfolio_id: int, payload: TradeInput, request: Request, newbiestock_session: str | None = Cookie(default=None)):
+    check_origin(request)
+    uid = service.authorize(newbiestock_session, 'portfolio.manage')
+    return {"data": repository.trade(uid, portfolio_id, payload)}
+
+
+@router.get("/{portfolio_id}/cash-entries")
+def get_cash_entries(portfolio_id: int, limit: int = Query(20, ge=1, le=100), offset: int = Query(0, ge=0), newbiestock_session: str | None = Cookie(default=None)):
+    uid = service.authorize(newbiestock_session, 'portfolio.view')
+    return {"data": repository.cash_entries(uid, portfolio_id, limit, offset), "meta": {"limit": limit, "offset": offset}}
+
+@router.post("/{portfolio_id}/cash-entries", status_code=201)
+def create_cash_entry(portfolio_id: int, payload: CashInput, request: Request, newbiestock_session: str | None = Cookie(default=None)):
+    check_origin(request)
+    uid = service.authorize(newbiestock_session, 'portfolio.manage')
+    return {"data": repository.move_cash(uid, portfolio_id, payload)}
+
+
+@router.post("/{portfolio_id}/transactions/{transaction_id}/reversal", status_code=201)
+def reverse_transaction(portfolio_id: int, transaction_id: int, payload: ReversalInput, request: Request, newbiestock_session: str | None = Cookie(default=None)):
+    check_origin(request)
+    uid = service.authorize(newbiestock_session, 'portfolio.manage')
+    return {"data": repository.reverse_transaction(uid, portfolio_id, transaction_id, payload)}
+
+@router.post("/{portfolio_id}/cash-entries/{entry_id}/reversal", status_code=201)
+def reverse_cash_entry(portfolio_id: int, entry_id: int, payload: ReversalInput, request: Request, newbiestock_session: str | None = Cookie(default=None)):
+    check_origin(request)
+    uid = service.authorize(newbiestock_session, 'portfolio.manage')
+    return {"data": repository.reverse_cash_entry(uid, portfolio_id, entry_id, payload)}
+
+@router.get("/{portfolio_id}/audit")
+def get_audit(portfolio_id: int, limit: int = Query(20, ge=1, le=100), offset: int = Query(0, ge=0), newbiestock_session: str | None = Cookie(default=None)):
+    uid = service.authorize(newbiestock_session, 'portfolio.view')
+    return {"data": repository.audit_log(uid, portfolio_id, limit, offset), "meta": {"limit": limit, "offset": offset}}
+
+
+@router.get("/{portfolio_id}/valuation")
+def get_valuation(portfolio_id: int, source: str = Query(..., min_length=1, max_length=100), newbiestock_session: str | None = Cookie(default=None)):
+    uid = service.authorize(newbiestock_session, 'portfolio.view')
+    # Valuasi juga memerlukan izin melihat data pasar.
+    from app.modules.market.service import authorize as authorize_market
+    authorize_market(newbiestock_session)
+    return {"data": repository.valuation(uid, portfolio_id, source)}

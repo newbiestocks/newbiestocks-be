@@ -1,0 +1,69 @@
+﻿"""Uji adapter GDELT dan akses berita tanpa jaringan eksternal."""
+import os
+import secrets
+from datetime import datetime, timedelta, timezone
+import httpx
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import text
+
+
+def test_gdelt_adapter_validates_provider_response():
+    from app.modules.news import gdelt
+    def handle(request):
+        assert request.url.host == 'api.gdeltproject.org'
+        assert request.url.params['mode'] == 'ArtList'
+        return httpx.Response(200, json={'articles': [
+            {'url':'https://example.invalid/news', 'title':'  Judul   contoh ', 'seendate':'20250102T090000Z', 'language':'Indonesian', 'sourcecountry':'Indonesia'},
+            {'url':'javascript:alert(1)', 'title':'Tidak aman', 'seendate':'20250102T090000Z'},
+            {'url':'https://example.invalid/bad', 'title':'Tanggal salah', 'seendate':'invalid'}]})
+    items = gdelt.fetch_articles('Indonesia saham', transport=httpx.MockTransport(handle))
+    assert len(items) == 1
+    assert items[0]['title'] == 'Judul contoh' and items[0]['publisher'] == 'example.invalid'
+    assert items[0]['source_seen_at'].tzinfo is not None
+    with pytest.raises(ValueError): gdelt.parse_articles({'error': 'provider tidak tersedia'})
+
+@pytest.mark.skipif(os.environ.get('APP_ENV') != 'test', reason='Memerlukan database test khusus')
+def test_news_requires_permission_and_reads_cache(monkeypatch):
+    from app.core.security import hash_token
+    from app.db.connection import get_engine
+    from app.main import app
+    from app.modules.auth import repository
+    from app.modules.news import gdelt
+    engine = get_engine()
+    suffix = secrets.token_hex(8)
+    email = f'news-{suffix}@example.invalid'
+    url = f'https://example.invalid/{suffix}'
+    token = secrets.token_urlsafe(32)
+    try:
+        repository.create_user(email, 'test-only')
+        user = repository.find_user(email)
+        repository.create_session(hash_token(token), user['id'], datetime.now(timezone.utc) + timedelta(hours=1))
+        with engine.begin() as connection:
+            connection.execute(text("INSERT INTO news_article(url,title,publisher,language,source_country,provider,source_seen_at) VALUES (:url,'Contoh','example.invalid','','','gdelt',now())"), {'url': url})
+        monkeypatch.setattr(gdelt, 'fetch_articles', lambda *args, **kwargs: (_ for _ in ()).throw(AssertionError('request provider tidak boleh dipanggil')))
+        with TestClient(app) as client:
+            assert client.get('/api/v1/news').status_code == 401
+            client.cookies.set('newbiestock_session', token)
+            response = client.get('/api/v1/news?limit=100')
+            assert response.status_code == 200 and any(row['url'] == url for row in response.json()['data'])
+            with engine.begin() as connection:
+                connection.execute(text('DELETE FROM cfg_user_role WHERE user_id=:id'), {'id': user['id']})
+            assert client.get('/api/v1/news').status_code == 403
+    finally:
+        with engine.begin() as connection:
+            connection.execute(text('DELETE FROM news_article WHERE url=:url'), {'url': url})
+            connection.execute(text('DELETE FROM mst_user WHERE email=:email'), {'email': email})
+
+def test_sync_failure_does_not_store_or_clear_existing_data(monkeypatch):
+    import sync_news
+    called = []
+    monkeypatch.setattr(sync_news.repository, 'claim_sync', lambda: True)
+    monkeypatch.setattr(sync_news.repository, 'store_articles', lambda rows: called.append('store'))
+    monkeypatch.setattr(sync_news.repository, 'mark_failure', lambda: called.append('failure'))
+    monkeypatch.setattr(sync_news.gdelt, 'fetch_articles', lambda query: (_ for _ in ()).throw(httpx.ConnectError('offline')))
+    with pytest.raises(sync_news.SyncError): sync_news.sync_once('Indonesia saham')
+    assert called == ['failure']
+    monkeypatch.setattr(sync_news.repository, 'claim_sync', lambda: False)
+    with pytest.raises(sync_news.SyncError): sync_news.sync_once('Indonesia saham')
+    assert called == ['failure']

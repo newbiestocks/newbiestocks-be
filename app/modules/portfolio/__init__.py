@@ -1,0 +1,1 @@
+"""Modul portofolio manual."""

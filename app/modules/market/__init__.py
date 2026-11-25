@@ -1,0 +1,1 @@
+"""Data pasar historis."""

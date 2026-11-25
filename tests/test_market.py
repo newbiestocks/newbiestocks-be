@@ -1,0 +1,118 @@
+"""Uji impor historis dan perlindungan endpoint pada database test."""
+import os
+import secrets
+import subprocess
+import sys
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import text
+
+@pytest.mark.skipif(os.environ.get('APP_ENV') != 'test', reason='Memerlukan database test khusus')
+def test_import_and_market_permissions(tmp_path):
+    from app.core.security import hash_token
+    from app.db.connection import get_engine
+    from app.main import app
+    from app.modules.auth import repository
+    suffix = secrets.token_hex(5)
+    email = f'market-{suffix}@example.invalid'
+    source = f'test-{suffix}'
+    token = secrets.token_urlsafe(32)
+    csv_path = tmp_path / 'market.csv'
+    csv_path.write_text('symbol,market_date,close_price,source,source_timestamp\nBBCA,2025-01-02,9125.50,' + source + ',2025-01-02T16:00:00+07:00\n', encoding='utf-8')
+    env = {**os.environ, 'APP_ENV': 'test'}
+    engine = get_engine()
+    try:
+        command = [sys.executable, 'import_market.py', str(csv_path)]
+        first = subprocess.run(command, cwd=Path(__file__).resolve().parents[1], env=env, capture_output=True, text=True, check=True)
+        assert '1 baris ditambahkan' in first.stdout
+        second = subprocess.run(command, cwd=Path(__file__).resolve().parents[1], env=env, capture_output=True, text=True, check=True)
+        assert '1 duplikat dilewati' in second.stdout
+        more_rows = ''.join(f'BBCA,2025-01-0{day},9125.50,{source},2025-01-0{day}T16:00:00+07:00\n' for day in range(3, 7))
+        csv_path.write_text('symbol,market_date,close_price,source,source_timestamp\n' + more_rows, encoding='utf-8')
+        subprocess.run(command, cwd=Path(__file__).resolve().parents[1], env=env, capture_output=True, text=True, check=True)
+        repository.create_user(email, 'test-only')
+        user = repository.find_user(email)
+        repository.create_session(hash_token(token), user['id'], datetime.now(timezone.utc) + timedelta(hours=1))
+        with TestClient(app) as client:
+            assert client.get('/api/v1/market/overview').status_code == 401
+            client.cookies.set('newbiestock_session', token)
+            response = client.get('/api/v1/market/overview?limit=100')
+            assert response.status_code == 200
+            row = next(item for item in response.json()['data'] if item['source'] == source)
+            assert row['close_price'] == '9125.500000'
+            assert row['data_status'] == 'historical'
+            assert 'BBCA' in client.get('/api/v1/stocks?limit=100').json()['data']
+            history = client.get('/api/v1/stocks/BBCA/prices', params={'start': '2025-01-01', 'end': '2025-01-03', 'source': source})
+            assert history.status_code == 200 and len(history.json()['data']) == 2
+            indicator = client.get('/api/v1/stocks/BBCA/indicators', params={'source': source})
+            assert indicator.status_code == 200
+            assert indicator.json()['data']['averages'] == {'sma_5': '9125.500000', 'sma_20': None, 'sma_50': None, 'sma_200': None}
+            assert client.get('/api/v1/stocks/BBCA/prices', params={'start': '2025-01-04', 'end': '2025-01-03'}).status_code == 422
+            assert client.get('/api/v1/stocks/BBCA/prices', params={'source': source, 'end': '2025-01-01'}).json()['data'] == []
+            with engine.begin() as connection:
+                connection.execute(text('DELETE FROM cfg_user_role WHERE user_id=:id'), {'id': user['id']})
+            assert client.get('/api/v1/market/overview').status_code == 403
+            assert client.get('/api/v1/stocks/BBCA/prices').status_code == 403
+    finally:
+        with engine.begin() as connection:
+            connection.execute(text('DELETE FROM market_close WHERE source=:source'), {'source': source})
+            connection.execute(text('DELETE FROM mst_user WHERE email=:email'), {'email': email})
+
+
+def test_indicators_flat_and_insufficient(monkeypatch):
+    from datetime import datetime, timezone, date
+    from decimal import Decimal
+    from app.modules.market import repository, service
+    now = datetime.now(timezone.utc)
+    row = {'market_date': date(2025, 1, 1), 'close_price': Decimal('100.00'), 'source_timestamp': now, 'fetched_at': now}
+    monkeypatch.setattr(repository, 'recent_closes', lambda symbol, source: [row] * 250)
+    data = service.technical_indicators('BBCA', 'test')
+    assert data['averages']['sma_200'] == '100.000000'
+    assert data['ema']['ema_50'] == '100.000000'
+    assert data['rsi_14'] == '50.000000'
+    assert data['macd'] == {'line': '0.000000', 'signal': '0.000000', 'histogram': '0.000000'}
+    monkeypatch.setattr(repository, 'recent_closes', lambda symbol, source: [row] * 5)
+    data = service.technical_indicators('BBCA', 'test')
+    assert data['rsi_14'] is None and data['macd']['line'] is None
+
+@pytest.mark.skipif(os.environ.get('APP_ENV') != 'test', reason='Memerlukan database test khusus')
+def test_screener_filters_without_fabricating_missing_indicators():
+    from datetime import date, datetime, timedelta, timezone
+    from app.core.security import hash_token
+    from app.db.connection import get_engine
+    from app.main import app
+    from app.modules.auth import repository
+    engine = get_engine()
+    suffix = secrets.token_hex(8)
+    email, source, token = f'screen-{suffix}@example.invalid', f'screen-{suffix}', secrets.token_urlsafe(32)
+    headers = {'Origin':'http://localhost:5173'}
+    try:
+        repository.create_user(email, 'test-only')
+        user = repository.find_user(email)
+        repository.create_session(hash_token(token), user['id'], datetime.now(timezone.utc) + timedelta(hours=1))
+        with engine.begin() as conn:
+            for index in range(21):
+                day = date(2025,1,1) + timedelta(days=index)
+                conn.execute(text("INSERT INTO market_close(symbol,market_date,close_price,source,source_timestamp) VALUES ('BBCA',:day,:price,:source,now())"), {'day':day,'price':100+index,'source':source})
+                if index < 5:
+                    conn.execute(text("INSERT INTO market_close(symbol,market_date,close_price,source,source_timestamp) VALUES ('BBRI',:day,:price,:source,now())"), {'day':day,'price':100+index,'source':source})
+        payload = {'source':source,'trend':'above','min_rsi':'90','max_rsi':'100'}
+        with TestClient(app) as client:
+            assert client.post('/api/v1/screener/run', headers=headers, json=payload).status_code == 401
+            client.cookies.set('newbiestock_session', token)
+            assert client.post('/api/v1/screener/run', json=payload).status_code == 403
+            response = client.post('/api/v1/screener/run', headers=headers, json=payload)
+            assert response.status_code == 200
+            data = response.json()
+            assert [item['symbol'] for item in data['data']] == ['BBCA']
+            assert data['meta']['insufficient'] == 1 and data['data'][0]['rsi_14'] == '100.000000'
+            assert client.post('/api/v1/screener/run', headers=headers, json={**payload,'min_rsi':'99','max_rsi':'10'}).status_code == 422
+            with engine.begin() as conn:
+                conn.execute(text('DELETE FROM cfg_user_role WHERE user_id=:id'), {'id':user['id']})
+            assert client.post('/api/v1/screener/run', headers=headers, json=payload).status_code == 403
+    finally:
+        with engine.begin() as conn:
+            conn.execute(text('DELETE FROM market_close WHERE source=:source'), {'source':source})
+            conn.execute(text('DELETE FROM mst_user WHERE email=:email'), {'email':email})

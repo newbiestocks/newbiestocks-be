@@ -1,0 +1,87 @@
+"""Simulasi SMA 5/20 point-in-time dengan asumsi fill penutupan terbatas."""
+from datetime import datetime, time, timedelta, timezone
+from decimal import Decimal, ROUND_HALF_UP, localcontext
+from pydantic import ValidationError
+from app.modules.risk.schema import PositionSizeInput
+from app.modules.risk.service import calculate as size_position
+
+JAKARTA = timezone(timedelta(hours=7))
+CENT = Decimal('0.01')
+
+def cash_value(value): return value.quantize(CENT, rounding=ROUND_HALF_UP)
+
+def before_day(day):
+    return datetime.combine(day, time.min, tzinfo=JAKARTA).astimezone(timezone.utc)
+
+def run(parameters, bars):
+    # Data keputusan harus sudah tersedia sebelum hari eksekusi; bar saat ini hanya harga fill hipotetis.
+    with localcontext() as context:
+        context.prec = 60
+        cash = parameters.initial_cash
+        quantity = 0
+        cost = Decimal('0')
+        stop = None
+        previous_above = None
+        curve, trades = [], []
+        observed = unavailable = wins = losses = decision_days = 0
+        peak = cash
+        worst_drawdown = Decimal('0')
+        for bar in bars:
+            day = bar['market_date']
+            cutoff = before_day(day)
+            known = [row for row in bars if row['market_date'] < day and row['source_timestamp'] <= cutoff and row['fetched_at'] <= cutoff]
+            close_history = [row['close_price'] for row in known]
+            above = None
+            if len(close_history) >= 20:
+                above = sum(close_history[-5:], Decimal('0')) / 5 > sum(close_history[-20:], Decimal('0')) / 20
+            buy_signal = above is True and previous_above is False
+            sell_signal = above is False and previous_above is True
+            stop_signal = bool(quantity and close_history and close_history[-1] <= stop)
+            if above is not None: previous_above = above
+            if day < parameters.start or day > parameters.end: continue
+            observed += 1
+            decision_days += int(above is not None)
+            # Harga penutupan hanya digunakan jika telah tersedia paling lambat tengah malam hari berikutnya.
+            end_cutoff = before_day(day + timedelta(days=1))
+            if bar['source_timestamp'] < cutoff or bar['source_timestamp'] > end_cutoff or bar['fetched_at'] > end_cutoff:
+                unavailable += 1
+                continue
+            reference = cash_value(bar['close_price'])
+            if reference <= 0:
+                unavailable += 1
+                continue
+            if quantity and (sell_signal or stop_signal):
+                fill = cash_value(reference * (Decimal(1) - parameters.slippage_fraction))
+                if fill > 0:
+                    gross = cash_value(fill * quantity)
+                    fee = cash_value(gross * parameters.sell_fee_fraction)
+                    pnl = gross - fee - cost
+                    cash += gross - fee
+                    wins += int(pnl > 0); losses += int(pnl < 0)
+                    trades.append({'date':str(day),'side':'SELL','quantity':quantity,'reference':str(reference),'fill':str(fill),'fee':str(fee),'realized_pnl':str(pnl),'reason':'stop_close' if stop_signal else 'sma_cross'})
+                    quantity = 0; cost = Decimal('0'); stop = None
+            elif not quantity and buy_signal and close_history:
+                # Ukuran dan limit dihitung dari harga yang diketahui sebelum hari ini.
+                prior = cash_value(close_history[-1])
+                planned_stop = cash_value(prior * (Decimal(1) - parameters.stop_fraction))
+                fill = cash_value(reference * (Decimal(1) + parameters.slippage_fraction))
+                if prior > 0 and planned_stop > 0 and planned_stop < prior and fill > planned_stop and fill <= prior:
+                    try:
+                        sizing = PositionSizeInput(equity=cash,cash=cash,entry=prior,stop=planned_stop,risk_fraction=parameters.risk_fraction,max_allocation_fraction=parameters.max_allocation_fraction,buy_fee_fraction=parameters.buy_fee_fraction,sell_fee_fraction=parameters.sell_fee_fraction,slippage_fraction=parameters.slippage_fraction,lot_size=parameters.lot_size,max_liquid_shares=parameters.max_liquid_shares)
+                        candidate = size_position(sizing)['shares']
+                    except ValidationError:
+                        candidate = 0  # Harga/saldo di luar batas kalkulator tidak dieksekusi.
+                    gross = cash_value(fill * candidate)
+                    fee = cash_value(gross * parameters.buy_fee_fraction)
+                    if candidate > 0 and gross + fee <= cash:
+                        cash -= gross + fee; quantity = candidate; cost = gross + fee; stop = planned_stop
+                        trades.append({'date':str(day),'side':'BUY','quantity':quantity,'reference':str(reference),'fill':str(fill),'fee':str(fee),'stop':str(stop),'reason':'sma_cross_limit'})
+            equity = cash_value(cash + quantity * reference)
+            peak = max(peak, equity)
+            drawdown = (peak - equity) / peak if peak else Decimal('0')
+            worst_drawdown = max(worst_drawdown, drawdown)
+            curve.append({'date':str(day),'equity':str(equity)})
+        complete = observed > 0 and unavailable == 0 and len(curve) > 0 and decision_days > 0
+        ending = Decimal(curve[-1]['equity']) if curve else None
+        percent = lambda value: str((value * 100).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP))
+        return {'status':'complete' if complete else 'incomplete', 'bars_in_period':observed, 'bars_unavailable_point_in_time':unavailable, 'decision_days_with_history':decision_days, 'equity_curve':curve, 'trades':trades, 'metrics':{'ending_equity':str(ending) if complete else None, 'return_percent':percent((ending - parameters.initial_cash) / parameters.initial_cash) if complete else None, 'max_drawdown_percent':percent(worst_drawdown) if complete else None, 'wins':wins, 'losses':losses}, 'open_quantity':quantity, 'assumptions':['Sinyal SMA 5/20 menggunakan data yang tersedia sebelum tengah malam Asia/Jakarta pada hari eksekusi.', 'Pembelian memakai limit berdasarkan penutupan terakhir yang sudah diketahui; fill hipotetis menggunakan penutupan hari berikutnya dan slippage.', 'Stop diperiksa dari penutupan yang telah diketahui dan dieksekusi secara hipotetis pada penutupan hari berikutnya; gap dan kerugian aktual dapat lebih besar.', 'Likuiditas adalah batas manual; volume, corporate action, dividen, pajak, perubahan komposisi saham dan antrean order tidak dimodelkan.', 'Data yang diimpor setelah hari simulasi tidak dianggap tersedia secara historis. Cakupan tanggal bursa tidak diverifikasi.']}

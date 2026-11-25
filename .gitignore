@@ -1,0 +1,16 @@
+﻿# Berkas lokal, dependency, cache, dan hasil build tidak masuk repository.
+.venv/
+**/__pycache__/
+**/.pytest_cache/
+frontend/node_modules/
+frontend/dist/
+.env
+.env.*
+!.env.*.example
+*.log
+.npm-cache/
+!.env.example
+newbiestocks-fe/node_modules/
+newbiestocks-fe/dist/
+.legacy-config/
+logs/

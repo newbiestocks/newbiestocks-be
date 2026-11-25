@@ -1,0 +1,329 @@
+# DEVELOPMENT_LOG
+
+Catatan ini wajib diperbarui Codex setiap menyelesaikan pekerjaan yang
+bermakna.
+
+## Project baseline
+
+-   Project: newbiestock
+-   Specification version: 1.0.0
+-   Status: Specification approved; implementation not started.
+-   Date initialized: 2026-11-25
+
+## Final decisions
+
+-   Multi-user with RBAC.
+-   Recommendation + Paper Trading only.
+-   Free-first data providers; paid provider-ready architecture.
+-   Hybrid ML: pretrained models + custom model training.
+-   Vue 3 + Vite, FastAPI, PostgreSQL.
+-   Asia/Jakarta timezone.
+
+## Progress
+
+  -----------------------------------------------------------------------
+  Phase                   Status                  Notes
+  ----------------------- ----------------------- -----------------------
+  Specification           Complete                Final project blueprint
+                                                  prepared
+
+  Phase 1: Foundation     Not started             Repository and runtime
+                                                  setup
+
+  Phase 2: Market Data    Not started             Provider adapters and
+                                                  ingestion
+
+  Phase 3: Portfolio &    Not started             User-isolated portfolio
+  Favorite                                        
+
+  Phase 4: News           Not started             News ingestion and NLP
+  Intelligence                                    
+
+  Phase 5: AI & ML        Not started             Models and
+                                                  recommendation engine
+
+  Phase 6: Paper Trading  Not started             Simulation and
+  & Backtesting                                   deterministic risk
+
+  Phase 7: Notifications  Not started             In-app, Telegram,
+                                                  WhatsApp
+
+  Phase 8: Production     Not started             Security, performance,
+  Readiness                                       deployment
+  -----------------------------------------------------------------------
+
+## Change log
+
+### 2026-11-25 --- Konfigurasi lingkungan
+
+-   Menambahkan template environment development, test, dan production
+    serta aturan agar file konfigurasi lokal tidak masuk repository.
+-   File ditambahkan: `.gitignore` dan tiga file `.env.*.example`;
+    dokumentasi diperbarui di `README.md` dan `DEPLOYMENT.md`.
+-   Tidak ada migrasi database. Template diperiksa secara manual;
+    pengujian runtime belum tersedia karena aplikasi belum dibuat.
+-   Berikutnya: implementasi pemilihan dan validasi environment pada
+    Phase 1, termasuk perlindungan database test.
+
+### 2026-11-25 --- Nama aplikasi
+
+-   Nama aplikasi ditetapkan sebagai **newbiestock**.
+-   File diperbarui: `README.md`, `PROJECT_CONTEXT.md`, dan
+    `DEVELOPMENT_LOG.md`.
+-   Tidak ada perubahan kode atau migrasi database. Pengujian aplikasi
+    belum tersedia; perubahan dokumentasi diperiksa secara manual.
+-   Tahap berikutnya: Phase 1, fondasi repository dan runtime.
+
+### 2026-11-25 --- Specification baseline
+
+-   Confirmed multi-user with role and permission.
+-   Confirmed recommendation and paper trading; no real-money execution.
+-   Confirmed free-first provider strategy, ready for paid providers
+    later.
+-   Confirmed hybrid pretrained + custom-trained ML strategy.
+-   Consolidated product modules, frontend/backend architecture,
+    database concepts, API baseline, ML governance, and deployment
+    guidance.
+-   No application code or database migrations have been implemented
+    yet.
+
+## Rules for future entries
+
+For each update record: - Date. - Phase and task. - Summary of
+changes. - Files added/modified/deleted. - Database migrations. - Tests
+executed and results. - Known issues and decisions needed. - Next step.
+
+Never mark a phase complete solely because files were generated; verify
+runtime and tests.
+
+## 2026-11-25 — Phase 1: fondasi awal
+
+- Menambahkan backend FastAPI, validasi environment, pemeriksaan health/readiness PostgreSQL, kerangka Alembic, frontend Vue/Vite, dan template environment terpisah.
+- Dependensi backend: FastAPI/Uvicorn untuk API, Pydantic Settings untuk konfigurasi, SQLAlchemy/psycopg untuk PostgreSQL, Alembic untuk migrasi, pytest/httpx untuk pengujian. Frontend memakai Vue, Router, Pinia, dan Vite sesuai arsitektur; semua membutuhkan instalasi lokal.
+- Belum ada migrasi tabel, autentikasi, RBAC, atau fitur data pengguna. Database dan akun perlu dibuat oleh administrator secara terpisah. Guard nama database test hanya perlindungan tambahan, bukan isolasi akses.
+- Phase 1 masih berlangsung: koneksi PostgreSQL nyata dan integrasi end-to-end perlu diverifikasi setelah kredensial dan server tersedia.
+- Verifikasi: `python -m compileall -q backend\app backend\tests backend\migrations` berhasil. Instalasi pip gagal karena akses jaringan dibatasi; instalasi npm dihentikan setelah tidak mendapat respons. Karena dependensi belum tersedia, pytest, build frontend, dan pemeriksaan runtime belum dijalankan. PostgreSQL client tersedia, tetapi koneksi server belum diverifikasi.
+- Instalasi dependensi backend dan frontend kini terdeteksi; pytest: 5 lulus dan build Vite berhasil. Skrip `scripts/setup_env.py` ditambahkan untuk memasukkan password database secara lokal dan membuat kunci acak. Koneksi PostgreSQL masih menunggu konfigurasi lokal.
+- Database development dan test terhubung dengan akun masing-masing; Alembic upgrade dijalankan (belum ada revisi aplikasi). Endpoint health/readiness dan proxy frontend mengembalikan HTTP 200. Port backend lokal diubah menjadi 8011 karena port 8000 sudah dipakai proses lain; frontend berjalan pada 5173.
+
+## 2026-11-25 — Identitas dan sesi awal
+
+- Menambahkan migrasi akun, sesi, dan batas percobaan login; endpoint login/me/logout, pembuatan akun melalui CLI, form login, dan konfirmasi logout menggunakan SweetAlert2 11.26.25 (dependency UI tambahan untuk dialog konfirmasi konsisten).
+- Migrasi diterapkan ke database test dan development. Tes pada database test: 6 lulus; build frontend berhasil. Pemeriksaan server aktif: readiness 200 dan /auth/me tanpa sesi 401.
+- Akun pertama harus dibuat secara interaktif oleh pengguna. RBAC, administrasi akun, manajemen sesi, audit, password reset, dan hardening produksi belum tersedia. Data pengguna lain belum diimplementasikan.
+
+## 2026-11-25 — Pendaftaran akun
+
+- Menambahkan endpoint pendaftaran dan form daftar dengan konfirmasi SweetAlert, validasi password, hash, pembatasan percobaan bersama login, dan pemeriksaan email duplikat. Akun belum memiliki verifikasi email atau role; tidak siap untuk pendaftaran publik produksi.
+- Pengujian database test: 7 lulus; build frontend berhasil. Tidak ada migrasi baru.
+
+## 2026-11-25 — Tata letak login dan dashboard
+
+- Memindahkan form login/daftar ke `Login.vue` dengan konten pengantar tetap tersedia; halaman dashboard terpisah di `/`, dengan pengalihan ke `/login` jika belum ada sesi. Konfirmasi logout tetap memakai SweetAlert.
+- Layout desktop menyusun pengantar di kiri dan form di kanan; layar sempit memakai susunan vertikal ringkas. Build frontend berhasil. Pemeriksaan visual interaktif dan ukuran viewport ekstrem belum dilakukan; pada layar terlalu pendek konten dapat bergulir agar tetap bisa diakses.
+
+## 2026-11-25 — Saran password browser
+
+- Menonaktifkan permintaan autocomplete pada form akun dan input login/daftar. Browser atau pengelola password tetap dapat mengabaikan pengaturan ini. Build frontend berhasil.
+
+## 2026-11-25 — Panjang password
+
+- Menyesuaikan minimum password pendaftaran dan pembuatan akun CLI menjadi 8 karakter, termasuk validasi form dan backend.
+- Verifikasi: validasi backend menerima 8 karakter dan menolak 7 karakter; build frontend berhasil.
+
+## 2026-11-25 — Satu file environment
+
+- Menggabungkan konfigurasi ke `.env` dengan `APP_ENV` dan prefix per environment, mempertahankan database dan credential terpisah. File konfigurasi lama disimpan sebagai cadangan dan tidak lagi dibaca; template baru `.env.example` dan skrip setup diperbarui.
+- Pengujian konfigurasi: 6 lulus; koneksi database development dan test terverifikasi dengan akun masing-masing. Tidak ada migrasi database.
+
+## 2026-11-25 — Struktur mengikuti referensi FDS dan nama baru
+
+- Mengganti nama aplikasi menjadi newbiestocks dan tanda logo menjadi N. Backend dipisah menjadi `core`, `db`, dan `modules/auth` (route, schema, service, repository); frontend dipisah menjadi pages, komponen autentikasi, services, shared, dan styles. Folder backend diubah menjadi `newbiestocks-be`.
+- Akun dan database yang ada tetap digunakan. Migrasi skema tidak diperlukan. Pengujian backend test: 8 lulus; build frontend berhasil. Endpoint health dan readiness aktif.
+- Folder frontend masih bernama `frontend` karena sedang terkunci proses Windows; penamaan `newbiestocks-fe` menunggu folder tersebut dilepas.
+
+## 2026-11-25 — Nama folder frontend
+
+- Mengganti nama folder `frontend` menjadi `newbiestocks-fe`, dan memperbarui petunjuk penggunaan serta arsitektur. Tidak ada perubahan database.
+
+## 2026-11-25 — Lokasi konfigurasi backend
+
+- Memindahkan `.env` dan `.env.example` ke `newbiestocks-be`, serta memperbarui pembaca konfigurasi dan skrip setup tanpa mengubah kredensial.
+
+## 2026-11-25 — Penataan folder proyek dan log
+
+- Root hanya berisi folder backend, frontend, dan referensi. Virtual environment, konfigurasi, dan dokumentasi dipindahkan ke backend; konfigurasi lama tetap disimpan sebagai cadangan. Cache frontend dan log dikelompokkan dalam folder aplikasi masing-masing.
+- Tes backend: 8 lulus; build frontend berhasil setelah pemindahan. Tidak ada perubahan database.
+
+## 2026-11-25 — Merapikan dokumen backend
+
+- Menghapus empat dokumen backend yang identik dengan folder referensi. Dokumen operasional dan development log yang berisi pembaruan proyek dipindahkan ke `docs/`; `README.md` dan aturan `AGENTS.md` tetap di root backend.
+- Tidak ada perubahan kode aplikasi atau database; kesamaan empat file dikonfirmasi dengan hash sebelum dihapus.
+
+## 2026-11-25 — Role dan daftar pantauan pribadi
+
+- Menambahkan migrasi `002_rbac` (empat role, permission granular, role User untuk akun lama dan baru) dan `003_favorites` (daftar pantauan berdasarkan user serta permission). Endpoint profil memeriksa `account.view`; seluruh query favorit terikat identitas sesi dan memeriksa `favorite.manage`.
+- Dashboard menampilkan akun dan role serta formulir daftar pantauan dengan status kosong, error, izin ditolak, pagination, dan konfirmasi SweetAlert saat menghapus. Data pasar, validasi emiten, administrasi role, portfolio, dan modul roadmap lainnya belum tersedia.
+- Verifikasi akhir tahap ini: migrasi diterapkan di database test dan development; 9 tes backend lulus termasuk penolakan akses tanpa izin dan isolasi dua akun, build frontend berhasil, readiness HTTP 200, dan endpoint favorites tanpa sesi mengembalikan 401. Tampilan belum diuji secara visual di semua perangkat.
+
+## 2026-11-25 — Data penutupan historis
+
+- Menambahkan migrasi `004_market`, permission `market.view`, endpoint overview yang menampilkan penutupan terakhir per simbol dan sumber, serta impor CSV lokal yang validasi dan tidak menimpa data lama. Simpan provenance sumber, waktu sumber, waktu impor, serta status historical; dashboard menyediakan status kosong/error/izin ditolak dan pagination.
+- Yahoo/yfinance belum diaktifkan: dokumentasi yfinance menyatakan data Yahoo untuk penggunaan pribadi dan hak penggunaan perlu diperiksa; aplikasi multi-user memerlukan sumber yang sesuai lisensi. Tidak ada permintaan data otomatis dan tidak ada harga contoh yang dimasukkan.
+- Migrasi test dan development berhasil, 10 tes backend lulus termasuk impor ulang dan permission; build frontend berhasil. Pengujian visual pada semua ukuran perangkat belum dilakukan.
+
+## 2026-11-25 — Sidebar, tema, dan fondasi portofolio manual
+
+- Menambahkan sidebar responsif dengan mode ringkas, header nama akun dan pilihan tema, serta ikon notifikasi yang dinonaktifkan karena backend notifikasi belum tersedia. Pola layout merujuk FDS; tidak ada klaim notifikasi aktif.
+- Migrasi `005_portfolio` menambahkan portofolio, posisi, transaksi, dan permission. Transaksi manual memakai Decimal, weighted average cost, fee, penguncian, dan request ID idempoten; seluruh query dibatasi user yang login. Tidak ada integrasi broker.
+- Migrasi diterapkan pada database test dan development; 11 tes backend lulus, termasuk rekonsiliasi sederhana, batas nilai, idempotensi, dan isolasi dua pengguna. Build frontend berhasil. Uji visual browser dan seluruh perangkat belum dilakukan. Fitur kas masuk/keluar, reversal, corporate action, harga otomatis, dan modul produk lainnya masih belum selesai.
+
+## 2026-11-25 — Notifikasi transaksi dalam aplikasi
+
+- Migrasi `006_notifications` menambahkan riwayat, unread count, permission dan pembatasan per pemilik. Transaksi portofolio dan notifikasi dicatat secara atomik; retry idempoten tidak menggandakan notifikasi. Header menampilkan daftar dan penanda dibaca, dengan polling 30 detik pada halaman aktif.
+- Migrasi diterapkan pada test dan development; 11 tes lulus termasuk isolasi, unread, CSRF, dan idempotensi; build frontend berhasil. Belum ada WebSocket, channel eksternal atau pengujian visual perangkat.
+
+## 2026-11-25 — Kalkulator risiko deterministik
+
+- Migrasi `007_risk` menambahkan permission; endpoint dan halaman kalkulator long menghitung batas risiko, kas, alokasi, dan likuiditas dari masukan eksplisit dengan Decimal, fee dan slippage. Hasil menyebutkan faktor pembatas dan keterbatasan; tidak membuat order atau memakai ML.
+- Migrasi test/development berhasil; 12 tes backend lulus, termasuk batas kas nol, stop tidak valid, contoh perhitungan, dan authorization. Build frontend berhasil; pengujian visual perangkat belum dilakukan. Kalkulator belum menghitung paparan portofolio atau konsentrasi sektor.
+
+## 2026-11-25 — Keamanan akun dan mutasi kas
+
+- Menambah perubahan sandi dengan verifikasi sandi lama, pembatasan percobaan, dan pencabutan sesi lain dalam satu transaksi. Login dan perubahan sandi mengunci akun yang sama untuk mencegah sesi lama tercipta setelah pencabutan.
+- Migrasi `008_cash` menambah setoran dan penarikan manual dengan histori, saldo terkunci, idempotensi, isolasi pemilik, dan notifikasi. Tidak ada transfer dana sungguhan.
+- Migrasi test dan development berhasil; 13 tes backend lulus, termasuk perubahan sandi/sesi, kas, idempotensi dan isolasi; build frontend berhasil. Uji visual dan pengujian race yang berjalan paralel belum dilakukan.
+
+## 2026-11-25 — Penelusuran saham historis
+
+- Menambahkan endpoint simbol dan riwayat harga dengan filter tanggal/sumber, pagination, permission dan timestamp sumber/impor. Menu Data Saham menampilkan data yang diimpor, label historis dan status kosong; tidak mengklaim daftar simbol sebagai master emiten.
+- 13 tes backend lulus, termasuk filter riwayat dan penolakan akses; build frontend berhasil. Tidak ada migrasi. Pengujian visual perangkat belum dilakukan.
+
+## 2026-11-25 — Indikator historis dasar
+
+- Menambahkan perhitungan SMA 5/20/50 dari satu sumber berdasarkan penutupan terakhir yang tersimpan, provenance dan keadaan data tidak cukup, serta tombol SMA pada halaman Data Saham. Bukan sinyal atau rekomendasi; perhitungan menggunakan histori terbaru dan belum point-in-time untuk backtest.
+- Tidak ada migrasi; 13 tes backend lulus, termasuk SMA dengan data cukup dan tidak cukup, filter dan permission; build frontend berhasil. Uji visual multi-perangkat belum dilakukan.
+
+## 2026-11-25 — Indikator penutupan lanjutan
+
+- Memperluas perhitungan satu sumber menjadi SMA 5/20/50/200, EMA 9/21/50, RSI 14 Wilder dan MACD 12/26/9 dari maksimal 250 observasi. EMA dimulai dari SMA periode awal, RSI datar ditetapkan 50. Tidak ada sinyal atau klaim probabilitas; nilai yang belum cukup data tetap kosong.
+- Tidak ada migrasi; 14 tes backend lulus, termasuk input datar, data tidak cukup dan permission; build frontend berhasil. Perhitungan belum point-in-time untuk backtest; uji visual perangkat belum dilakukan.
+
+## 2026-11-25 — Paper trading manual
+
+- Migrasi `009_paper` menambah akun, posisi, order, dan permission simulasi terpisah. Fill memakai harga input manual, fee/slippage dan pemeriksaan deterministik (`risk/engine.py`) untuk lot, likuiditas input, kas, jumlah posisi, alokasi dan risiko. Stop hanya estimasi; tidak ada koneksi broker, data realtime atau eksekusi stop otomatis. UI dan dokumentasi menyebutkan keterbatasan serta metode book equity.
+- Migrasi pada database test dan development berhasil; 16 tes backend lulus, mencakup isolasi pengguna, batas risiko, fee/slippage, idempotensi dan order. Build frontend berhasil. Uji visual, pengujian race paralel, dan fitur paper trading yang belum ada dijelaskan di README.
+
+## 2026-11-25 — Valuasi portofolio historis
+
+- Menambahkan valuasi per posisi berdasarkan sumber historis yang dipilih, waktu sumber/impor, nilai dan P/L belum terealisasi. Total hanya dihitung jika seluruh posisi memiliki harga. Pembacaan memakai snapshot database konsisten dan permission market/portfolio; harga dan emiten belum diverifikasi, dan belum termasuk fee jual.
+- 17 tes backend lulus, termasuk nilai parsial/lengkap, pemilik, dan dua order paper bersamaan pada batas satu posisi. Build frontend berhasil; belum ada uji visual multi-perangkat.
+
+## 2026-11-25 — Berita GDELT
+
+- Migrasi `010_news` menambah metadata berita, status sinkronisasi dan permission. Adapter GDELT DOC terpisah menggunakan timeout, batas payload, validasi URL, rate limit 30 detik bersama dan deduplikasi; gagal tidak menghapus data. Hanya judul dan link disimpan. UI mencantumkan atribusi GDELT dan membedakan waktu terindeks dari publikasi.
+- 19 tes backend lulus, termasuk adapter transport mock dan permission/cache; build frontend berhasil. Percobaan koneksi asli dari lingkungan ini gagal (`ConnectError`), sehingga integrasi jaringan nyata belum terverifikasi. Sinkronisasi belum dijadwalkan otomatis; sentiment dan pemetaan saham belum tersedia. Sumber ketentuan: https://www.gdeltproject.org/about.html#termsofuse dan https://blog.gdeltproject.org/gdelt-doc-2-0-api-debuts/.
+
+## 2026-11-25 — Administrasi pengguna dan permission
+
+- Migrasi `011_admin` menambah `user.view`, `role.manage`, dan audit perubahan role/permission. Backend memvalidasi ulang sesi dan permission di dalam transaksi yang diserialisasi, mencegah penghapusan Super Admin aktif terakhir serta permission dasar Super Admin. UI dibatasi role tetapi bukan kontrol keamanan.
+- Bootstrap Super Admin pertama tersedia melalui terminal dengan verifikasi sandi dan hanya jika belum ada Super Admin aktif; tidak ada akun yang dipromosikan secara otomatis. Manajemen pengguna belum mencakup pembuatan/deaktivasi akun atau tampilan audit.
+- Migrasi test/development berhasil; 21 tes backend lulus termasuk bootstrap, privilege denial, audit dan guard; build frontend berhasil. Uji visual perangkat dan integrasi penuh browser belum dilakukan.
+
+## 2026-11-25 — Worker berita terpisah
+
+- Memisahkan `sync_once` dan menambahkan worker opsional dengan interval minimal lima menit. Worker tidak berjalan secara otomatis dan tidak memanggil provider dari request halaman; gagal sinkronisasi tidak menghapus data tersimpan.
+- Koneksi GDELT asli tetap belum terverifikasi karena koneksi keluar dari lingkungan ini ditolak; worker belum diaktifkan.
+
+## 2026-11-25 — Backtest SMA point-in-time terbatas
+
+- Migrasi `012_backtest` menambah hasil pribadi, izin dan request idempoten. Strategi SMA 5/20 menggunakan data yang sudah tersedia sebelum hari eksekusi, batas risk engine, fee/slippage dan lot; hasil mencantumkan asumsi, hash dataset, kualitas ketersediaan serta equity curve. Hasil tidak lengkap tidak menampilkan metrik total. Penutupan dan stop hanyalah fill hipotetis, bukan jaminan.
+- Migrasi test/development berhasil; 24 tes backend lulus termasuk look-ahead, gap, idempotensi dan isolasi; build frontend berhasil. Data historis yang baru diimpor tidak otomatis memenuhi point-in-time. Grafik SVG dipakai sementara karena paket TradingView belum terpasang; uji visual browser terhalang penolakan otomatis sandbox.
+
+## 2026-11-25 — Status akun dan tampilan audit
+
+- Migrasi `013_admin_status` menambah permission perubahan status dan pembacaan audit untuk Super Admin. Penonaktifan mencabut sesi akun dalam transaksi yang diaudit; Super Admin aktif terakhir dilindungi. UI konfirmasi status dan halaman audit tetap memeriksa permission di backend.
+- Migrasi test/development berhasil; 24 tes backend lulus termasuk akses ditolak, pencabutan sesi dan audit status; build frontend berhasil. Bootstrap admin pertama masih perlu dijalankan secara lokal oleh pemilik akun; belum ada pembuatan pengguna oleh administrator.
+
+## 2026-11-25 — WebSocket notifikasi
+
+- Menambahkan WebSocket dengan pemeriksaan origin, sesi, permission, batas 50 koneksi per proses, dan pemeriksaan perubahan tiap sekitar 10 detik. Payload hanya sinyal; frontend memulihkan notifikasi melalui REST setelah reconnect dan fallback berkala. Sesi yang dicabut ditolak pada pemeriksaan berikutnya.
+- 25 tes backend lulus termasuk origin serta pencabutan sesi WebSocket; build frontend berhasil. Proxy Vite diuji menolak WebSocket tanpa sesi. Browser UI otomatis masih terhalang peninjau izin sandbox; load test dan reverse proxy production belum diuji.
+
+## 2026-11-25 — Screener dan kalender historis
+
+- Menambahkan filter RSI 14 dan hubungan SMA 5/20 dari satu sumber, dibatasi 25 simbol per batch dengan status data tidak cukup. Ini bukan sinyal atau rekomendasi. Menambahkan migrasi `014_calendar`, impor CSV atomik dan kalender berizin dengan sumber, zona waktu serta timestamp impor.
+- Migrasi test/development berhasil; 27 tes backend lulus termasuk filter, kalender, validasi zona waktu, isolasi permission dan impor atomik/duplikat. Build frontend berhasil; jadwal harus diperiksa pada sumber dan tidak disinkronisasi otomatis. Uji visual browser belum dilakukan.
+
+## 2026-11-25 — Fundamental point-in-time
+
+- Migrasi `015_fundamental` menambah observasi fundamental berversi dengan sumber, unit, waktu tersedia dan waktu impor. Impor CSV memvalidasi tipe, URL dan precision, atomik serta tidak menimpa versi lama; endpoint point-in-time hanya mengembalikan data yang telah tersedia dan diimpor pada waktu acuan. Halaman Fundamental menunjukkan provenance dan keadaan kosong.
+- Migrasi test/development berhasil; 28 tes backend lulus termasuk koreksi versi, import atomik, duplikasi, waktu tersedia/impor, dan permission. Build frontend berhasil. Nilai belum diverifikasi atau diturunkan otomatis; UI visual belum diuji dalam browser.
+
+## 2026-11-25 — Opt-in notifikasi per pengguna
+
+- Migrasi `016_notification_settings` menambahkan pilihan in-app yang awalnya nonaktif serta audit perubahan. Peristiwa portofolio, kas dan paper hanya membuat notifikasi baru jika pemilik mengaktifkannya; riwayat lama tidak dihapus. UI pengaturan menggunakan konfirmasi dan permission backend.
+- Migrasi test/development berhasil; 28 tes backend lulus termasuk opt-in, opt-out, audit dan isolasi pengguna; build frontend berhasil. Channel eksternal belum tersedia.
+
+## 2026-11-25 — Registry dan baseline model riset; ikon Lucide
+
+- Migrasi `017_model_registry` menambah registry model riset dan permission. Training logistik dijalankan terpisah dari web, menggunakan fitur point-in-time, target lima observasi, holdout kronologis dengan purge dan normalisasi train-only. Tidak ada model terlatih otomatis, kalibrasi, inference atau rekomendasi; metadata menyatakan status research.
+- Sidebar, header, tema, logout dan bel notifikasi menggunakan `lucide-vue-next` yang telah dipasang pengguna. Memperbaiki sejumlah karakter pemisah tampilan yang sebelumnya rusak.
+- Migrasi test/development berhasil; pengujian baseline dan CLI pada dataset test sintetis berhasil, build frontend berhasil. Pengujian visual browser terhalang penolakan otomatis sandbox; model pretrained, walk-forward, kalibrasi, dan sinyal belum tersedia.
+
+## 2026-11-25 — Penyesuaian pilihan database
+
+- Pengguna meminta satu database aplikasi bernama `newbie_stocks` dan tidak ingin database test. Nilai `TEST_DATABASE_URL` telah dikosongkan, sehingga test tidak diarahkan ke data aplikasi. Template dan skrip setup menggunakan nama database baru; tidak ada schema test yang dibuat dan tidak ada test dijalankan pada perubahan ini.
+- Database aktif masih `newbiestock_dev`. Script `scripts/unify_database.py` disiapkan untuk rename dengan administrator PostgreSQL; penggantian belum dilakukan karena koneksi DBeaver masih aktif dan sandi administrator hanya bisa dimasukkan lokal.
+
+## 2026-11-25 — Penyesuaian navigasi FDS
+
+- Status sidebar ringkas disimpan di browser; popover notifikasi menutup saat klik di luar atau Escape dan mengembalikan fokus ke tombol. Tidak ada pengujian yang dijalankan atas permintaan pengguna.
+
+## 2026-11-25 — Database aplikasi newbie_stocks
+
+- Database development diganti dari `newbiestock_dev` menjadi `newbie_stocks` tanpa menghapus tabel. `DEVELOPMENT_DATABASE_URL` diperbarui dan `TEST_DATABASE_URL` dikosongkan sesuai permintaan; tidak membuat database/schema test baru.
+- Backend dinyalakan kembali; koneksi menunjukkan database `newbie_stocks` dengan migrasi `017_model_registry`. Tidak menjalankan test atas permintaan pengguna.
+
+## 2026-11-25 — Tandai semua notifikasi dibaca
+
+- Menambahkan endpoint dan aksi konfirmasi untuk menandai seluruh notifikasi milik akun aktif sebagai dibaca. Tidak ada migrasi dan tidak menjalankan test atas permintaan pengguna; backend dinyalakan ulang.
+
+## 2026-11-25 — Ringkasan status data
+
+- Menambahkan status impor dan sinkronisasi pada dashboard dengan permission backend. Waktu impor tidak diklaim sebagai harga realtime. Tidak ada migrasi dan tidak menjalankan test/build atas permintaan pengguna; backend dinyalakan ulang.
+
+## 2026-11-25 — Pengelolaan sesi
+
+- Migrasi `018_sessions` menambah UUID acak pada sesi tanpa mengekspos token. Endpoint dan UI menampilkan serta mencabut hanya sesi pemilik dengan permission, origin dan konfirmasi; sesi saat ini menghapus cookie ketika dicabut.
+- Migrasi diterapkan ke `newbie_stocks` dan backend dinyalakan ulang. Tidak menjalankan test atau build atas permintaan pengguna; pengelolaan sesi belum diverifikasi secara end-to-end.
+
+## 2026-11-25 — Grafik historis per sumber
+
+- Menambahkan grafik penutupan pada halaman Data Saham dengan memanfaatkan komponen grafik yang sama dengan backtest; grafik hanya memakai satu sumber yang dipilih dan halaman hasil aktif. Menambahkan peringatan mata uang/simbol pada backtest.
+- Tidak ada migrasi; tidak menjalankan test atau build atas permintaan pengguna. Visualisasi browser belum diverifikasi.
+
+## 2026-11-25 — Panduan pemeliharaan
+
+- Menambahkan `docs/PANDUAN_KODE.md` untuk menjelaskan struktur, alur login/RBAC, database, sumber data, simulasi, risiko, model dan notifikasi. Tidak ada perubahan database atau pengujian.
+- Memperbarui rujukan dokumen pada `newbiestocks-fe/AGENTS.md` agar menunjuk folder referensi dan development log yang benar.
+- Konfigurasi production database juga dikosongkan agar tidak diam-diam menunjuk database lain atau data development; hanya database aplikasi `newbie_stocks` yang aktif pada konfigurasi lokal.
+
+## 2026-11-25 — Tema per akun
+
+- Migrasi `019_user_settings` menambah pilihan tema per pengguna, permission dan audit before/after. Header menggunakan pengaturan akun jika tersedia dan tetap memakai preferensi browser sebagai nilai awal. Perubahan memeriksa origin dan permission backend.
+- Migrasi diterapkan ke `newbie_stocks` dan backend dinyalakan ulang. Tidak menjalankan test atau build atas permintaan pengguna; sinkronisasi tema lintas perangkat belum diverifikasi secara end-to-end.
+
+## 2026-11-25 — Pembatalan transaksi dan mutasi kas portofolio (backend)
+
+- Migrasi `020_portfolio_reversal`: kolom `reversal_of` dan `reversal_reason` pada `portfolio_transaction` dan `portfolio_cash_entry`, indeks unik parsial (satu entri hanya bisa dibatalkan sekali), serta tabel `portfolio_audit` (before/after, alasan, pelaku). Downgrade ditolak jika sudah ada entri pembalik.
+- Baris asli tidak pernah diubah atau dihapus. Pembatalan membuat entri pembalik (BUY menjadi SELL, SELL menjadi BUY, setoran menjadi penarikan dan sebaliknya) dengan harga, jumlah, dan fee yang sama; `realized_pnl` pembalik adalah negasi aslinya.
+- Aturan transaksi saham: hanya transaksi efektif terbaru per simbol yang boleh dibatalkan (urutan LIFO), supaya posisi, biaya rata-rata, dan kas kembali persis. Pembatalan penjualan ditolak bila kas tidak cukup; pembatalan setoran ditolak bila membuat kas negatif. Entri pembalik tidak bisa dibatalkan lagi.
+- Endpoint baru: `POST /portfolios/{id}/transactions/{tid}/reversal`, `POST /portfolios/{id}/cash-entries/{eid}/reversal` (permission `portfolio.manage`, cek origin, `request_id` untuk idempotensi, alasan wajib) dan `GET /portfolios/{id}/audit` (`portfolio.view`). Respons daftar transaksi dan kas menambah `reversal_of`, `reversal_reason`, `reversed_by`, `reversible`; field lama tidak berubah. Valuasi tidak diubah karena membaca posisi dan kas yang sudah dikoreksi.
+- Tanpa permission baru. Migrasi belum diterapkan ke `newbie_stocks`. Tidak menjalankan test atau build atas permintaan pengguna; hanya pemeriksaan sintaks Python. Frontend belum dikerjakan.
+
+## 2026-11-25 — Frontend pembatalan portofolio dan dashboard bergrafik
+
+- Halaman Portofolio: kolom Status dan Aksi pada riwayat transaksi dan mutasi kas; tombol Batalkan (ikon Lucide Undo2) membuka SweetAlert dengan alasan wajib, memakai satu `request_id` per percobaan. Entri yang sudah dibatalkan diberi label, entri pembalik menampilkan rujukan, dan panel "Jejak pembatalan" membaca `GET /portfolios/{id}/audit`. Tombol aktif sesuai field `reversible` dari backend; aturan akhir tetap diperiksa server.
+- Dashboard: komponen baru `PortfolioSummary` (kartu Kas, biaya perolehan posisi, jumlah posisi, dan diagram komposisi) dan `BarChart` yang dapat dipakai ulang. Komposisi memakai biaya perolehan dari catatan manual, bukan nilai pasar. Total dijumlah dalam sen (BigInt). Header dirapikan; grafik harga, tabel pasar, status data, dan pantauan tetap dipakai ulang. Tanpa dependensi baru; warna lewat token tema.
+- Tidak menjalankan test atau build atas permintaan pengguna; hanya pemeriksaan sintaks script dan keseimbangan tag. Tampilan browser, mode gelap, dan responsif belum diverifikasi visual.
