@@ -27,7 +27,7 @@ The repository already contains `app.modules.market.providers.yahoo_finance` and
 .\.venv\Scripts\python.exe -m scripts.market.sync_free_universe .\data\idx_issuer_universe.csv
 ```
 
-The CSV must contain one of these headers: `symbol`, `ticker`, `kode_emiten`, `kode_saham`, or `kode`. The runner deduplicates symbols, adds the Yahoo `.JK` suffix through the existing adapter, processes sequentially, and reports failed tickers. It never fabricates a missing universe or falls back to a paid endpoint. The actual universe completeness depends on the official input file and Yahoo ticker coverage.
+The CSV must contain one of these headers: `symbol`, `ticker`, `kode_emiten`, `kode_saham`, or `kode`. The runner deduplicates symbols, adds the Yahoo `.JK` suffix through the existing adapter, processes sequentially with a 1.5-second default pause, refreshes a seven-day overlap from the last stored session after the initial one-year history, and reports failed tickers. It never fabricates a missing universe or falls back to a paid endpoint. The actual universe completeness depends on the official input file and Yahoo ticker coverage.
 
 To check a small subset before a full run, use `--limit 10`. This is an operator-controlled smoke run, not a claim that all IDX stocks were collected.
 
@@ -50,7 +50,7 @@ Replace the example with a real HTTPS RSS/Atom URL whose publisher permits feed 
 7. Generate balanced analysis only for symbols meeting minimum data-quality and history requirements.
 8. Publish after validation. If required inputs are incomplete, publish `NO SIGNAL` with the reason.
 
-The technical Signal Engine now publishes a conservative `BUY`, `HOLD`, `SELL`, or `NO SIGNAL` decision per imported active symbol and provider. It requires at least 50 observations, fresh data (maximum five calendar days), and SMA20/SMA50/RSI/MACD/volume confirmation. Same-session provider closes differing by more than 2% are blocked as `NO SIGNAL`; prices are never averaged. The score is a transparent technical heuristic, not a trained model. Fundamental scores, article sentiment, macro regime, liquidity, corporate actions, and an authoritative exchange calendar are not yet integrated into the signal score. These remain explicit caveats, not assumed inputs. The target trading date remains null until a verified IDX trading calendar is integrated.
+The technical Signal Engine now publishes a conservative `BUY`, `HOLD`, `SELL`, or `NO SIGNAL` decision per imported active symbol and provider. It requires at least 50 observations, fresh data (maximum five calendar days), and SMA20/SMA50/RSI/MACD/volume confirmation. Same-session provider closes differing by more than 2% are blocked as `NO SIGNAL`; prices are never averaged. The score is a transparent technical heuristic, not a trained model. Existing point-in-time fundamental scores are used as a small optional confirmation when available; conflicting fundamental sources more than 25 points apart result in `NO SIGNAL`. Article sentiment, macro regime, liquidity, corporate actions, and an authoritative exchange calendar are not yet integrated into the signal score. These remain explicit caveats, not assumed inputs. The target trading date remains null until a verified IDX trading calendar is integrated.
 
 ## Nightly pipeline and API
 
