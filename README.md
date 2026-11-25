@@ -331,3 +331,8 @@ Migrasi draft `023_xbrl_ingestion` menyiapkan tabel dokumen dan fakta mentah. **
 ## XBRL interim period reconciliation
 
 `review_xbrl_interim_periods.py` meninjau context durasi kumulatif YTD dan menghasilkan kandidat delta antar-periode dengan provenance dan waktu publikasi kedua filing. Delta tidak disetujui sebagai nilai kuartal secara otomatis. Tambahkan `fiscal_year_start` dan `period_basis` pada manifest. Panduan: [docs/XBRL_INTERIM_PERIOD_RECONCILIATION.md](docs/XBRL_INTERIM_PERIOD_RECONCILIATION.md).
+
+
+## XBRL TTM candidate review
+
+`review_xbrl_ttm.py` menyusun kandidat trailing twelve months dari empat delta durasi yang tepat berurutan, konsisten secara emiten/konsep/unit/dimensi/scope/taxonomy, dan dapat melintasi batas tahun buku. Hasil tetap review-only dan runtime-ineligible. Panduan: [docs/XBRL_TTM_REVIEW.md](docs/XBRL_TTM_REVIEW.md).
