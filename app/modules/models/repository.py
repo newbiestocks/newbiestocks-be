@@ -23,3 +23,14 @@ def get_model(model_id):
     with get_engine().connect() as connection:
         row = connection.execute(text("SELECT id,version,model_type,status,symbol,source,feature_version,training_cutoff,dataset_hash,artifact_hash,evaluation,created_at FROM model_registry WHERE id=:id"), {'id':model_id}).mappings().first()
         return dict(row) if row else None
+
+
+def get_model_for_preview(model_id):
+    """Artifact lengkap hanya dibaca untuk preview riset dengan pemeriksaan hash di service."""
+    with get_engine().connect() as connection:
+        row = connection.execute(text("""
+            SELECT id, version, model_type, status, symbol, source, feature_version,
+                   training_cutoff, dataset_hash, artifact_hash, artifact, evaluation, created_at
+            FROM model_registry WHERE id=:id
+        """), {"id": model_id}).mappings().first()
+        return dict(row) if row else None
