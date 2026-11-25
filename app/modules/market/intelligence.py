@@ -50,7 +50,7 @@ def evaluate_symbol(symbol: str, source: str, signal_date: date | None = None):
         difference = abs(this_close - other_close) / ((this_close + other_close) / Decimal("2")) * Decimal("100")
         if difference > SOURCE_PRICE_TOLERANCE_PERCENT:
             return _no_signal(symbol, source, as_of, market_date, source_timestamp,
-                f"Konflik harga lintas sumber {difference:.2f}% pada sesi yang sama; batas toleransi {SOURCE_PRICE_TOLERANCE_PERCENT}%.")
+                f"Konflik harga lintas sumber {difference:.2f}% pada sesi yang sama; batas toleransi {SOURCE_PRICE_TOLERANCE_PERCENT}%.", "invalid")
 
     snapshot = service.calculate_indicator_snapshot(rows)
     if not snapshot:
@@ -145,7 +145,7 @@ def evaluate_symbol(symbol: str, source: str, signal_date: date | None = None):
     fundamental_values = [Decimal(str(item["score"])) for item in fundamental_rows]
     if len(fundamental_values) > 1 and max(fundamental_values) - min(fundamental_values) > Decimal("25"):
         return _no_signal(symbol, source, as_of, market_date, source_timestamp,
-            "Skor fundamental lintas sumber berbeda lebih dari 25 poin; perlu rekonsiliasi.")
+            "Skor fundamental lintas sumber berbeda lebih dari 25 poin; perlu rekonsiliasi.", "invalid")
     if fundamental_values:
         fundamental_score = sum(fundamental_values, Decimal("0")) / Decimal(len(fundamental_values))
         source_labels = ", ".join(sorted({item["source"] for item in fundamental_rows}))
