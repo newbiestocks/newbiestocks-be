@@ -196,11 +196,22 @@ def calculate(rows, market, sector_profiles):
                 continue
             if anchor["period_type"] == "duration":
                 pass
-        if net_income and equity and same_period(net_income, equity) and equity["_value"] > ZERO:
-            results.append(emit(symbol, "roe", net_income["_value"] / equity["_value"] * 100,
-                                "percent", [net_income, equity],
-                                "net_income / ending_equity * 100",
-                                ["Uses ending equity, not average equity; review policy may require opening/closing average."]))
+        if net_income and net_income["period_type"] == "duration":
+            opening_date = net_income["_start"].fromordinal(net_income["_start"].toordinal() - 1)
+            equity_points = [x for x in rows if x["symbol"] == symbol and x["metric"] == "equity"
+                             and x["period_type"] == "instant"
+                             and x["_end"] in (opening_date, net_income["_end"])
+                             and x["report_scope"] == net_income["report_scope"]
+                             and x.get("currency") == net_income.get("currency")]
+            opening = next((x for x in equity_points if x["_end"] == opening_date), None)
+            closing = next((x for x in equity_points if x["_end"] == net_income["_end"]), None)
+            if opening and closing and opening["_value"] + closing["_value"] > ZERO:
+                average_equity = (opening["_value"] + closing["_value"]) / Decimal("2")
+                results.append(emit(symbol, "roe", net_income["_value"] / average_equity * 100,
+                                    "percent", [net_income, opening, closing],
+                                    "net_income / average(opening_equity, closing_equity) * 100",
+                                    ["Requires opening and closing instant equity for the exact income period.",
+                                     "Review accounting policy, equity movements and attribution to owners."]))
         if liabilities and equity and same_period(liabilities, equity) and equity["_value"] > ZERO:
             if profile in ("banking", "insurance", "securities"):
                 issues.append({"symbol": symbol, "issue": "generic_der_not_applicable_without_sector_specific_policy"})
