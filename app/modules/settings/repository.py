@@ -15,11 +15,22 @@ def get_settings(uid):
     with get_engine().connect() as connection:
         row = connection.execute(
             text("""SELECT theme, price_source, fundamental_source
-                FROM user_setting WHERE user_id=:uid"""),
+                FROM user_setting u
+                LEFT JOIN user_source_preference p USING (user_id)
+                WHERE u.user_id=:uid"""),
             {"uid": uid},
         ).mappings().first()
         if not row:
-            return {"theme": None, "price_source": None, "fundamental_source": None}
+            preference = connection.execute(
+                text("""SELECT price_source, fundamental_source
+                    FROM user_source_preference WHERE user_id=:uid"""),
+                {"uid": uid},
+            ).mappings().first()
+            return {
+                "theme": None,
+                "price_source": preference["price_source"] if preference else None,
+                "fundamental_source": preference["fundamental_source"] if preference else None,
+            }
         return dict(row)
 
 
@@ -55,8 +66,8 @@ def set_source_preferences(uid, price_source, fundamental_source):
             {"key": f"user-setting:{uid}"},
         )
         connection.execute(
-            text("""INSERT INTO user_setting(user_id,theme,price_source,fundamental_source)
-                VALUES (:uid,'light',:price_source,:fundamental_source)
+            text("""INSERT INTO user_source_preference(user_id,price_source,fundamental_source)
+                VALUES (:uid,:price_source,:fundamental_source)
                 ON CONFLICT(user_id) DO UPDATE SET
                     price_source=EXCLUDED.price_source,
                     fundamental_source=EXCLUDED.fundamental_source,
