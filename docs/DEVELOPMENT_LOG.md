@@ -492,3 +492,13 @@ runtime and tests.
 - Nilai asli tidak diubah/dibulatkan dan tidak ada konversi skala atau unit otomatis.
 - Tidak ada koneksi database, request jaringan, data dummy, test/lint/build, atau migrasi.
 - Belum ada validasi terhadap paket taxonomy dan filing IDX nyata; hasil belum untuk fundamental scoring atau sinyal transaksi.
+
+
+## 2026-11-25 — Registry mapping akun XBRL per sektor
+
+- Menambahkan validator registry mapping QName taxonomy ke metrik fundamental per sektor.
+- Registry diikat ke fingerprint himpunan konsep taxonomy dan metadata versi/entry point; mismatch menjadi error.
+- Mapping approved wajib memiliki evidence, reviewer, timestamp, periodType, unit policy, dan dimensions policy.
+- Mencegah konflik dua konsep untuk satu pasangan sektor/metrik tanpa aturan agregasi eksplisit.
+- Tidak mengisi mapping IDX spekulatif; belum ada paket taxonomy resmi dan filing nyata yang diverifikasi pada tahap ini.
+- Tidak ada database write, jaringan, dummy data, test/lint/build, atau migrasi.
