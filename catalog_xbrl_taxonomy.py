@@ -555,12 +555,22 @@ def build_dimension_network(relationships, concepts, max_paths=10000, max_depth=
             "target_role": arc.get("target_role"),
             "effective": True,
         })
+    effective_dimension_defaults = [
+        {
+            "link_role": arc.get("link_role"),
+            "dimension": arc.get("source"),
+            "member": arc.get("target"),
+        }
+        for arc in effective
+        if (arc.get("arcrole") or "").rsplit("/", 1)[-1] == "dimension-default"
+    ]
 
     return {
         "effective_arc_count": len(effective),
         "suppressed_arc_count": len(suppressed),
         "hypercube_binding_count": len(hypercube_bindings),
         "hypercube_bindings": hypercube_bindings,
+        "effective_dimension_defaults": effective_dimension_defaults,
         "dimension_path_count": len(paths),
         "dimension_paths_truncated": truncated,
         "dimension_paths": paths,
