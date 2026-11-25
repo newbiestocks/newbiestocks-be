@@ -350,3 +350,7 @@ Preview mewajibkan klasifikasi issuer dan filing yang disetujui, taxonomy finger
 ### Fundamental calculation engine (review only)
 
 `calculate_fundamental_metrics.py` menghitung kandidat ROE berbasis rata-rata ekuitas awal/akhir periode, DER generik dengan pembatasan sektor, growth periode berdurasi yang bersebelahan, PER, dan PBV dari observasi approved. Semua hasil tetap `needs_human_review` dan `runtime_eligible=false`; tidak ada database/provider access. Panduan: [docs/FUNDAMENTAL_CALCULATION_ENGINE.md](docs/FUNDAMENTAL_CALCULATION_ENGINE.md).
+
+### Unified stock scoring (review only)
+
+`unified_stock_scoring.py` menggabungkan domain score fundamental, technical, valuation, dan risk dengan bobot/threshold policy yang disetujui per sektor. Tidak ada bobot atau threshold default yang ditebak. Skor risk wajib, coverage ditampilkan, dan risk veto dapat menahan kandidat BUY/HOLD. Semua label tetap review-only dan runtime-ineligible. Panduan: [docs/UNIFIED_STOCK_SCORING.md](docs/UNIFIED_STOCK_SCORING.md).
