@@ -48,13 +48,13 @@ No schema migration was added for PRs #35–#40; those changes reuse the existin
 4. Take a PostgreSQL backup and verify the backup file is non-empty.
 5. Confirm the active database and Alembic state.
 
-Example PowerShell commands from `D:\\Diki\\Project\\IDXStock\\newbiestocks-be`:
+Example PowerShell commands from `D:\Diki\Project\IDXStock\newbiestocks-be`:
 
 ```powershell
 # Inspect the configured Alembic state
-.\\.venv\\Scripts\\python.exe -m alembic current
-.\\.venv\\Scripts\\python.exe -m alembic heads
-.\\.venv\\Scripts\\python.exe -m alembic history --verbose
+.\.venv\Scripts\python.exe -m alembic current
+.\.venv\Scripts\python.exe -m alembic heads
+.\.venv\Scripts\python.exe -m alembic history --verbose
 
 # Inspect the database identity using psql if available
 psql -h localhost -p 5432 -U newbiestock_dev -d newbie_stocks -c "SELECT current_database(), current_user;"
@@ -67,14 +67,14 @@ If the database is not at a known revision, or its schema was modified manually,
 Example backup (adapt the host/user flags to the local PostgreSQL installation):
 
 ```powershell
-pg_dump --host localhost --port 5432 --username newbiestock_dev --dbname newbie_stocks --format=custom --no-owner --file .\\backup-newbie-stocks-before-upgrade.dump
+pg_dump --host localhost --port 5432 --username newbiestock_dev --dbname newbie_stocks --format=custom --no-owner --file .\backup-newbie-stocks-before-upgrade.dump
 ```
 
 After verifying the backup and confirming that the intended branch contains revisions 001–025:
 
 ```powershell
-.\\.venv\\Scripts\\python.exe -m alembic upgrade head
-.\\.venv\\Scripts\\python.exe -m alembic current
+.\.venv\Scripts\python.exe -m alembic upgrade head
+.\.venv\Scripts\python.exe -m alembic current
 ```
 
 The expected current revision is `025_issuer_classification` for this feature set.
