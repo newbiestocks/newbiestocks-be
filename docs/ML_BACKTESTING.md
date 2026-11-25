@@ -4,7 +4,7 @@
 
 - \`POST /api/v1/backtests\` menjalankan simulasi milik pengguna yang memiliki permission \`backtest.run\`.
 - \`GET /api/v1/backtests\` dan \`GET /api/v1/backtests/{run_id}\` hanya menampilkan hasil milik pengguna aktif.
-- Engine saat ini: \`sma_5_20_point_in_time_v2\`.
+- Versi strategi: `sma_5_20_point_in_time_v3`, `ema_9_21_point_in_time_v1`, dan `rsi_14_reversion_point_in_time_v1`.
 - Data harga dibaca dari satu simbol dan satu source; tidak mencampur provider.
 - Input periode maksimum 730 hari dan data dibatasi 1.000 baris per simulasi.
 - Hasil menyertakan hash dataset, waktu sumber, waktu fetch, equity curve, trade ledger, dan asumsi.
@@ -17,7 +17,7 @@ Benchmark buy-and-hold memakai asumsi biaya masuk dan tidak memasukkan biaya lik
 
 ### Batasan simulasi
 
-- Sinyal SMA memakai data yang tersedia sebelum sesi eksekusi; fill menggunakan close hari eksekusi dengan slippage hipotetis.
+- Sinyal strategi terpilih memakai data yang tersedia sebelum sesi eksekusi; fill menggunakan close hari eksekusi dengan slippage hipotetis.
 - Stop diperiksa dari close yang telah diketahui sebelumnya dan dieksekusi pada close sesi berikutnya; gap dapat memperbesar kerugian.
 - Tidak ada order book, antrean, partial fill, market impact, pajak, corporate action, dividen, atau rekonstruksi ticker berubah/delisting.
 - Benchmark dan strategi bukan proyeksi atau jaminan hasil masa depan.
