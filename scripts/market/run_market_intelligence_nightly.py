@@ -32,7 +32,7 @@ def seconds_until_today(hour, minute):
 
 
 def run_command(command, label):
-    print(f"\\n=== {label} ===", flush=True)
+    print(f"\n=== {label} ===", flush=True)
     result = subprocess.run(command, check=False)
     print(f"{label}: {'OK' if result.returncode == 0 else 'GAGAL'} (exit={result.returncode})", flush=True)
     return result.returncode == 0
