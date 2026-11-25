@@ -40,7 +40,7 @@ def limit_attempts(client, identity=None):
 
 def register(email, password):
     email = email.strip().lower()
-    if not re.fullmatch(r"[^\\s@]+@[^\\s@]+\\.[^\\s@]+", email):
+    if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email):
         raise HTTPException(422, "Format email tidak valid")
     try:
         repository.create_user(email, hash_password(password))
