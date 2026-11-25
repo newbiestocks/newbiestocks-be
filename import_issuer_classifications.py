@@ -61,6 +61,8 @@ def load_csv(path):
             if effective_to and effective_to < effective_from:
                 raise ValueError(f"Baris {line}: effective_to sebelum effective_from")
             available_at = parse_timestamp(raw["available_at"].strip(), "available_at", line)
+            if available_at is None:
+                raise ValueError(f"Baris {line}: available_at wajib diisi")
             published_at = parse_timestamp(raw.get("source_published_at", "").strip(), "source_published_at", line)
             now = datetime.now(timezone.utc)
             if available_at > now:
