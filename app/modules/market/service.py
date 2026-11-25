@@ -92,7 +92,10 @@ def calculate_indicator_snapshot(rows):
 
 def technical_indicators(symbol, source):
     from . import repository
-    rows = repository.recent_closes(symbol, source)
+    rows = [dict(row) for row in repository.recent_closes(symbol, source)]
+    if rows:
+        rows[0].setdefault("symbol", symbol)
+        rows[0].setdefault("source", source)
     snapshot = calculate_indicator_snapshot(rows)
     if snapshot is None:
         return None
