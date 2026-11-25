@@ -2,8 +2,8 @@
 
 ## Backtest API
 
-- \`POST /api/v1/backtests\` menjalankan simulasi milik pengguna yang memiliki permission \`backtest.run\`.
-- \`GET /api/v1/backtests\` dan \`GET /api/v1/backtests/{run_id}\` hanya menampilkan hasil milik pengguna aktif.
+- `POST /api/v1/backtests` menjalankan simulasi milik pengguna yang memiliki permission `backtest.run`.
+- `GET /api/v1/backtests` dan `GET /api/v1/backtests/{run_id}` hanya menampilkan hasil milik pengguna aktif.
 - Versi strategi: `sma_5_20_point_in_time_v3`, `ema_9_21_point_in_time_v1`, dan `rsi_14_reversion_point_in_time_v1`.
 - Data harga dibaca dari satu simbol dan satu source; tidak mencampur provider.
 - Input periode maksimum 730 hari dan data dibatasi 1.000 baris per simulasi.
@@ -27,9 +27,9 @@ Benchmark buy-and-hold memakai asumsi biaya masuk dan tidak memasukkan biaya lik
 
 Training CLI:
 
-\`\`\`powershell
+```powershell
 .\.venv\Scripts\python.exe .\train_model.py --symbol BBCA --source api.co.id --version logistic-bbca-v2
-\`\`\`
+```
 
 Perintah hanya contoh pemanggilan; training tidak dijalankan dalam perubahan ini. Gunakan hanya jika dataset lokal memiliki observasi point-in-time yang cukup.
 
@@ -45,7 +45,7 @@ Evaluasi:
 - Expanding-window walk-forward tiga fold, dengan purge label yang menyeberangi awal test fold.
 - Accuracy, precision/recall positif, Brier score belum terkalibrasi, confusion matrix, dan majority-class baseline.
 - Scaling fitur dipelajari hanya dari training fold.
-- Model tetap status \`research\`; probabilitas belum dikalibrasi dan bukan prediksi yang diaktifkan.
+- Model tetap status `research`; probabilitas belum dikalibrasi dan bukan prediksi yang diaktifkan.
 
 Minimal 100 sampel point-in-time dibutuhkan untuk training; tiap fold walk-forward memerlukan sekurang-kurangnya 60 sampel train dan 20 sampel test serta dua kelas label. Fold yang tidak memenuhi syarat ditandai skipped, bukan dipaksakan.
 
