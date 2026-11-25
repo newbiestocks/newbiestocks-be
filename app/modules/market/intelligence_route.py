@@ -16,8 +16,9 @@ def get_signals(
     newbiestock_session: str | None = Cookie(default=None),
 ):
     service.authorize(newbiestock_session)
-    rows = intelligence.list_signals(signal_date, signal, limit, offset)
-    return {"data": rows, "meta": {"signal_date": signal_date, "signal": signal, "limit": limit, "offset": offset}}
+    rows = intelligence.list_signals(signal_date, signal, limit + 1, offset)
+    has_more = len(rows) > limit
+    return {"data": rows[:limit], "meta": {"signal_date": signal_date, "signal": signal, "limit": limit, "offset": offset, "has_more": has_more}}
 
 
 @router.get("/signals/{symbol}")
