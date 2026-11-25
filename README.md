@@ -63,9 +63,17 @@ Migrasi `002_rbac` membuat role `User`, `Analyst`, `Admin`, dan `Super Admin` se
 
 Migrasi `003_favorites` menambahkan daftar pantauan per pengguna dan permission `favorite.manage`. `GET /api/v1/favorites` mendukung `limit` (1–100) dan `offset`; `POST /api/v1/favorites` menambahkan `{ "symbol": "BBCA" }`, dan `DELETE /api/v1/favorites/{symbol}` menghapus kode milik sesi aktif. Operasi perubahan memerlukan origin yang diizinkan. Kode belum diverifikasi terhadap master emiten, dan belum menampilkan harga atau rekomendasi. Endpoint tidak menerima user ID dari client.
 
-## Data pasar historis lokal
+## Data pasar historis dan provider IDX
 
-Data historis dapat diimpor menggunakan CSV dari sumber yang pengguna memiliki hak untuk gunakan. Formatnya:
+Data historis dapat diimpor menggunakan CSV dari sumber yang pengguna memiliki hak untuk gunakan. Untuk pengambilan otomatis awal, backend mendukung API Saham Indonesia dari Api.co.id melalui endpoint Daily. Provider menyatakan paket Free memiliki 500 hit/bulan dan endpoint Daily menyediakan OHLCV historis dengan pagination; kuota dihitung per request yang berhasil. Data disalurkan dari pihak ketiga (laboon.id), bukan data resmi BEI, sehingga kelengkapan dan akurasi mengikuti provider dan wajib diverifikasi. Jangan gunakan untuk pelaporan atau eksekusi transaksi; untuk kebutuhan resmi, gunakan data BEI/broker berlisensi. Data Daily dapat disesuaikan untuk stock split dan bonus issue menurut dokumentasi provider.
+
+Simpan API key hanya di `newbiestocks-be/.env` pada `DEVELOPMENT_MARKET_DATA_API_KEY` (jangan kirim ke chat atau commit). Setelah membuat key pada dashboard Api.co.id, sinkronkan simbol tertentu dari folder backend:
+
+```powershell
+.\\.venv\\Scripts\\python.exe .\\sync_market.py --symbols BBCA,BBRI,TLKM --from 2024-01-01
+```
+
+Perintah mengambil data timeframe harian, mengikuti cursor provider, memvalidasi OHLCV, lalu menyimpan dengan source `api.co.id` dan memperbarui snapshot indikator. Jalankan manual dan hemat kuota; satu simbol biasanya memerlukan setidaknya satu hit, halaman lanjutan dapat menambah hit. Tidak ada sinkronisasi otomatis atau klaim realtime. Provider dan timestamp sumber tetap dicatat. CSV manual tetap didukung. Formatnya:
 
 ```csv
 symbol,market_date,open_price,high_price,low_price,close_price,volume,source,source_timestamp
