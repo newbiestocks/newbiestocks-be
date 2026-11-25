@@ -64,3 +64,16 @@ Validasi tambahan:
 ```
 
 PER, PBV, ROE, DER, revenue growth, dan earnings growth merupakan metrik turunan; jangan memetakan satu konsep XBRL mentah langsung ke metrik tersebut. `dividend` masih diblokir sampai definisinya diperjelas. Metrik dengan ruang lingkup atau atribusi yang belum ditentukan juga diblokir. Hasil validator tidak pernah mengaktifkan mapping.
+
+
+## Sector accounting review policy
+
+Gunakan `config/xbrl_sector_accounting_review_policy.json` sebagai checklist saat meninjau kesetaraan akun. Profil banking, insurance, securities, financing, dan non-financial hanya mengarahkan hal yang perlu diperiksa; profil tersebut bukan kode IDX-IC dan tidak boleh ditetapkan berdasarkan ticker atau entry point XBRL.
+
+Untuk mapping berstatus `approved`, validator kini membutuhkan sumber klasifikasi emiten dan tanggal efektif, bukti profil, kebijakan report scope/period alignment/unit/dimensions, serta bukti kesetaraan akuntansi. Jalankan:
+
+```powershell
+.\\.venv\\Scripts\\python.exe .\\validate_xbrl_mapping_registry.py .\\data\\mapping-registry.json .\\data\\taxonomy-catalog.json --sector-policy .\\config\\xbrl_sector_accounting_review_policy.json --output .\\data\\mapping-review.json
+```
+
+Walaupun metadata review lengkap, validator tetap menetapkan seluruh mapping `runtime_eligible=false`. Aktivasi memerlukan gate aplikasi terpisah dan pemeriksaan independen.
