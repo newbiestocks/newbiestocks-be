@@ -372,3 +372,225 @@ def analytics(user_id, portfolio_id, source):
             "status": "historical_snapshot",
             "calculation_note": "Return dihitung terhadap modal bersih (opening cash + deposit - withdrawal), bukan time-weighted return. Tidak memasukkan dividen yang belum dicatat.",
         }
+
+
+def performance_history(user_id, portfolio_id, source, limit=250):
+    """Rekonstruksi equity historis dari ledger dan candle sumber terpilih."""
+    from collections import defaultdict
+    from zoneinfo import ZoneInfo
+
+    jakarta = ZoneInfo("Asia/Jakarta")
+    with get_engine().connect().execution_options(isolation_level="REPEATABLE READ") as connection, localcontext() as context:
+        context.prec = 60
+        account = connection.execute(
+            text("SELECT id, opening_cash, created_at FROM portfolio WHERE id=:pid AND user_id=:uid"),
+            {"pid": portfolio_id, "uid": user_id},
+        ).mappings().first()
+        if account is None:
+            raise HTTPException(404, "Portofolio tidak ditemukan")
+
+        transaction_rows = connection.execute(text("""
+            SELECT id, created_at, symbol, side, quantity, fee, gross, realized_pnl, reversal_of
+            FROM portfolio_transaction
+            WHERE portfolio_id=:pid ORDER BY created_at, id
+        """), {"pid": portfolio_id}).mappings().all()
+        cash_rows = connection.execute(text("""
+            SELECT id, created_at, direction, amount, reversal_of
+            FROM portfolio_cash_entry
+            WHERE portfolio_id=:pid ORDER BY created_at, id
+        """), {"pid": portfolio_id}).mappings().all()
+        if len(transaction_rows) + len(cash_rows) > 100_000:
+            raise HTTPException(422, "Ledger terlalu besar untuk rekonstruksi satu permintaan")
+
+        symbols = sorted({row["symbol"] for row in transaction_rows})
+        if len(symbols) > 100:
+            raise HTTPException(422, "Maksimum 100 simbol perhitungan histori portofolio")
+        if not symbols:
+            return {
+                "portfolio_id": portfolio_id, "source": source, "points": [],
+                "coverage": {"sessions": 0, "complete_sessions": 0, "incomplete_sessions": 0},
+                "time_weighted_return_pct": None, "annualized_volatility_pct": None,
+                "maximum_drawdown_pct": None, "status": "no_transaction_history",
+            }
+
+        symbol_params = {f"symbol_{i}": symbol for i, symbol in enumerate(symbols)}
+        symbol_placeholders = ", ".join(f":symbol_{i}" for i in range(len(symbols)))
+        price_rows = connection.execute(text(f"""
+            WITH ranked AS (
+                SELECT symbol, market_date, close_price,
+                       ROW_NUMBER() OVER (PARTITION BY symbol ORDER BY market_date DESC, id DESC) AS rn
+                FROM market_close
+                WHERE source=:source AND symbol IN ({symbol_placeholders})
+            )
+            SELECT symbol, market_date, close_price
+            FROM ranked WHERE rn <= 500
+            ORDER BY market_date, symbol
+        """), {"source": source, **symbol_params}).mappings().all()
+
+        prices = defaultdict(dict)
+        market_dates = set()
+        for row in price_rows:
+            prices[row["market_date"]][row["symbol"]] = row["close_price"]
+            market_dates.add(row["market_date"])
+        created_local_date = account["created_at"].astimezone(jakarta).date()
+        dates = sorted(d for d in market_dates if d >= created_local_date)
+        if not dates:
+            return {
+                "portfolio_id": portfolio_id, "source": source, "points": [],
+                "coverage": {"sessions": 0, "complete_sessions": 0, "incomplete_sessions": 0},
+                "time_weighted_return_pct": None, "annualized_volatility_pct": None,
+                "maximum_drawdown_pct": None, "status": "no_matching_price_history",
+            }
+
+        transactions_by_id = {row["id"]: row for row in transaction_rows}
+        events = []
+        for row in transaction_rows:
+            events.append((row["created_at"], row["id"], "trade", row))
+        for row in cash_rows:
+            events.append((row["created_at"], row["id"], "cash", row))
+        events.sort(key=lambda item: (item[0], item[1], item[2]))
+
+        def local_date(timestamp):
+            return timestamp.astimezone(jakarta).date()
+
+        cash_flow_by_date = defaultdict(lambda: Decimal("0"))
+        for row in cash_rows:
+            flow = row["amount"]
+            if row["reversal_of"] is not None:
+                original = next((x for x in cash_rows if x["id"] == row["reversal_of"]), None)
+                if original is None:
+                    raise HTTPException(409, "Ledger reversal kas tidak memiliki transaksi asal")
+                flow = -flow if original["direction"] == "DEPOSIT" else flow
+            else:
+                flow = flow if row["direction"] == "DEPOSIT" else -flow
+            cash_flow_by_date[local_date(row["created_at"])] += flow
+
+        cash = account["opening_cash"]
+        positions = {}
+        realized_pnl = Decimal("0")
+        event_index = 0
+        points = []
+        all_complete = True
+        previous_equity = None
+        daily_returns = []
+
+        for market_date in dates:
+            while event_index < len(events) and local_date(events[event_index][0]) <= market_date:
+                _, _, kind, row = events[event_index]
+                if kind == "cash":
+                    if row["reversal_of"] is None:
+                        cash += row["amount"] if row["direction"] == "DEPOSIT" else -row["amount"]
+                    else:
+                        original = next((x for x in cash_rows if x["id"] == row["reversal_of"]), None)
+                        if original is None:
+                            raise HTTPException(409, "Ledger reversal kas tidak memiliki transaksi asal")
+                        cash += -row["amount"] if original["direction"] == "DEPOSIT" else row["amount"]
+                else:
+                    qty, basis = positions.get(row["symbol"], (0, Decimal("0")))
+                    if row["reversal_of"] is None:
+                        if row["side"] == "BUY":
+                            total = row["gross"] + row["fee"]
+                            cash -= total
+                            positions[row["symbol"]] = (qty + row["quantity"], basis + total)
+                        else:
+                            removed_cost = row["gross"] - row["fee"] - row["realized_pnl"]
+                            cash += row["gross"] - row["fee"]
+                            positions[row["symbol"]] = (qty - row["quantity"], basis - removed_cost)
+                            realized_pnl += row["realized_pnl"]
+                    else:
+                        original = transactions_by_id.get(row["reversal_of"])
+                        if original is None:
+                            raise HTTPException(409, "Ledger reversal saham tidak memiliki transaksi asal")
+                        original_total = original["gross"] + original["fee"]
+                        if original["side"] == "BUY":
+                            cash += original_total
+                            positions[row["symbol"]] = (qty - original["quantity"], basis - original_total)
+                        else:
+                            proceeds = original["gross"] - original["fee"]
+                            restored_cost = proceeds - original["realized_pnl"]
+                            cash -= proceeds
+                            positions[row["symbol"]] = (qty + original["quantity"], basis + restored_cost)
+                            realized_pnl -= original["realized_pnl"]
+                event_index += 1
+
+            market_value = Decimal("0")
+            missing_symbols = []
+            held_count = 0
+            for symbol, (quantity, _) in positions.items():
+                if quantity <= 0:
+                    continue
+                held_count += 1
+                close = prices[market_date].get(symbol)
+                if close is None:
+                    missing_symbols.append(symbol)
+                else:
+                    market_value += money(close * quantity)
+
+            complete = not missing_symbols
+            equity = cash + market_value if complete else None
+            flow = cash_flow_by_date[market_date]
+            daily_return = None
+            if complete and previous_equity is not None and previous_equity > 0:
+                daily_return = (equity - flow) / previous_equity - 1
+                daily_returns.append(daily_return)
+            elif not complete:
+                all_complete = False
+            previous_equity = equity if complete else None
+
+            points.append({
+                "market_date": market_date.isoformat(),
+                "cash": str(cash),
+                "market_value": str(market_value) if complete else None,
+                "equity": str(equity) if equity is not None else None,
+                "external_cash_flow": str(flow),
+                "daily_return_pct": str((daily_return * 100).quantize(Decimal("0.0001"))) if daily_return is not None else None,
+                "held_positions": held_count,
+                "missing_price_symbols": missing_symbols,
+                "complete": complete,
+            })
+
+        if len(points) > 1 and any(not point["complete"] for point in points):
+            all_complete = False
+        twr = annualized_volatility = max_drawdown = None
+        if all_complete and len(daily_returns) >= 1:
+            index_value = Decimal("1")
+            peak = Decimal("1")
+            worst_drawdown = Decimal("0")
+            for value in daily_returns:
+                index_value *= (Decimal("1") + value)
+                peak = max(peak, index_value)
+                drawdown = index_value / peak - 1
+                worst_drawdown = min(worst_drawdown, drawdown)
+            twr = (index_value - 1) * 100
+            max_drawdown = worst_drawdown * 100
+            if len(daily_returns) >= 2:
+                returns_float = [float(value) for value in daily_returns]
+                from statistics import pstdev
+                annualized_volatility = Decimal(str(pstdev(returns_float) * (252 ** 0.5) * 100))
+
+        complete_count = sum(1 for point in points if point["complete"])
+        return {
+            "portfolio_id": portfolio_id,
+            "source": source,
+            "timezone": "Asia/Jakarta",
+            "history_limit_per_symbol": 500,
+            "coverage": {
+                "sessions": len(points),
+                "complete_sessions": complete_count,
+                "incomplete_sessions": len(points) - complete_count,
+                "complete": all_complete,
+            },
+            "time_weighted_return_pct": str(twr.quantize(Decimal("0.0001"))) if twr is not None else None,
+            "annualized_volatility_pct": str(annualized_volatility.quantize(Decimal("0.0001"))) if annualized_volatility is not None else None,
+            "maximum_drawdown_pct": str(max_drawdown.quantize(Decimal("0.0001"))) if max_drawdown is not None else None,
+            "realized_pnl_as_of_latest_ledger": str(realized_pnl),
+            "points": points[-limit:],
+            "status": "historical_reconstruction_review",
+            "limitations": [
+                "Ledger events are assigned to the IDX session using Asia/Jakarta calendar date; intraday execution time versus market close is not reconstructed.",
+                "A session is incomplete when any held symbol lacks a same-session close; no forward-fill or zero-price substitution is used.",
+                "Corporate actions, dividends, ticker changes, and delistings are not reconstructed.",
+                "Historical prices are limited to the latest 500 rows per symbol for the selected source.",
+                "TWR and drawdown are withheld if any session in the reconstructed range is incomplete."
+            ],
+        }
