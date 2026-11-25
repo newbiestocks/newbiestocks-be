@@ -272,8 +272,9 @@ def parse_linkbase(name, root, schema_ids, archive_names, labels, relationships)
 
 
 
-def parse_instance_contexts(name, root):
+def parse_instance_contexts(name, root, prefixes=None):
     """Extract context identity and dimensional metadata without interpreting facts."""
+    prefixes = prefixes or {}
     contexts = []
     for node in root.iter(f"{XBRLI}context"):
         entity = node.find(f"{XBRLI}entity")
@@ -552,6 +553,88 @@ def build_dimension_network(relationships, concepts, max_paths=10000, max_depth=
     }
 
 
+
+def validate_instance_context_dimensions(contexts, concepts, relationships, dimension_network):
+    """Run structural dimension checks; fact-specific hypercube applicability is deferred."""
+    concept_by_qname = {item["qname"]: item for item in concepts}
+    dimension_paths = dimension_network.get("dimension_paths", [])
+    dimensions_by_hypercube = defaultdict(set)
+    members_by_dimension = defaultdict(set)
+    for path in dimension_paths:
+        if path.get("path_type") == "hypercube_dimension":
+            dimensions_by_hypercube[path.get("hypercube")].add(path.get("dimension"))
+        elif path.get("path_type") == "dimension_member":
+            members_by_dimension[path.get("dimension")].add(path.get("member"))
+
+    defaults = defaultdict(set)
+    for relation in relationships:
+        if (relation.get("arcrole") or "").rsplit("/", 1)[-1] == "dimension-default":
+            defaults[relation.get("source")].add(relation.get("target"))
+
+    results = []
+    for context in contexts:
+        issues = []
+        seen = set()
+        explicit = {}
+        for dimension in context.get("dimensions", []):
+            dimension_qname = dimension.get("dimension")
+            if not dimension_qname:
+                issues.append({"code": "dimension_qname_unresolved", "severity": "unknown"})
+                continue
+            if dimension_qname in seen:
+                issues.append({"code": "duplicate_dimension", "severity": "error", "dimension": dimension_qname})
+            seen.add(dimension_qname)
+            concept = concept_by_qname.get(dimension_qname)
+            if not concept:
+                issues.append({"code": "dimension_concept_unresolved", "severity": "unknown", "dimension": dimension_qname})
+                continue
+            if concept.get("concept_kind") != "dimension":
+                issues.append({"code": "concept_not_dimension", "severity": "error", "dimension": dimension_qname})
+            if dimension.get("kind") == "explicit":
+                member = dimension.get("member")
+                explicit[dimension_qname] = member
+                if not member:
+                    issues.append({"code": "explicit_member_qname_unresolved", "severity": "unknown", "dimension": dimension_qname})
+                elif member not in concept_by_qname:
+                    issues.append({"code": "explicit_member_concept_unresolved", "severity": "unknown", "dimension": dimension_qname, "member": member})
+                elif members_by_dimension.get(dimension_qname) and member not in members_by_dimension[dimension_qname]:
+                    issues.append({"code": "member_not_found_in_dimension_network", "severity": "error", "dimension": dimension_qname, "member": member})
+                if member in defaults.get(dimension_qname, set()):
+                    issues.append({"code": "explicit_member_equals_default", "severity": "error", "dimension": dimension_qname, "member": member})
+            elif dimension.get("kind") == "typed":
+                typed_domain = concept.get("typed_domain_qname")
+                member_root = dimension.get("typed_member_root_qname")
+                if not typed_domain:
+                    issues.append({"code": "typed_domain_unresolved", "severity": "unknown", "dimension": dimension_qname})
+                elif not member_root:
+                    issues.append({"code": "typed_member_content_missing", "severity": "error", "dimension": dimension_qname})
+                elif member_root != typed_domain:
+                    issues.append({"code": "typed_member_root_mismatch", "severity": "error", "dimension": dimension_qname, "expected": typed_domain, "actual": member_root})
+
+        status = "invalid" if any(item["severity"] == "error" for item in issues) else (
+            "needs_review" if issues else "structurally_unchecked"
+        )
+        results.append({
+            "context_id": context.get("context_id"),
+            "entity_identifier": context.get("entity_identifier"),
+            "period": context.get("period"),
+            "dimension_count": len(context.get("dimensions", [])),
+            "explicit_dimensions": explicit,
+            "status": status,
+            "issues": issues,
+            "applicability_status": "not_checked_without_fact_primary_item",
+        })
+    return {
+        "context_count": len(results),
+        "invalid_count": sum(item["status"] == "invalid" for item in results),
+        "needs_review_count": sum(item["status"] == "needs_review" for item in results),
+        "structurally_unchecked_count": sum(item["status"] == "structurally_unchecked" for item in results),
+        "contexts": results,
+        "note": "Pemeriksaan struktural awal; tidak membuktikan applicability hypercube tanpa konsep fakta, dan bukan validasi XBRL penuh.",
+    }
+
+
+
 def build_catalog(path):
     size = path.stat().st_size
     if size <= 0 or size > MAX_ARCHIVE_BYTES:
@@ -620,7 +703,7 @@ def build_catalog(path):
                 continue
             parse_linkbase(name, root, schema_ids, archive_names, labels, relationships)
             if root.tag == f"{XBRLI}xbrl":
-                instance_contexts.extend(parse_instance_contexts(name, root))
+                instance_contexts.extend(parse_instance_contexts(name, root, namespace_prefixes(raw)))
                 if len(instance_contexts) > 100_000:
                     raise ValueError("jumlah context instance melebihi batas")
 
@@ -661,6 +744,9 @@ def build_catalog(path):
             "dimension_network": build_dimension_network(relationships, concepts),
             "instance_context_count": len(instance_contexts),
             "instance_contexts": instance_contexts,
+            "context_dimension_validation": validate_instance_context_dimensions(
+                instance_contexts, concepts, relationships, build_dimension_network(relationships, concepts)
+            ),
             "mapping": {
                 "status": "not_applied",
                 "note": "Katalog taxonomy bukan mapping metrik fundamental yang disetujui.",
