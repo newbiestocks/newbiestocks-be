@@ -346,3 +346,7 @@ Setelah fakta XBRL, taxonomy, klasifikasi issuer, persetujuan filing, dan bukti 
 ~~~
 
 Preview mewajibkan klasifikasi issuer dan filing yang disetujui, taxonomy fingerprint/QName persis, izin kamus metrik, report scope, period basis, unit persis, dan allowlist dimensi. Tool tidak menulis stock_fundamental; semua kandidat tetap needs_human_review dan runtime_eligible=false. Lihat docs/XBRL_FUNDAMENTAL_MAPPING_PREVIEW.md.
+
+### Fundamental calculation engine (review only)
+
+`calculate_fundamental_metrics.py` menghitung kandidat ROE berbasis rata-rata ekuitas awal/akhir periode, DER generik dengan pembatasan sektor, growth periode berdurasi yang bersebelahan, PER, dan PBV dari observasi approved. Semua hasil tetap `needs_human_review` dan `runtime_eligible=false`; tidak ada database/provider access. Panduan: [docs/FUNDAMENTAL_CALCULATION_ENGINE.md](docs/FUNDAMENTAL_CALCULATION_ENGINE.md).
