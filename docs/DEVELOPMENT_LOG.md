@@ -637,3 +637,10 @@ runtime and tests.
 - Endpoint admin permissioned mendukung review approve/reject dengan audit trail.
 - Sector allocation hanya menghitung klasifikasi approved yang efektif; konflik dan emiten tanpa klasifikasi ditampilkan terpisah.
 - Kedua migration belum dijalankan. Tidak ada data emiten dummy, test, lint, atau build.
+
+
+## Integrated ML & Backtesting stack
+
+- Mengintegrasikan engine backtest SMA/EMA/RSI point-in-time, walk-forward evaluation, dan model research preview ke branch final.
+- Strategi dan model tetap research-only; tidak ada sinyal trading produksi atau order broker.
+- Tidak menjalankan training, backtest runtime, tests, lint, build, atau migration.
