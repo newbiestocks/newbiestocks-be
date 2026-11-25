@@ -81,8 +81,13 @@ def parse_csv(path, expected_source=None):
                     or len(url) > 2048
                 ):
                     raise ValueError("URL sumber wajib berupa URL HTTP(S) yang valid")
+                now = datetime.now(timezone.utc)
+                if available_at > now:
+                    raise ValueError("available_at tidak boleh di masa depan")
                 if fetched_at and fetched_at < available_at:
                     raise ValueError("fetched_at tidak boleh lebih awal dari available_at")
+                if fetched_at and fetched_at > now:
+                    raise ValueError("fetched_at tidak boleh di masa depan")
 
                 row = {
                     "symbol": symbol,
