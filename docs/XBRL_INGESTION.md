@@ -38,3 +38,8 @@ Migrasi ini **belum dijalankan**. Jalankan setelah memeriksa revision database d
 5. Hanya konsep yang telah disetujui yang boleh dikonversi menjadi metrik `stock_fundamental`; simpan referensi dokumen dan aturan konversinya.
 
 Tidak ada data dummy atau mapping akun spekulatif yang ditambahkan pada tahap ini.
+
+
+## Review periode dan lingkup filing
+
+Sebelum memakai fakta untuk mapping, lengkapi metadata filing dari sumber resmi: jenis annual/interim, periode mulai/akhir, consolidated/standalone, audit status, original/restated, dan bukti lingkup laporan. Gunakan `review_xbrl_filing_scope.py` sesuai panduan [XBRL_FILING_SCOPE_REVIEW.md](XBRL_FILING_SCOPE_REVIEW.md). Tool memasangkan manifest ke SHA-256 dokumen asli dan hanya membentuk grup kandidat yang sebanding berdasarkan emiten, periode, scope, versi taxonomy, dan entry point. Ia tidak menentukan filing authoritative, tidak menggabungkan annual/interim atau comparative columns, dan tidak mengaktifkan mapping.
