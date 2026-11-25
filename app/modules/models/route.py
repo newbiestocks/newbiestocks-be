@@ -28,3 +28,18 @@ def preview_model(
     if as_of and (as_of.utcoffset() is None or as_of > now):
         raise HTTPException(422, 'Waktu acuan harus memiliki zona waktu dan tidak di masa depan')
     return {'data': service.preview(newbiestock_session, model_id, as_of or now)}
+
+
+@router.post("/train")
+def train_research_model(
+    symbol: str = Query(..., min_length=1, max_length=16),
+    source: str = Query(..., min_length=1, max_length=100),
+    cutoff: datetime | None = None,
+    newbiestock_session: str | None = Cookie(default=None),
+):
+    """Train one symbol/source using point-in-time historical observations."""
+    now = datetime.now(timezone.utc)
+    selected_cutoff = cutoff or now
+    if selected_cutoff.utcoffset() is None or selected_cutoff > now:
+        raise HTTPException(422, "Cutoff wajib memiliki zona waktu dan tidak boleh di masa depan")
+    return {"data": service.train_research_model(newbiestock_session, symbol, source, selected_cutoff)}
