@@ -306,3 +306,8 @@ Migrasi draft `023_xbrl_ingestion` menyiapkan tabel dokumen dan fakta mentah. **
 ## Registry mapping akun XBRL per sektor
 
 `validate_xbrl_mapping_registry.py` memeriksa struktur registry mapping konsep taxonomy ke metrik fundamental per sektor, mengikat registry ke fingerprint katalog konsep, dan mensyaratkan evidence/reviewer/unit/dimensions policy untuk status approved. Tidak ada mapping IDX yang diisi tanpa bukti taxonomy dan filing. Mapping yang belum approved tidak eligible untuk runtime. Tool hanya validasi file lokal, tidak mengaktifkan mapping atau menulis database. Panduan: [docs/IDX_XBRL_SECTOR_MAPPING.md](docs/IDX_XBRL_SECTOR_MAPPING.md).
+
+
+## Review IDX XBRL issuer entry point
+
+`review_idx_entry_points.py` memeriksa file CSV assignment emiten ke delapan entry point taxonomy IDX, termasuk tanggal efektif dan provenance. Hasil selalu `needs_review` dan tidak eligible untuk runtime sampai diverifikasi terhadap daftar resmi. Entry point pelaporan XBRL dipisahkan dari klasifikasi sektor IDX-IC. Panduan: [docs/IDX_XBRL_ENTRY_POINT_REVIEW.md](docs/IDX_XBRL_ENTRY_POINT_REVIEW.md).
