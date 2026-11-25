@@ -106,7 +106,7 @@ def run(parameters, bars):
                     pnl = gross - fee - cost
                     cash += gross - fee
                     wins += int(pnl > 0); losses += int(pnl < 0)
-                    trades.append({'date':str(day),'side':'SELL','quantity':quantity,'reference':str(reference),'fill':str(fill),'fee':str(fee),'realized_pnl':str(pnl),'reason':'stop_close' if stop_signal else 'sma_cross'})
+                    trades.append({'date':str(day),'side':'SELL','quantity':quantity,'reference':str(reference),'fill':str(fill),'fee':str(fee),'realized_pnl':str(pnl),'reason':'stop_close' if stop_signal else 'strategy_exit'})
                     quantity = 0; cost = Decimal('0'); stop = None
             elif not quantity and buy_signal and close_history:
                 # Ukuran dan limit dihitung dari harga yang diketahui sebelum hari ini.
@@ -123,7 +123,7 @@ def run(parameters, bars):
                     fee = cash_value(gross * parameters.buy_fee_fraction)
                     if candidate > 0 and gross + fee <= cash:
                         cash -= gross + fee; quantity = candidate; cost = gross + fee; stop = planned_stop
-                        trades.append({'date':str(day),'side':'BUY','quantity':quantity,'reference':str(reference),'fill':str(fill),'fee':str(fee),'stop':str(stop),'reason':'sma_cross_limit'})
+                        trades.append({'date':str(day),'side':'BUY','quantity':quantity,'reference':str(reference),'fill':str(fill),'fee':str(fee),'stop':str(stop),'reason':'strategy_entry_limit'})
             if benchmark_equity is None:
                 benchmark_equity = parameters.initial_cash * (Decimal('1') - parameters.buy_fee_fraction - parameters.slippage_fraction)
             elif benchmark_previous_reference and benchmark_previous_reference > 0:
