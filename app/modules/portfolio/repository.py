@@ -453,11 +453,12 @@ def performance_history(user_id, portfolio_id, source, limit=250):
         def local_date(timestamp):
             return timestamp.astimezone(jakarta).date()
 
+        cash_by_id = {row["id"]: row for row in cash_rows}
         cash_flow_by_date = defaultdict(lambda: Decimal("0"))
         for row in cash_rows:
             flow = row["amount"]
             if row["reversal_of"] is not None:
-                original = next((x for x in cash_rows if x["id"] == row["reversal_of"]), None)
+                original = cash_by_id.get(row["reversal_of"])
                 if original is None:
                     raise HTTPException(409, "Ledger reversal kas tidak memiliki transaksi asal")
                 flow = -flow if original["direction"] == "DEPOSIT" else flow
@@ -481,7 +482,7 @@ def performance_history(user_id, portfolio_id, source, limit=250):
                     if row["reversal_of"] is None:
                         cash += row["amount"] if row["direction"] == "DEPOSIT" else -row["amount"]
                     else:
-                        original = next((x for x in cash_rows if x["id"] == row["reversal_of"]), None)
+                        original = cash_by_id.get(row["reversal_of"])
                         if original is None:
                             raise HTTPException(409, "Ledger reversal kas tidak memiliki transaksi asal")
                         cash += -row["amount"] if original["direction"] == "DEPOSIT" else row["amount"]
@@ -583,7 +584,7 @@ def performance_history(user_id, portfolio_id, source, limit=250):
             "time_weighted_return_pct": str(twr.quantize(Decimal("0.0001"))) if twr is not None else None,
             "annualized_volatility_pct": str(annualized_volatility.quantize(Decimal("0.0001"))) if annualized_volatility is not None else None,
             "maximum_drawdown_pct": str(max_drawdown.quantize(Decimal("0.0001"))) if max_drawdown is not None else None,
-            "realized_pnl_as_of_latest_ledger": str(realized_pnl),
+            "realized_pnl_through_latest_market_date": str(realized_pnl),
             "points": points[-limit:],
             "status": "historical_reconstruction_review",
             "limitations": [
