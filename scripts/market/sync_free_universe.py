@@ -8,6 +8,7 @@ import csv
 import re
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 from sqlalchemy import text
@@ -58,6 +59,8 @@ def main():
         parser.error(str(exc))
     if args.limit < 0:
         parser.error("--limit tidak boleh negatif")
+    if not 0 <= args.pause_seconds <= 30:
+        parser.error("--pause-seconds harus 0–30")
     if args.limit:
         symbols = all_symbols[:args.limit]
     else:
@@ -92,6 +95,8 @@ def main():
             succeeded += 1
         else:
             failed.append(symbol)
+        if index < len(symbols) and args.pause_seconds:
+            time.sleep(args.pause_seconds)
 
     print(f"Selesai: berhasil={succeeded}; gagal={len(failed)}; total={len(symbols)}.")
     if failed:
