@@ -43,3 +43,18 @@ Endpoint ini merekonstruksi nilai portofolio per sesi dari ledger transaksi/seto
 TWR, volatilitas, dan drawdown hanya diterbitkan jika seluruh sesi yang direkonstruksi memiliki harga untuk semua posisi yang sedang dipegang. Jika ada harga hilang, sesi ditandai incomplete dan metrik agregat tersebut menjadi null. Tidak ada forward-fill atau harga nol.
 
 **Catatan rekonstruksi:** transaksi hanya memiliki waktu pencatatan, bukan timestamp eksekusi broker. Karena itu event dipetakan ke tanggal kalender IDX dan intraday timing relatif terhadap waktu penutupan tidak diketahui. Hasil adalah rekonstruksi review, bukan laporan broker atau NAV resmi. Corporate action, dividen, ticker berubah, dan delisting belum direkonstruksi. Harga dibatasi 500 sesi per simbol.
+
+## Historical risk exposure
+
+`GET /api/v1/portfolios/{portfolio_id}/risk?source=api.co.id&lookback=250`
+
+Mengukur risiko historis posisi saham terbuka menggunakan bobot nilai pasar posisi saat ini dan return harian close-to-close yang memiliki tanggal sama.
+
+- Bobot posisi berdasarkan market value terbaru dari source terpilih; bobot dinormalisasi hanya terhadap total saham, kas dikecualikan.
+- Historical VaR 95% dan 99%, expected shortfall 95%, dan annualized volatility.
+- Pairwise correlation antarposisi dari observasi tanggal yang sama.
+- Minimal 60 observasi return bersama diperlukan untuk metrik agregat.
+- Jika harga terakhir untuk salah satu posisi tidak tersedia, metrik risiko tidak dihitung.
+- Maksimum 100 posisi; lookback 60–500 sesi.
+
+Ini merupakan *current-weight historical shock analysis*, bukan simulasi portofolio historis dengan bobot yang berubah dari waktu ke waktu. Close harga tidak disesuaikan otomatis untuk corporate action/dividen. Tidak ada sektor/faktor yang ditebak, dan risiko kas tidak dimodelkan.
