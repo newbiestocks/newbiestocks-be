@@ -147,8 +147,8 @@ def evaluate_symbol(symbol: str, source: str, signal_date: date | None = None):
 def _no_signal(symbol, source, signal_date, market_date, source_timestamp, reason, status="insufficient_data"):
     return {
         "symbol": symbol, "signal_date": signal_date, "target_date": None, "source": source,
-        "market_date": market_date or signal_date,
-        "source_timestamp": source_timestamp or datetime.now(timezone.utc),
+        "market_date": market_date,
+        "source_timestamp": source_timestamp,
         "signal": "NO SIGNAL", "score": None, "confidence": None,
         "data_status": status, "rationale": [reason],
         "risk_notes": ["Tidak ada sinyal transaksi yang diterbitkan karena prasyarat kualitas data belum terpenuhi."],
@@ -193,7 +193,7 @@ def publish_daily(symbols=None, sources=None, signal_date=None):
     return published
 
 
-def list_signals(signal_date=None, signal=None, limit=50, offset=0):
+def list_signals(signal_date=None, signal=None, limit=50, offset=0, symbol=None):
     as_of = signal_date or datetime.now(WIB).date()
     with get_engine().connect() as connection:
         rows = connection.execute(text("""SELECT symbol,signal_date,target_date,source,market_date,source_timestamp,
@@ -202,5 +202,5 @@ def list_signals(signal_date=None, signal=None, limit=50, offset=0):
             AND (CAST(:signal AS text) IS NULL OR signal=:signal)
             ORDER BY CASE signal WHEN 'BUY' THEN 1 WHEN 'HOLD' THEN 2 WHEN 'SELL' THEN 3 ELSE 4 END,
             score DESC NULLS LAST,symbol,source LIMIT :limit OFFSET :offset"""),
-            {"signal_date": as_of, "signal": signal, "limit": limit, "offset": offset}).mappings().all()
+            {"signal_date": as_of, "signal": signal, "symbol": symbol, "limit": limit, "offset": offset}).mappings().all()
         return [dict(row) for row in rows]
