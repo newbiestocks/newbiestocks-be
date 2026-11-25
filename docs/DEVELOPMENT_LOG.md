@@ -352,3 +352,23 @@ runtime and tests.
 - Breakout memerlukan high 20 sesi sebelumnya; Volume Spike memerlukan volume sesi terakhir dan 20 sesi sebelumnya. CSV close-only tetap dapat diimpor, tetapi dua strategi tersebut tidak akan menghasilkan kecocokan tanpa data OHLCV yang diperlukan. Data tidak cukup tidak diperlakukan sebagai sinyal.
 - Frontend menyediakan lima preset, filter custom, tabel hasil dengan provenance, loading/error/permission states, dan pagination.
 - Tidak menjalankan test, build, lint, migrasi, atau mengakses database aktif sesuai keputusan pengguna. Perlu pemeriksaan source lanjutan dan verifikasi manual setelah pemilik menerapkan migrasi serta mengimpor OHLCV berlisensi.
+
+
+## 2026-11-25 — Adapter OHLCV Api.co.id (implementasi awal)
+
+- Menambahkan konfigurasi provider development-only melalui `DEVELOPMENT_IDX_API_BASE_URL` dan `DEVELOPMENT_IDX_API_KEY`, adapter HTTP untuk endpoint Daily, serta CLI `sync_market.py` untuk sinkronisasi ticker yang dipilih secara eksplisit.
+- Bar OHLCV divalidasi dan di-upsert ke `market_close`; snapshot indikator diperbarui dalam transaksi yang sama. Default satu halaman per simbol untuk menjaga kuota; halaman cursor tambahan harus diminta secara eksplisit.
+- Dokumentasi mencatat 500 hit sukses/bulan pada Free, 30 request/menit, satu request minimal per simbol, provenance timestamp, serta batasan bahwa data disalurkan pihak ketiga dan bukan data resmi BEI.
+- File: `app/core/config.py`, `app/modules/market/providers/api_co_id.py`, `app/modules/market/providers/__init__.py`, `sync_market.py`, `.env.example`, `README.md`.
+- Tidak ada migrasi database. Tidak ada test, lint, build, atau request provider yang dijalankan. API key pengguna tidak dapat dibaca dari environment lokal melalui GitHub.
+- Berikutnya: setelah perubahan masuk ke working copy lokal, verifikasi konfigurasi tanpa menampilkan key dan jalankan sinkronisasi satu ticker (BBCA) dengan satu halaman; periksa hasil bar dan snapshot sebelum memperluas daftar simbol.
+
+
+## 2026-11-25 — Market scheduler dan freshness
+
+- Menambahkan worker terpisah `market_data_worker.py` untuk ticker eksplisit, interval minimum 60 menit (default 24 jam), maksimum 50 ticker, dan satu halaman default per ticker.
+- Worker mencatat status `api.co.id` pada tabel `provider_sync` yang sudah ada; tidak menambah migrasi.
+- Menambahkan `GET /api/v1/market/data-status` yang dilindungi permission market.view, menampilkan candle terakhir dan status fresh/stale tanpa memanggil provider.
+- Ambang freshness default lima hari kalender; dapat diatur 1–30 hari.
+- Worker tidak dijalankan otomatis oleh FastAPI. Operasional harus mengelola satu instance dan memilih ticker secara eksplisit.
+- Tidak menambah data dummy, tidak menjalankan test/lint/build, dan belum melakukan verifikasi runtime worker atau endpoint pada database lokal.

@@ -47,3 +47,14 @@ def get_fundamentals(symbol: str, source: str | None = Query(None,max_length=100
     if as_of and (as_of.utcoffset() is None or as_of > now): raise HTTPException(422, 'Waktu acuan harus memiliki zona waktu dan tidak di masa depan')
     cutoff = as_of or now
     return {'data':repository.fundamentals(symbol,source,cutoff,limit,offset),'meta':{'symbol':symbol,'as_of':cutoff,'limit':limit,'offset':offset}}
+
+
+@router.get("/data-status")
+def data_status(
+    source: str = Query("api.co.id", min_length=1, max_length=100),
+    stale_after_days: int = Query(5, ge=1, le=30),
+    newbiestock_session: str | None = Cookie(default=None),
+):
+    """Status kesegaran data tersimpan; endpoint ini tidak memanggil provider."""
+    service.authorize(newbiestock_session)
+    return {"data": repository.data_freshness(source, stale_after_days)}

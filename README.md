@@ -72,7 +72,25 @@ symbol,market_date,open_price,high_price,low_price,close_price,volume,source,sou
 BBCA,2025-01-02,9000,9200,8950,9125.50,1250000,contoh-sumber,2025-01-02T16:00:00+07:00
 ```
 
-Angka di atas hanya contoh format, bukan data pasar. Dari folder backend jalankan `.\.venv\Scripts\python.exe import_market.py lokasi-file.csv`. Baris yang sama berdasarkan simbol, tanggal, dan sumber dilewati; data lama tidak ditimpa. Impor dibatasi 10.000 baris dan memerlukan timestamp dengan zona waktu. Endpoint `GET /api/v1/market/overview` memerlukan permission `market.view` dan mengembalikan harga penutupan terakhir per simbol/sumber, sumber, waktu sumber, waktu impor, serta status `historical`. Tidak ada integrasi provider otomatis atau klaim realtime.
+Angka di atas hanya contoh format, bukan data pasar. Dari folder backend jalankan `.\.venv\Scripts\python.exe import_market.py lokasi-file.csv`. Baris yang sama berdasarkan simbol, tanggal, dan sumber dilewati; data lama tidak ditimpa. Impor dibatasi 10.000 baris dan memerlukan timestamp dengan zona waktu. Endpoint `GET /api/v1/market/overview` memerlukan permission `market.view` dan mengembalikan harga penutupan terakhir per simbol/sumber, sumber, waktu sumber, waktu impor, serta status `historical`. Tidak ada klaim harga realtime pada endpoint historis ini.
+
+### Sinkronisasi OHLCV dari Api.co.id
+
+Adapter Daily memakai `GET https://use.api.co.id/idx/v2/chart/daily/{symbol}` dan header `x-api-co-id`. Konfigurasi development dibaca dari `DEVELOPMENT_IDX_API_BASE_URL` dan `DEVELOPMENT_IDX_API_KEY` pada `.env`; jangan memakai nama variabel tanpa prefix environment, jangan menaruh key di frontend, dan jangan commit file `.env`. Paket Free mencantumkan akses Daily OHLCV, 500 hit sukses per bulan, serta batas 30 request/menit. Satu simbol memerlukan minimal satu request; setiap halaman cursor tambahan adalah request tambahan. Endpoint Daily mendukung histori harian dan parameter `from`/`to`; adapter membatasi satu halaman secara default agar kuota tidak terkuras tanpa sengaja. Data provider disalurkan pihak ketiga (Laboon.id), bukan data resmi BEI; verifikasi kualitas, cakupan, lisensi, dan kelayakan penggunaan sebelum keputusan transaksi.
+
+Untuk menguji satu ticker saja dari PowerShell:
+
+```powershell
+.\\.venv\\Scripts\\python.exe .\\sync_market.py BBCA
+```
+
+Rentang tanggal opsional dan batas halaman dapat ditentukan secara eksplisit:
+
+```powershell
+.\\.venv\\Scripts\\python.exe .\\sync_market.py BBCA --from 2025-01-01 --to 2026-11-25 --max-pages 1
+```
+
+Setiap bar OHLCV divalidasi lalu di-upsert ke `market_close` dengan sumber `api.co.id`; snapshot indikator dihitung ulang dalam transaksi yang sama. Jika provider mengirim `data.meta.as_of`, nilai itu dipakai sebagai waktu sumber. Jika tidak, timestamp hanya menandai awal tanggal pasar (WIB), bukan waktu publikasi yang presisi. Sinkronisasi hanya berjalan saat perintah dijalankan; belum ada scheduler otomatis.
 
 ## Portofolio manual
 
@@ -212,3 +230,22 @@ Konfigurasi lokal saat ini hanya mengaktifkan database development `newbie_stock
 ## Tema per akun
 
 Pilihan tema pada header disimpan per pengguna melalui `GET`/`PUT /api/v1/settings`, dengan permission `settings.manage` dan pemeriksaan origin untuk perubahan. Sebelum pengguna memilih tema, aplikasi memakai preferensi browser. Perubahan tema dicatat di `user_setting_audit`; nilai pengguna lain tidak dapat diubah melalui request.
+
+
+### Sinkronisasi OHLCV terjadwal dan freshness
+
+Worker market berjalan terpisah dari FastAPI dan hanya memproses ticker yang disebut eksplisit. Jalankan dari root backend, idealnya setelah sesi perdagangan dan setelah provider memperbarui candle harian:
+
+```powershell
+# Satu siklus untuk ticker yang dipilih
+.\.venv\Scripts\python.exe .\market_data_worker.py BBCA BBRI --run-once
+
+# Worker berulang; langsung menjalankan siklus pertama, lalu setiap 24 jam
+.\.venv\Scripts\python.exe .\market_data_worker.py BBCA BBRI --interval-minutes 1440
+```
+
+Interval minimum 60 menit, default 1440 menit. Maksimum 50 ticker per worker; default satu halaman per ticker untuk mengendalikan kuota. Setiap halaman memakai request provider. Jalankan hanya satu instance worker terkelola. Hentikan dengan Ctrl+C. Worker tidak otomatis aktif ketika API FastAPI dimulai.
+
+Status sinkronisasi worker dicatat pada `provider_sync` untuk provider `api.co.id`. Endpoint terproteksi `GET /api/v1/market/data-status?source=api.co.id&stale_after_days=5` menampilkan tanggal candle terakhir, waktu fetch, status fresh/stale, dan status siklus worker. Endpoint hanya membaca database dan tidak menghubungi provider. Ambang freshness default lima hari kalender untuk memberi toleransi akhir pekan/libur; sesuaikan melalui parameter 1–30 hari.
+
+Kuota tidak dapat dijamin habis pada angka tertentu: jumlah request bergantung ticker dan halaman yang diambil. Hindari memasukkan seluruh saham tanpa kebutuhan. Sinkronisasi harian bukan feed real-time.

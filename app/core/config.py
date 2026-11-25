@@ -22,6 +22,8 @@ class Settings(BaseSettings):
     session_cookie_samesite: Literal["lax", "strict"] = "lax"  # Kebijakan cookie.
     log_level: str = "INFO"  # Tingkat log aplikasi.
     tz: str = "Asia/Jakarta"  # Zona waktu tampilan.
+    idx_api_base_url: str = "https://use.api.co.id"  # Gateway Api.co.id.
+    idx_api_key: str | None = None  # Rahasia provider, hanya di backend.
 
     @field_validator("app_secret_key")
     @classmethod
@@ -55,7 +57,7 @@ def get_settings() -> Settings:
     if selected not in {"development", "test", "production"}:
         raise ValueError("APP_ENV tidak dikenal")
     prefix = selected.upper() + "_"  # Ambil hanya konfigurasi milik environment aktif.
-    names = ("APP_SECRET_KEY", "DATABASE_URL", "CORS_ORIGINS", "SESSION_COOKIE_SECURE", "SESSION_COOKIE_SAMESITE", "LOG_LEVEL", "TZ")
+    names = ("APP_SECRET_KEY", "DATABASE_URL", "CORS_ORIGINS", "SESSION_COOKIE_SECURE", "SESSION_COOKIE_SAMESITE", "LOG_LEVEL", "TZ", "IDX_API_BASE_URL", "IDX_API_KEY")
     settings = {"app_env": selected}
     for name in names:
         key = prefix + name

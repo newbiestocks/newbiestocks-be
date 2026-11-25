@@ -1,0 +1,103 @@
+"""Sinkronisasi OHLCV historis dari Api.co.id ke PostgreSQL."""
+import argparse
+from datetime import date, datetime, time
+from decimal import Decimal, InvalidOperation
+from zoneinfo import ZoneInfo
+
+from sqlalchemy import text
+
+from app.db.connection import get_engine
+from app.modules.market.providers.api_co_id import ApiCoIdError, fetch_daily
+from app.modules.market.repository import refresh_indicator_snapshot
+
+SOURCE = "api.co.id"
+WIB = ZoneInfo("Asia/Jakarta")
+
+
+def decimal_value(value, field):
+    try:
+        result = Decimal(str(value))
+    except (InvalidOperation, TypeError, ValueError):
+        raise ValueError(f"Field {field} bukan angka valid") from None
+    if not result.is_finite() or result < 0:
+        raise ValueError(f"Field {field} harus berupa angka finite dan tidak negatif")
+    return result
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Ambil data OHLCV harian asli dari Api.co.id.")
+    parser.add_argument("symbols", nargs="+", help="Kode saham, contoh BBCA BBRI")
+    parser.add_argument("--from", dest="start", type=date.fromisoformat, help="Tanggal awal YYYY-MM-DD; default provider 1 tahun")
+    parser.add_argument("--to", dest="end", type=date.fromisoformat, help="Tanggal akhir YYYY-MM-DD; default hari ini WIB")
+    parser.add_argument("--max-pages", type=int, default=1, help="Batas halaman per saham (default 1 untuk menjaga kuota; 1–20)")
+    args = parser.parse_args()
+
+    symbols = list(dict.fromkeys(item.strip().upper() for item in args.symbols))
+    if any(not symbol or len(symbol) > 16 or not symbol.replace(".", "").replace("-", "").isalnum() for symbol in symbols):
+        raise SystemExit("Kode saham tidak valid.")
+    if args.start and args.end and args.start > args.end:
+        raise SystemExit("--from tidak boleh lebih besar dari --to")
+    if not 1 <= args.max_pages <= 20:
+        raise SystemExit("--max-pages harus antara 1 dan 20")
+
+    total_rows = 0
+    total_snapshots = 0
+    for symbol in symbols:
+        try:
+            bars, pages, has_more, source_as_of = fetch_daily(symbol, args.start, args.end, args.max_pages)
+        except (ApiCoIdError, ValueError, OSError) as exc:
+            raise SystemExit(f"{symbol}: sinkronisasi dihentikan: {exc}") from None
+        if not bars:
+            print(f"{symbol}: provider tidak mengembalikan bar pada rentang tersebut ({pages} request).")
+            continue
+
+        try:
+            provider_timestamp = datetime.fromisoformat(source_as_of.replace("Z", "+00:00")) if source_as_of else None
+        except (AttributeError, ValueError):
+            raise SystemExit(f"{symbol}: metadata as_of provider tidak valid.") from None
+        if provider_timestamp is not None and provider_timestamp.utcoffset() is None:
+            raise SystemExit(f"{symbol}: metadata as_of provider tidak memiliki zona waktu.")
+        prepared = []
+        for bar in bars:
+            try:
+                market_date = date.fromisoformat(str(bar["date"])[:10])
+                opening = decimal_value(bar["open"], "open")
+                high = decimal_value(bar["high"], "high")
+                low = decimal_value(bar["low"], "low")
+                close = decimal_value(bar["close"], "close")
+                volume = decimal_value(bar["volume"], "volume")
+                if min(opening, high, low, close) <= 0 or high < max(opening, close) or low > min(opening, close):
+                    raise ValueError("Rentang OHLC tidak konsisten")
+                if high < low:
+                    raise ValueError("high lebih kecil dari low")
+                prepared.append({
+                    "symbol": symbol, "market_date": market_date, "open_price": opening,
+                    "high_price": high, "low_price": low, "close_price": close,
+                    "volume": volume, "source": SOURCE,
+                    "source_timestamp": provider_timestamp or datetime.combine(market_date, time.min, tzinfo=WIB),
+                })
+            except (KeyError, ValueError, InvalidOperation) as exc:
+                raise SystemExit(f"{symbol}: bar provider tidak valid: {exc}") from None
+
+        with get_engine().begin() as connection:
+            for row in prepared:
+                connection.execute(text("""INSERT INTO market_close
+                    (symbol,market_date,open_price,high_price,low_price,close_price,volume,source,source_timestamp,data_status)
+                    VALUES (:symbol,:market_date,:open_price,:high_price,:low_price,:close_price,:volume,:source,:source_timestamp,'historical')
+                    ON CONFLICT (symbol,market_date,source) DO UPDATE SET
+                    open_price=EXCLUDED.open_price, high_price=EXCLUDED.high_price,
+                    low_price=EXCLUDED.low_price, close_price=EXCLUDED.close_price,
+                    volume=EXCLUDED.volume, source_timestamp=EXCLUDED.source_timestamp,
+                    data_status='historical'"""), row)
+            refreshed = refresh_indicator_snapshot(connection, symbol, SOURCE)
+        total_rows += len(prepared)
+        total_snapshots += int(bool(refreshed))
+        print(f"{symbol}: {len(prepared)} bar OHLCV tersimpan; {pages} request; snapshot {'diperbarui' if refreshed else 'belum cukup data'}.")
+        if has_more:
+            print(f"{symbol}: masih ada halaman lanjutan. Jalankan ulang dengan --max-pages {min(args.max_pages + 1, 20)} jika ingin mengambilnya (setiap halaman memakai hit tambahan).")
+
+    print(f"Selesai: {total_rows} bar tersimpan/diperbarui; {total_snapshots} snapshot indikator diperbarui; sumber={SOURCE}.")
+
+
+if __name__ == "__main__":
+    main()
