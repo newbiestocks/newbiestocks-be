@@ -57,7 +57,7 @@ Example PowerShell commands from \`D:\\Diki\\Project\\IDXStock\\newbiestocks-be\
 .\\.venv\\Scripts\\python.exe -m alembic history --verbose
 
 # Inspect the database identity using psql if available
-psql "$env:DATABASE_URL" -c "SELECT current_database(), current_user;"
+psql -h localhost -p 5432 -U newbiestock_dev -d newbie_stocks -c "SELECT current_database(), current_user;"
 \`\`\`
 
 If the database is not at a known revision, or its schema was modified manually, stop and reconcile before upgrading. Do not use \`alembic stamp\` to bypass missing migrations.
@@ -67,7 +67,7 @@ If the database is not at a known revision, or its schema was modified manually,
 Example backup (adapt the host/user flags to the local PostgreSQL installation):
 
 \`\`\`powershell
-pg_dump --format=custom --no-owner --file .\\backup-newbie-stocks-before-upgrade.dump newbie_stocks
+pg_dump --host localhost --port 5432 --username newbiestock_dev --dbname newbie_stocks --format=custom --no-owner --file .\\backup-newbie-stocks-before-upgrade.dump
 \`\`\`
 
 After verifying the backup and confirming that the intended branch contains revisions 001–025:
