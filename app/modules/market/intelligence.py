@@ -12,6 +12,7 @@ from . import repository, service
 WIB = ZoneInfo("Asia/Jakarta")
 MAX_STALE_DAYS = 5
 MIN_OBSERVATIONS = 50
+SOURCE_PRICE_TOLERANCE_PERCENT = Decimal("2.0")
 
 
 def _number(value):
@@ -36,6 +37,20 @@ def evaluate_symbol(symbol: str, source: str, signal_date: date | None = None):
         return _no_signal(symbol, source, as_of, market_date, source_timestamp, f"Data penutupan sudah {age_days} hari; melewati batas kesegaran {MAX_STALE_DAYS} hari.", "stale")
     if len(rows) < MIN_OBSERVATIONS:
         return _no_signal(symbol, source, as_of, market_date, source_timestamp, f"Riwayat baru {len(rows)} observasi; minimum {MIN_OBSERVATIONS}.")
+
+    # Reconcile same-session closes across providers without averaging prices.
+    for other_source in [item["id"] for item in repository.available_sources("prices") if item["id"] != source]:
+        other_rows = repository.recent_closes(symbol, other_source, limit=1)
+        if not other_rows or other_rows[0]["market_date"] != market_date:
+            continue
+        other_close = _number(other_rows[0]["close_price"])
+        this_close = _number(latest["close_price"])
+        if other_close is None or this_close is None or other_close <= 0 or this_close <= 0:
+            continue
+        difference = abs(this_close - other_close) / ((this_close + other_close) / Decimal("2")) * Decimal("100")
+        if difference > SOURCE_PRICE_TOLERANCE_PERCENT:
+            return _no_signal(symbol, source, as_of, market_date, source_timestamp,
+                f"Konflik harga lintas sumber {difference:.2f}% pada sesi yang sama; batas toleransi {SOURCE_PRICE_TOLERANCE_PERCENT}%.")
 
     snapshot = service.calculate_indicator_snapshot(rows)
     if not snapshot:
