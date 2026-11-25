@@ -22,7 +22,9 @@ URL `example.invalid` hanya placeholder dokumentasi dan tidak boleh dipakai seba
 
 - Fakta dengan context yang tidak terselesaikan ditandai `unresolved_context`.
 - QName fakta harus ditemukan pada katalog taxonomy sebelum dianggap primary item yang ter-resolve.
-- Relasi `all` dan `notAll` dicocokkan berdasarkan primary item, hypercube, link role, serta jalur dimensi yang dihasilkan katalog.
+- Relasi `all` dan `notAll` menggunakan binding efektif hasil priority/prohibition katalog, lalu dicocokkan berdasarkan primary item, hypercube, link role, dan targetRole awal.
+- Indeks explicit member dan default member dibatasi pada relationship set/link role yang sama agar jalur dari primary item atau role lain tidak tercampur.
+- Relasi `notAll` sengaja berstatus unknown/needs_review sampai conjunction dengan constraint `all` yang relevan dievaluasi secara lengkap.
 - Context element `segment` atau `scenario` dipakai untuk memilih dimensi context yang relevan.
 - Dimensi yang hilang dianggap menggunakan default member bila taxonomy mendeklarasikan default untuk dimensi tersebut.
 - Explicit member dibandingkan dengan member pada jaringan dimensi hypercube; member dengan `usable=false` ditolak.
@@ -37,10 +39,17 @@ Status per fakta:
 
 ## Batasan
 
-Ini bukan validator XBRL penuh. Implementasi belum menjamin seluruh aturan relationship equivalence/effective relationships, conjunction antar ELR, traversal targetRole kompleks, notAll, XML Schema typed-domain, duplicate fact, unit/period consistency, accuracy/decimals, formula assertions, atau seluruh XBRL Dimensions conformance. Hasil `structurally_satisfied` bukan sertifikasi bahwa filing valid.
+Ini bukan validator XBRL penuh. Katalog menerapkan penyaringan priority/prohibition pada kelompok arc yang saat ini dianggap ekuivalen, tetapi belum menjamin seluruh aturan relationship equivalence/effective relationships. Conjunction antar ELR dan `notAll` masih unknown/needs_review; traversal targetRole kompleks, XML Schema typed-domain, duplicate fact, unit/period consistency, accuracy/decimals, formula assertions, atau seluruh XBRL Dimensions conformance belum lengkap. Hasil `structurally_satisfied` bukan sertifikasi bahwa filing valid.
 
 Katalog taxonomy juga harus benar-benar cocok dengan versi dan entry point filing. Jangan menggabungkan instance dari satu versi/entry point dengan katalog yang berbeda. Belum ada paket IDX resmi dan filing nyata yang diverifikasi melalui tool ini; dokumentasi penggunaan tidak menyatakan validasi real-world telah dilakukan.
 
 Output tidak boleh langsung dipakai untuk mengisi `stock_fundamental`, scoring, atau sinyal BUY/HOLD/SELL. Tahap mapping fundamental membutuhkan review konsep, unit, periode, dimensi, cakupan laporan, restatement, dan provenance per sektor.
 
 Tidak ada migrasi baru pada tahap ini. Migrasi yang sudah ada tetap ditunda sampai finalisasi proyek.
+
+
+## Penguatan effective relationship set
+
+Katalog kini mengeluarkan `hypercube_bindings` dan `effective_dimension_defaults` dari arc dimensi yang lolos penyaringan priority/prohibition. Validator menggunakan binding tersebut untuk menghindari penggunaan binding `all`/`notAll` yang telah disupresi. Indeks member dibatasi pada primary item, link role, hypercube, dan dimension; default member dibatasi pada link role dan dimension.
+
+Relasi `notAll` belum menghasilkan kesimpulan final. Evaluator menandainya unknown karena conjunction dengan relationship `all` terkait belum dimodelkan penuh. Katalog lama tanpa metadata binding efektif tetap dapat dibaca untuk kompatibilitas, tetapi hasilnya tidak dianggap lengkap dan tidak dapat menghasilkan status structurally_satisfied.
