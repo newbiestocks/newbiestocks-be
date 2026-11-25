@@ -35,8 +35,8 @@ def main():
     parser.add_argument("--symbol", action="append", help="Batasi ke simbol tertentu; dapat diulang.")
     parser.add_argument("--source", action="append", help="Batasi ke provider tertentu; dapat diulang.")
     parser.add_argument("--schedule", action="store_true", help="Jalankan berulang setiap hari pada waktu WIB.")
-    parser.add_argument("--hour", type=int, default=21, help="Jam publikasi WIB (default 21).")
-    parser.add_argument("--minute", type=int, default=15, help="Menit publikasi WIB (default 15).")
+    parser.add_argument("--hour", type=int, default=20, help="Jam publikasi WIB (default 20).")
+    parser.add_argument("--minute", type=int, default=45, help="Menit publikasi WIB (default 45).")
     args = parser.parse_args()
     if not 0 <= args.hour <= 23 or not 0 <= args.minute <= 59:
         parser.error("Waktu publikasi tidak valid.")
