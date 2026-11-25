@@ -339,7 +339,7 @@ runtime and tests.
 
 ## 2026-11-25 — Perbaikan penghitung kegagalan login
 
-- Memisahkan pemeriksaan batas dari pencatatan kegagalan. Pemeriksaan sekarang hanya membaca jumlah percobaan dalam jendela 15 menit; hitungan bertambah setelah autentikasi benar-benar gagal (HTTP 401). Login yang berhasil tidak lagi menghabiskan kuota percobaan.
-- File diubah: `app/modules/auth/service.py`, `app/modules/auth/repository.py`, dan `app/modules/auth/route.py`. Identitas klien dan email tetap disimpan sebagai HMAC, bukan nilai mentah.
+- Memisahkan pemeriksaan batas dari pencatatan percobaan. Pemeriksaan hanya membaca jumlah dalam jendela 15 menit; hitungan bertambah setelah login gagal (HTTP 401), permintaan pendaftaran (termasuk duplikat), atau verifikasi sandi saat ganti sandi gagal. Login sukses tidak menghabiskan kuota.
+- File diubah: `app/modules/auth/service.py`, `app/modules/auth/repository.py`, `app/modules/auth/route.py`, dan `README.md`. Identitas klien dan email tetap disimpan sebagai HMAC, bukan nilai mentah.
 - Tidak ada migrasi database. Tidak menjalankan test, build, lint, atau migrasi sesuai keputusan saat ini; verifikasi dilakukan melalui pemeriksaan perubahan source saja.
-- Risiko tersisa: pencatatan kegagalan memakai jendela tetap 15 menit sejak percobaan pertama, bukan sliding window. Kebijakan lockout berbasis identitas juga perlu dipantau agar tidak menjadi sarana mengganggu login akun tertentu.
+- Risiko tersisa: pencatatan memakai jendela tetap 15 menit sejak percobaan pertama, bukan sliding window. Kebijakan lockout berbasis identitas juga perlu dipantau agar tidak menjadi sarana mengganggu login akun tertentu.
