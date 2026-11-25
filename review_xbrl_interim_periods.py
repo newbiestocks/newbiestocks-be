@@ -129,7 +129,7 @@ def collect_facts(parsed_directory, manifest):
             if end < start:
                 continue
             # Only contexts beginning exactly on issuer fiscal-year start are cumulative candidates.
-            is_ytd = start == fiscal_start
+            is_ytd = start == fiscal_start and row.get("period_basis") in ("ytd", "annual")
             period_class = "ytd_or_annual_cumulative" if is_ytd else "discrete_or_other_duration"
             value = decimal_value(fact.get("numeric_value"))
             key = (
