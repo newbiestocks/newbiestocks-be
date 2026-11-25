@@ -3,6 +3,7 @@
 Data provider bukan data resmi BEI. Jalankan manual dan perhatikan kuota API.
 """
 import argparse
+import re
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 from zoneinfo import ZoneInfo
@@ -15,7 +16,7 @@ from app.db.connection import get_engine
 from app.modules.market.repository import refresh_indicator_snapshot
 
 BASE_URL = "https://use.api.co.id"
-SOURCE = "api.co.id"
+SOURCE = "api.co.id (split-adjusted)"
 JAKARTA = ZoneInfo("Asia/Jakarta")
 
 
@@ -146,7 +147,6 @@ def main():
     symbols = list(dict.fromkeys(part.strip().upper() for part in args.symbols.split(",") if part.strip()))
     if not symbols or len(symbols) > 100:
         raise SystemExit("Masukkan 1–100 simbol yang valid")
-    import re
     if any(not re.fullmatch(r"[A-Z0-9.^-]{1,16}", symbol) for symbol in symbols):
         raise SystemExit("Daftar simbol mengandung ticker yang tidak valid")
 
