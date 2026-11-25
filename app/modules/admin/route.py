@@ -2,7 +2,7 @@
 from fastapi import APIRouter, Cookie, Query, Request
 from app.modules.auth.route import check_origin
 from . import repository, service
-from .schema import RolePermissionsInput, UserRolesInput, UserStatusInput
+from .schema import IssuerClassificationReviewInput, RolePermissionsInput, UserRolesInput, UserStatusInput
 
 router = APIRouter(prefix='/api/v1', tags=['administration'])
 
@@ -45,3 +45,33 @@ def update_status(user_id: int, payload: UserStatusInput, request: Request, newb
 def audit(limit: int = Query(20,ge=1,le=100), offset: int = Query(0,ge=0), newbiestock_session: str | None = Cookie(default=None)):
     service.authorize(newbiestock_session, 'system.audit')
     return {'data':repository.list_audit(limit, offset), 'meta':{'limit':limit,'offset':offset}}
+
+
+@router.get('/issuer-classifications')
+def issuer_classifications(
+    status: str = Query('pending', pattern='^(pending|approved|rejected|all)$'),
+    limit: int = Query(20, ge=1, le=100),
+    offset: int = Query(0, ge=0),
+    newbiestock_session: str | None = Cookie(default=None),
+):
+    service.authorize(newbiestock_session, 'issuer.classification.manage')
+    return {
+        'data': repository.list_issuer_classifications(status, limit, offset),
+        'meta': {'status': status, 'limit': limit, 'offset': offset},
+    }
+
+
+@router.patch('/issuer-classifications/{classification_id}/review')
+def review_issuer_classification(
+    classification_id: int,
+    payload: IssuerClassificationReviewInput,
+    request: Request,
+    newbiestock_session: str | None = Cookie(default=None),
+):
+    check_origin(request)
+    actor = service.authorize(newbiestock_session, 'issuer.classification.manage')
+    return {
+        'data': repository.review_issuer_classification(
+            actor, classification_id, payload.review_status, payload.review_note
+        )
+    }
