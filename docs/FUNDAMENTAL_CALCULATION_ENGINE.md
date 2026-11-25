@@ -2,7 +2,7 @@
 
 ## Tujuan
 
-`calculate_fundamental_metrics.py` menghitung kandidat rasio dari observasi fundamental kanonis yang telah memiliki approval terpisah. Ini bukan importer produksi, bukan scoring, dan bukan sinyal BUY/HOLD/SELL.
+`scripts.research.calculate_fundamental_metrics` menghitung kandidat rasio dari observasi fundamental kanonis yang telah memiliki approval terpisah. Ini bukan importer produksi, bukan scoring, dan bukan sinyal BUY/HOLD/SELL.
 
 ## Input
 
@@ -18,7 +18,7 @@ Approval dan klasifikasi adalah register bukti yang dikelola reviewer. Program m
 ## Perintah PowerShell
 
 ```powershell
-.\.venv\Scripts\python.exe .\calculate_fundamental_metrics.py .\data\approved-observations.json .\data\observation-approvals.json .\data\issuer-sector-profiles.json .\data\market-prices.json --as-of 2026-11-25T16:00:00+07:00 --output .\data\fundamental-calculation-review.json
+.\.venv\Scripts\python.exe -m scripts.research.calculate_fundamental_metrics .\data\approved-observations.json .\data\observation-approvals.json .\data\issuer-sector-profiles.json .\data\market-prices.json --as-of 2026-11-25T16:00:00+07:00 --output .\data\fundamental-calculation-review.json
 ```
 
 Tanggal as-of di atas hanya format perintah, bukan data atau rekomendasi.
