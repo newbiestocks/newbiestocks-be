@@ -1,5 +1,6 @@
 """Bangun katalog taxonomy XBRL dari ZIP lokal, tanpa ekstraksi file atau akses jaringan."""
 import argparse
+import io
 from collections import defaultdict
 from pathlib import PurePosixPath
 import posixpath
@@ -71,7 +72,7 @@ def namespace_prefixes(raw):
     """Read namespace declarations in the document root scope for QName-valued attributes."""
     prefixes = {}
     try:
-        iterator = SafeET.iterparse(__import__("io").BytesIO(raw), events=("start-ns", "start"))
+        iterator = SafeET.iterparse(io.BytesIO(raw), events=("start-ns", "start"))
         for event, value in iterator:
             if event == "start-ns":
                 prefix, uri = value
