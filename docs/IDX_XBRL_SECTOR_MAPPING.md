@@ -32,8 +32,8 @@ Setiap mapping yang ditambahkan harus mencantumkan:
 Setelah memperoleh taxonomy package secara sah dan menjalankan katalog:
 
 ```powershell
-.\\.venv\\Scripts\\python.exe .\-m scripts.xbrl.catalog_xbrl_taxonomy .\\data\\taxonomy.zip --output .\\data\\taxonomy-catalog.json
-.\\.venv\\Scripts\\python.exe .\-m scripts.xbrl.validate_xbrl_mapping_registry .\\data\\mapping-registry.json .\\data\\taxonomy-catalog.json --output .\\data\\mapping-review.json
+.\\.venv\\Scripts\\python.exe -m scripts.xbrl.catalog_xbrl_taxonomy .\\data\\taxonomy.zip --output .\\data\\taxonomy-catalog.json
+.\\.venv\\Scripts\\python.exe -m scripts.xbrl.validate_xbrl_mapping_registry .\\data\\mapping-registry.json .\\data\\taxonomy-catalog.json --output .\\data\\mapping-review.json
 ```
 
 Nama file adalah lokasi lokal pengguna; tidak ada fixture atau data dummy disertakan. Fingerprint katalog mengikat registry pada himpunan konsep/schema metadata tertentu. Perubahan taxonomy atau entry point harus memicu review ulang.
@@ -60,7 +60,7 @@ Sebelum memilih konsep taxonomy, gunakan kamus kanonis `config/fundamental_metri
 Validasi tambahan:
 
 ```powershell
-.\\.venv\\Scripts\\python.exe .\-m scripts.xbrl.validate_fundamental_metric_dictionary .\\data\\mapping-registry.json .\\config\\fundamental_metric_dictionary.json --output .\\data\\metric-semantic-review.json
+.\\.venv\\Scripts\\python.exe -m scripts.xbrl.validate_fundamental_metric_dictionary .\\data\\mapping-registry.json .\\config\\fundamental_metric_dictionary.json --output .\\data\\metric-semantic-review.json
 ```
 
 PER, PBV, ROE, DER, revenue growth, dan earnings growth merupakan metrik turunan; jangan memetakan satu konsep XBRL mentah langsung ke metrik tersebut. `dividend` masih diblokir sampai definisinya diperjelas. Metrik dengan ruang lingkup atau atribusi yang belum ditentukan juga diblokir. Hasil validator tidak pernah mengaktifkan mapping.
@@ -73,7 +73,7 @@ Gunakan `config/xbrl_sector_accounting_review_policy.json` sebagai checklist saa
 Untuk mapping berstatus `approved`, validator kini membutuhkan sumber klasifikasi emiten dan tanggal efektif, bukti profil, kebijakan report scope/period alignment/unit/dimensions, serta bukti kesetaraan akuntansi. Jalankan:
 
 ```powershell
-.\\.venv\\Scripts\\python.exe .\-m scripts.xbrl.validate_xbrl_mapping_registry .\\data\\mapping-registry.json .\\data\\taxonomy-catalog.json --sector-policy .\\config\\xbrl_sector_accounting_review_policy.json --output .\\data\\mapping-review.json
+.\\.venv\\Scripts\\python.exe -m scripts.xbrl.validate_xbrl_mapping_registry .\\data\\mapping-registry.json .\\data\\taxonomy-catalog.json --sector-policy .\\config\\xbrl_sector_accounting_review_policy.json --output .\\data\\mapping-review.json
 ```
 
 Walaupun metadata review lengkap, validator tetap menetapkan seluruh mapping `runtime_eligible=false`. Aktivasi memerlukan gate aplikasi terpisah dan pemeriksaan independen.
