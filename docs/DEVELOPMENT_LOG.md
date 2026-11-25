@@ -521,3 +521,12 @@ runtime and tests.
 - Menambahkan validator registry yang memeriksa kode metrik, period type, dan kebijakan unit/dimensi; seluruh hasil tetap runtime-ineligible.
 - Tidak membuat mapping konsep per sektor karena paket taxonomy dan filing resmi belum diperiksa.
 - Tidak ada database, dummy data, test/lint/build, atau migrasi.
+
+
+## 2026-11-25 — Sector accounting review policy
+
+- Menambahkan checklist review akuntansi untuk profil banking, insurance, securities, financing, dan non-financial operating issuer.
+- Profil tersebut hanya archetype review, bukan kode sektor IDX-IC dan bukan klasifikasi emiten.
+- Memperketat validator mapping: status approved memerlukan provenance klasifikasi emiten bertanggal efektif, evidence profil, report scope, period alignment, unit/dimensions policy, dan accounting equivalence evidence.
+- Validator kini selalu mengembalikan `runtime_eligible=0`; integrasi runtime memerlukan gate terpisah.
+- Tidak ada concept-to-metric mapping, data emiten contoh, database, test/lint/build, atau migrasi.
