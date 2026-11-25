@@ -362,3 +362,7 @@ Preview mewajibkan klasifikasi issuer dan filing yang disetujui, taxonomy finger
 ### IHSG & market intelligence (review only)
 
 `review_market_intelligence.py` menghitung benchmark SMA20/SMA50, return dan volatilitas, regime candidate, market/sector breadth, volume, serta traded value dari snapshot lokal yang sudah memiliki provenance. Tidak ada provider fetch atau database writes; hasil tetap review-only. Panduan: [docs/IHSG_MARKET_INTELLIGENCE_REVIEW.md](docs/IHSG_MARKET_INTELLIGENCE_REVIEW.md).
+
+### Portfolio intelligence (snapshot)
+
+`GET /api/v1/portfolios/{portfolio_id}/analytics?source=...` menggabungkan ledger portofolio dan satu sumber harga untuk menghitung equity, realized/unrealized P&L, return atas modal bersih, serta konsentrasi posisi. Data yang hilang tidak diisi nol. Dividen, sector allocation, historical drawdown, dan time-weighted return belum tersedia. Panduan: [docs/PORTFOLIO_INTELLIGENCE.md](docs/PORTFOLIO_INTELLIGENCE.md).
