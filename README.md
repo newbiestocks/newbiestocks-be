@@ -296,3 +296,6 @@ Migrasi draft `023_xbrl_ingestion` menyiapkan tabel dokumen dan fakta mentah. **
 ## Evaluasi applicability fakta dan hypercube XBRL
 
 `validate_xbrl_applicability.py` menggabungkan JSON hasil parser instance dengan katalog taxonomy lokal untuk menghubungkan QName fakta (kandidat primary item), context, relasi `all`/`notAll`, hypercube, dan dimensi. Pemeriksaan awal meliputi contextElement, required/default dimensions, explicit member pada jaringan dimensi, `usable=false`, dan dimensi tambahan pada closed hypercube. Hasil per fakta memisahkan invalid, unknown, dan structurally_satisfied. Ini bukan validator XBRL penuh, bukan mapping fundamental, dan tidak boleh digunakan langsung untuk scoring atau sinyal transaksi. Tool hanya membaca file lokal dan tidak mengakses database/jaringan. Panduan: [docs/XBRL_FACT_HYPERCUBE.md](docs/XBRL_FACT_HYPERCUBE.md).
+
+
+Penguatan lanjutan evaluator applicability: katalog kini mengekspor binding hypercube dan default dimension dari arc efektif setelah priority/prohibition; pencarian member dibatasi pada primary item, link role, hypercube, dan dimension yang sama. Relasi `notAll` tetap berstatus unknown sampai conjunction dengan relasi `all` yang relevan dimodelkan penuh. Lihat [docs/XBRL_FACT_HYPERCUBE.md](docs/XBRL_FACT_HYPERCUBE.md).
