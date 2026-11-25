@@ -610,3 +610,13 @@ runtime and tests.
 - Missing market price tidak diubah menjadi nol; total valuation dan weight menjadi null jika tidak lengkap.
 - Historical drawdown/time-weighted return, dividend tracking, dan sector allocation ditandai belum tersedia karena fondasi data belum mendukungnya.
 - Tidak ada migration baru, provider fetch, dummy data, test, lint, atau build.
+
+## Portfolio historical performance reconstruction
+
+- Menambahkan endpoint performance untuk merekonstruksi equity per sesi dari ledger transaksi, reversal, deposit/withdrawal, dan candle harian satu source.
+- Menghasilkan daily return, TWR, annualized volatility, serta maximum drawdown hanya jika semua sesi lengkap.
+- Tidak melakukan forward-fill harga; posisi tanpa close pada sesi tersebut menandai sesi incomplete.
+- Menggunakan tanggal kalender Asia/Jakarta; intraday timing eksekusi relatif terhadap market close tidak tersedia dari ledger.
+- Membatasi 500 candle per simbol, 100 simbol, dan 100.000 ledger entries per request.
+- Corporate action, dividen, ticker changes, dan delisting belum direkonstruksi. Hasil review-only.
+- Tidak ada migration baru, dummy data, test, lint, atau build.
