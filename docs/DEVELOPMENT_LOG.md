@@ -333,4 +333,5 @@ runtime and tests.
 
 - Pembatasan percobaan registrasi/login menghitung dua dimensi: alamat klien dan identitas email yang dinormalisasi. Batas tetap 10 percobaan per 15 menit untuk masing-masing dimensi; nilai IP/email tidak disimpan mentah, dan kuncinya disamarkan dengan HMAC-SHA256 berbasis `APP_SECRET_KEY` agar tidak mudah ditebak offline. Header forwarded tidak dipercaya otomatis sebelum reverse proxy tepercaya dikonfigurasi.
 - README diperbarui agar menjelaskan rate limit, status migrasi reversal 020_portfolio_reversal yang belum diterapkan ke database lokal, dan penundaan test sesuai keputusan pengguna.
+- Kunci rate limit sekarang menggunakan HMAC-SHA256 dengan `APP_SECRET_KEY`; pesan validasi query GDELT diperbaiki agar rentang 2–200 karakter tampil benar.
 - Tidak menjalankan test, build, migrasi, atau mengakses database aktif sesuai instruksi pengguna. Perubahan perlu pemeriksaan manual setelah diambil; migrasi 020 tetap menunggu backup dan persetujuan eksplisit.
