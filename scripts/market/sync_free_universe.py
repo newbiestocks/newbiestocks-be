@@ -10,6 +10,7 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+from datetime import date, timedelta
 
 from sqlalchemy import text
 
@@ -85,8 +86,15 @@ def main():
     succeeded, failed = 0, []
     for index, symbol in enumerate(symbols, start=1):
         command = [sys.executable, "-m", "scripts.market.sync_market", symbol, "--source", "yahoo.finance"]
-        if args.start:
-            command.extend(["--from", args.start])
+        start_date = args.start
+        if not start_date:
+            with get_engine().connect() as connection:
+                latest_date = connection.execute(text("""SELECT max(market_date) FROM market_close
+                    WHERE symbol=:symbol AND source='yahoo.finance'"""), {"symbol": symbol}).scalar()
+            if latest_date:
+                start_date = (latest_date - timedelta(days=7)).isoformat()
+        if start_date:
+            command.extend(["--from", start_date])
         if args.end:
             command.extend(["--to", args.end])
         print(f"[{index}/{len(symbols)}] {symbol}", flush=True)
