@@ -399,3 +399,12 @@ runtime and tests.
 - Kandidat entry point berbasis nama file hanya petunjuk, bukan keputusan final. Metadata taxonomy package, schemaRef, lexical QName resolution lengkap, custom arcrole, formula, dan table linkbase masih perlu pendalaman.
 - Referensi resmi IDX Taxonomy 2020 tercantum pada halaman XBRL IDX; paket dan hak penggunaan tetap harus diverifikasi sebelum diproses.
 - Tidak ada mapping fundamental spekulatif, data dummy, test/lint/build, atau migrasi.
+
+
+## 2026-11-25 — Resolusi taxonomy package dan QName
+
+- Katalog taxonomy kini membaca metadata `taxonomyPackage.xml` bila tersedia, termasuk metadata paket dan deklarasi entry point beserta dokumen yang dirujuk.
+- Resolusi locator linkbase diperketat: hanya URI relatif yang menunjuk anggota ZIP lokal dan ID schema yang cocok; URI eksternal serta path yang keluar dari arsip tidak diikuti.
+- Menambahkan QName hasil resolusi namespace untuk atribut konsep `type` dan `substitutionGroup`, sambil mempertahankan nilai lexical asli.
+- Kandidat entry point berbasis nama file tetap dipisahkan dari deklarasi entry point paket; keduanya tidak otomatis dianggap mapping final.
+- Tidak ada data dummy, test/lint/build, atau migrasi. Semua migrasi tetap ditahan sampai akhir proyek.
