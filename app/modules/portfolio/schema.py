@@ -28,7 +28,7 @@ class TradeInput(BaseModel):
 
 class CashInput(BaseModel):
     request_id: UUID
-    direction: Literal["DEPOSIT", "WITHDRAW"]
+    direction: Literal["DEPOSIT", "WITHDRAW", "DIVIDEND"]
     amount: Decimal = Field(gt=0, max_digits=24, decimal_places=2)
     note: str = Field(default="", max_length=200)
 
