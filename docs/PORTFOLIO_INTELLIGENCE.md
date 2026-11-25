@@ -74,3 +74,6 @@ Pencatatan ini manual. Pengguna wajib menyimpan bukti pembayaran pada catatan/ev
 - Portfolio sector allocation hanya memakai klasifikasi IDX-IC approved yang efektif pada tanggal market snapshot dan sudah tersedia saat ini.
 - Konflik klasifikasi untuk issuer/periode ditandai, tidak dipilih otomatis. Symbol tanpa evidence approved tetap unclassified.
 - Belum ada data emiten atau mapping sektor yang disemai. Pengguna harus menyediakan sumber resmi/evidence yang dapat diverifikasi.
+
+
+**Point-in-time klasifikasi sektor:** klasifikasi hanya berlaku pada snapshot jika `available_at` dan `reviewed_at` sudah terjadi paling lambat akhir tanggal valuasi dalam zona waktu Asia/Jakarta. Approval yang terjadi setelah tanggal valuasi tidak boleh mengubah klasifikasi historis secara retroaktif pada snapshot tersebut.
