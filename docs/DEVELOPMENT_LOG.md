@@ -343,3 +343,12 @@ runtime and tests.
 - File diubah: `app/modules/auth/service.py`, `app/modules/auth/repository.py`, `app/modules/auth/route.py`, dan `README.md`. Identitas klien dan email tetap disimpan sebagai HMAC, bukan nilai mentah.
 - Tidak ada migrasi database. Tidak menjalankan test, build, lint, atau migrasi sesuai keputusan saat ini; verifikasi dilakukan melalui pemeriksaan perubahan source saja.
 - Risiko tersisa: pencatatan memakai jendela tetap 15 menit sejak percobaan pertama, bukan sliding window. Kebijakan lockout berbasis identitas juga perlu dipantau agar tidak menjadi sarana mengganggu login akun tertentu.
+
+
+## 2026-11-25 — Stock Screener lima strategi dan snapshot indikator
+
+- Backend Screener diperluas menjadi Trend Following, Momentum, Breakout, Volume Spike, dan Custom Screener. Filter membaca snapshot per simbol/sumber dari tabel `market_indicator`; tidak menghitung ulang histori pada setiap request. Batch tetap dibatasi 25 simbol dan endpoint memeriksa sesi, permission `market.view`, serta origin.
+- Migrasi `021_market_screener` menambahkan kolom OHLCV opsional pada `market_close` dan tabel snapshot indikator. Dependensi migrasi adalah `020_portfolio_reversal`; keduanya belum dijalankan ke database aktif. Setelah migrasi, impor OHLCV memperbarui snapshot; `refresh_market_indicators.py` membangun ulang snapshot untuk histori yang sudah ada.
+- Breakout memerlukan high 20 sesi sebelumnya; Volume Spike memerlukan volume sesi terakhir dan 20 sesi sebelumnya. CSV close-only tetap dapat diimpor, tetapi dua strategi tersebut tidak akan menghasilkan kecocokan tanpa data OHLCV yang diperlukan. Data tidak cukup tidak diperlakukan sebagai sinyal.
+- Frontend menyediakan lima preset, filter custom, tabel hasil dengan provenance, loading/error/permission states, dan pagination.
+- Tidak menjalankan test, build, lint, migrasi, atau mengakses database aktif sesuai keputusan pengguna. Perlu pemeriksaan source lanjutan dan verifikasi manual setelah pemilik menerapkan migrasi serta mengimpor OHLCV berlisensi.
