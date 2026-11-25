@@ -483,3 +483,13 @@ runtime and tests.
 - Status per fakta memisahkan invalid, needs_review/unknown, unresolved context, primary item yang tidak dikenal, serta fakta tanpa relasi hypercube.
 - Hasil hanya inspeksi struktural. Aturan XBRL relationship/effective relationship lengkap, conjunction antar ELR, typed-domain schema, dan full conformance belum dijamin.
 - Tidak ada data dummy, test/lint/build, atau migrasi. Belum ada klaim validasi menggunakan paket IDX dan filing nyata.
+
+
+## 2026-11-25 — Effective hypercube binding dan scope relationship set
+
+- Katalog mengekspor binding `all`/`notAll` yang lolos effective arc filtering serta default dimension yang efektif.
+- Evaluator membatasi indeks explicit member ke primary item, hypercube, dan link role yang cocok agar relationship set berbeda tidak tercampur.
+- Default member dibatasi ke link role yang sama.
+- Relasi `notAll` sengaja ditandai unknown sampai conjunction dengan relasi `all` terkait dievaluasi penuh, untuk menghindari kesimpulan valid/invalid prematur.
+- Katalog lama tetap dapat dibaca, tetapi tidak dianggap cukup lengkap untuk menghasilkan status structurally_satisfied.
+- Tidak ada test/lint/build, data dummy, atau migrasi. Belum ada validasi dengan taxonomy/filing resmi IDX.
