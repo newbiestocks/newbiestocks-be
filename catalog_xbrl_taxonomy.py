@@ -71,7 +71,7 @@ def resolve_href(href, source_name, schema_ids, archive_names):
     if not href:
         return None
     parsed = urlsplit(href)
-    if not parsed.fragment:
+    if parsed.scheme or parsed.netloc or parsed.query or not parsed.fragment:
         return None
     candidate = resolve_archive_reference(parsed.path, source_name, archive_names)
     if not candidate:
