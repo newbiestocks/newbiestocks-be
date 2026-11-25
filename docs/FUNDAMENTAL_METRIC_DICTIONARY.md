@@ -2,7 +2,7 @@
 
 ## Purpose
 
-`config/fundamental_metric_dictionary.json` records the internal meaning and data shape for every metric currently accepted by `import_fundamentals.py`. It is a semantic contract for review, not an IDX concept map and not proof that an XBRL fact is equivalent.
+`config/fundamental_metric_dictionary.json` records the internal meaning and data shape for every metric currently accepted by `scripts.importers.import_fundamentals`. It is a semantic contract for review, not an IDX concept map and not proof that an XBRL fact is equivalent.
 
 ## Important restrictions
 
@@ -15,7 +15,7 @@
 ## Validation
 
 ```powershell
-.\\.venv\\Scripts\\python.exe .\\validate_fundamental_metric_dictionary.py .\\data\\mapping-registry.json .\\config\\fundamental_metric_dictionary.json --output .\\data\\metric-semantic-review.json
+.\\.venv\\Scripts\\python.exe .\-m scripts.xbrl.validate_fundamental_metric_dictionary .\\data\\mapping-registry.json .\\config\\fundamental_metric_dictionary.json --output .\\data\\metric-semantic-review.json
 ```
 
 The tool is read-only. It reports blocked mappings and leaves all mappings runtime-ineligible.
