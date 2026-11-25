@@ -73,7 +73,7 @@ Simpan API key hanya di `newbiestocks-be/.env` pada `DEVELOPMENT_MARKET_DATA_API
 .\\.venv\\Scripts\\python.exe .\\sync_market.py --symbols BBCA,BBRI,TLKM --from 2024-01-01
 ```
 
-Perintah mengambil data timeframe harian, mengikuti cursor provider, memvalidasi OHLCV, lalu menyimpan dengan source `api.co.id` dan memperbarui snapshot indikator. Jalankan manual dan hemat kuota; satu simbol biasanya memerlukan setidaknya satu hit, halaman lanjutan dapat menambah hit. Tidak ada sinkronisasi otomatis atau klaim realtime. Provider dan timestamp sumber tetap dicatat. CSV manual tetap didukung. Formatnya:
+Perintah mengambil data timeframe harian, mengikuti cursor provider, memvalidasi OHLCV, lalu menyimpan dengan source `api.co.id (split-adjusted)` dan memperbarui snapshot indikator. Jalankan manual dan hemat kuota; satu simbol biasanya memerlukan setidaknya satu hit, halaman lanjutan dapat menambah hit. Tidak ada sinkronisasi otomatis atau klaim realtime. Provider dan timestamp sumber tetap dicatat. CSV manual tetap didukung. Formatnya:
 
 ```csv
 symbol,market_date,open_price,high_price,low_price,close_price,volume,source,source_timestamp
