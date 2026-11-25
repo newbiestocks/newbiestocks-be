@@ -279,3 +279,10 @@ Menu Perbandingan Sumber dan endpoint `GET /api/v1/stocks/{symbol}/prices/compar
 ## Impor fundamental dengan provenance
 
 Impor laporan fundamental melalui `import_fundamentals.py` mendukung validasi awal `--dry-run`, pengecekan label sumber, URL dokumen, waktu publikasi (`available_at`), waktu pengambilan (`fetched_at`), dan deduplikasi observasi identik. Panduan format CSV, penggunaan sumber resmi, dan batas ekstraksi XBRL/PDF ada di [`docs/FUNDAMENTAL_IMPORT.md`](docs/FUNDAMENTAL_IMPORT.md).
+
+
+## Fondasi ingestion XBRL IDX
+
+Backend menyediakan parser read-only untuk instance XBRL XML lokal melalui `parse_xbrl.py`. Parser mempertahankan QName konsep, context/periode, dimensi, unit, nilai mentah, decimals/precision, hash file, dan provenance filing. Parser tidak mengunduh dokumen, tidak menulis database, tidak melakukan mapping akun, dan tidak menghasilkan metrik fundamental atau sinyal transaksi. Panduan penggunaan, batasan, dan rancangan migrasi ada di [docs/XBRL_INGESTION.md](docs/XBRL_INGESTION.md).
+
+Migrasi draft `023_xbrl_ingestion` menyiapkan tabel dokumen dan fakta mentah. **Migrasi belum dijalankan**; periksa revision database dan backup terlebih dahulu. Hasil parser tetap berstatus `parsed_unmapped` sampai mapping taxonomy versi/entry point direview.
