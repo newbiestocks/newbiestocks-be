@@ -36,7 +36,7 @@ Metadata manifest harus tetap dipasangkan dengan hash dokumen asli, bukan hash f
 ## Menjalankan
 
 ```powershell
-.\\.venv\\Scripts\\python.exe .\-m scripts.xbrl.review_xbrl_interim_periods .\\data\\parsed .\\data\\filing-manifest.json --output .\\data\\interim-period-review.json
+.\\.venv\\Scripts\\python.exe -m scripts.xbrl.review_xbrl_interim_periods .\\data\\parsed .\\data\\filing-manifest.json --output .\\data\\interim-period-review.json
 ```
 
 ## Cara kerja
