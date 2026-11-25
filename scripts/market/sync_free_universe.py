@@ -83,6 +83,11 @@ def main():
                 ON CONFLICT (symbol) DO UPDATE SET source_url=COALESCE(EXCLUDED.source_url,idx_issuer_universe.source_url),
                 is_active=TRUE,imported_at=now()"""), {"symbol": symbol, "source_url": args.source_url})
 
+    with get_engine().begin() as connection:
+        connection.execute(text("""INSERT INTO provider_sync(provider,last_attempt,status)
+            VALUES ('yahoo.finance',now(),'running')
+            ON CONFLICT (provider) DO UPDATE SET last_attempt=now(),status='running'"""))
+
     succeeded, failed = 0, []
     for index, symbol in enumerate(symbols, start=1):
         command = [sys.executable, "-m", "scripts.market.sync_market", symbol, "--source", "yahoo.finance"]
@@ -105,6 +110,13 @@ def main():
             failed.append(symbol)
         if index < len(symbols) and args.pause_seconds:
             time.sleep(args.pause_seconds)
+
+    with get_engine().begin() as connection:
+        connection.execute(text("""UPDATE provider_sync SET status=:status,
+            last_success=CASE WHEN :succeeded > 0 THEN now() ELSE last_success END
+            WHERE provider='yahoo.finance'"""), {
+                "status": "ok" if not failed else "failed", "succeeded": succeeded,
+            })
 
     print(f"Selesai: berhasil={succeeded}; gagal={len(failed)}; total={len(symbols)}.")
     if failed:
