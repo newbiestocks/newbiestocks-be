@@ -162,3 +162,95 @@ def available_sources(data_type):
             }
             for row in rows
         ]
+
+def compare_price_sources(symbol, source_a, source_b, start=None, end=None, limit=250):
+    """Bandingkan candle per tanggal tanpa menggabungkan atau merata-ratakan harga."""
+    params = {
+        "symbol": symbol, "source_a": source_a, "source_b": source_b,
+        "start": start, "end": end, "limit": limit,
+    }
+    with get_engine().connect() as connection:
+        stats = connection.execute(text("""
+            WITH a AS (
+                SELECT market_date, close_price FROM market_close
+                WHERE symbol=:symbol AND source=:source_a
+                  AND (CAST(:start AS date) IS NULL OR market_date >= :start)
+                  AND (CAST(:end AS date) IS NULL OR market_date <= :end)
+            ), b AS (
+                SELECT market_date, close_price FROM market_close
+                WHERE symbol=:symbol AND source=:source_b
+                  AND (CAST(:start AS date) IS NULL OR market_date >= :start)
+                  AND (CAST(:end AS date) IS NULL OR market_date <= :end)
+            )
+            SELECT
+                COUNT(*) FILTER (WHERE a.close_price IS NOT NULL AND b.close_price IS NOT NULL) AS matched_sessions,
+                COUNT(*) FILTER (WHERE a.close_price IS NOT NULL AND b.close_price IS NULL) AS only_a_sessions,
+                COUNT(*) FILTER (WHERE a.close_price IS NULL AND b.close_price IS NOT NULL) AS only_b_sessions,
+                AVG(ABS(a.close_price-b.close_price)) FILTER (
+                    WHERE a.close_price IS NOT NULL AND b.close_price IS NOT NULL
+                ) AS average_absolute_difference,
+                MAX(ABS(a.close_price-b.close_price)) FILTER (
+                    WHERE a.close_price IS NOT NULL AND b.close_price IS NOT NULL
+                ) AS maximum_absolute_difference,
+                AVG(ABS(a.close_price-b.close_price) /
+                    NULLIF((ABS(a.close_price)+ABS(b.close_price))/2, 0) * 100) FILTER (
+                    WHERE a.close_price IS NOT NULL AND b.close_price IS NOT NULL
+                ) AS average_difference_percent,
+                MAX(ABS(a.close_price-b.close_price) /
+                    NULLIF((ABS(a.close_price)+ABS(b.close_price))/2, 0) * 100) FILTER (
+                    WHERE a.close_price IS NOT NULL AND b.close_price IS NOT NULL
+                ) AS maximum_difference_percent
+            FROM a FULL OUTER JOIN b USING (market_date)
+        """), params).mappings().one()
+        rows = connection.execute(text("""
+            WITH a AS (
+                SELECT market_date, close_price, source_timestamp, fetched_at
+                FROM market_close WHERE symbol=:symbol AND source=:source_a
+                  AND (CAST(:start AS date) IS NULL OR market_date >= :start)
+                  AND (CAST(:end AS date) IS NULL OR market_date <= :end)
+            ), b AS (
+                SELECT market_date, close_price, source_timestamp, fetched_at
+                FROM market_close WHERE symbol=:symbol AND source=:source_b
+                  AND (CAST(:start AS date) IS NULL OR market_date >= :start)
+                  AND (CAST(:end AS date) IS NULL OR market_date <= :end)
+            )
+            SELECT COALESCE(a.market_date,b.market_date) AS market_date,
+                   a.close_price AS close_a, b.close_price AS close_b,
+                   a.source_timestamp AS timestamp_a, b.source_timestamp AS timestamp_b,
+                   a.fetched_at AS fetched_a, b.fetched_at AS fetched_b
+            FROM a FULL OUTER JOIN b USING (market_date)
+            ORDER BY COALESCE(a.market_date,b.market_date) DESC
+            LIMIT :limit
+        """), params).mappings().all()
+
+    from decimal import Decimal
+    comparisons = []
+    for row in rows:
+        a_price, b_price = row["close_a"], row["close_b"]
+        absolute = abs(a_price - b_price) if a_price is not None and b_price is not None else None
+        denominator = (abs(a_price) + abs(b_price)) / Decimal("2") if absolute is not None else None
+        percent = (absolute / denominator * Decimal("100")) if denominator else None
+        comparisons.append({
+            "market_date": str(row["market_date"]),
+            "close_a": str(a_price) if a_price is not None else None,
+            "close_b": str(b_price) if b_price is not None else None,
+            "absolute_difference": str(absolute) if absolute is not None else None,
+            "difference_percent": str(percent) if percent is not None else None,
+            "match_status": "matched" if absolute is not None else ("only_a" if a_price is not None else "only_b"),
+            "timestamp_a": row["timestamp_a"], "timestamp_b": row["timestamp_b"],
+            "fetched_a": row["fetched_a"], "fetched_b": row["fetched_b"],
+        })
+    return {
+        "symbol": symbol, "source_a": source_a, "source_b": source_b,
+        "start": str(start) if start else None, "end": str(end) if end else None,
+        "summary": {
+            key: str(stats[key]) if stats[key] is not None and key.endswith(("difference","percent")) else stats[key]
+            for key in (
+                "matched_sessions", "only_a_sessions", "only_b_sessions",
+                "average_absolute_difference", "maximum_absolute_difference",
+                "average_difference_percent", "maximum_difference_percent",
+            )
+        },
+        "comparisons": comparisons,
+        "returned": len(comparisons), "limit": limit,
+    }
