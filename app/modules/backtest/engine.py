@@ -8,12 +8,40 @@ from app.modules.risk.service import calculate as size_position
 
 JAKARTA = timezone(timedelta(hours=7))
 CENT = Decimal('0.01')
-STRATEGY_VERSION = 'sma_5_20_point_in_time_v2'
+STRATEGY_VERSIONS = {'sma_5_20': 'sma_5_20_point_in_time_v3', 'ema_9_21': 'ema_9_21_point_in_time_v1', 'rsi_14_reversion': 'rsi_14_reversion_point_in_time_v1'}
 
 def cash_value(value): return value.quantize(CENT, rounding=ROUND_HALF_UP)
 
 def before_day(day):
     return datetime.combine(day, time.min, tzinfo=JAKARTA).astimezone(timezone.utc)
+
+
+
+def _ema(values, period):
+    if len(values) < period:
+        return None
+    result = sum(values[:period], Decimal('0')) / Decimal(period)
+    factor = Decimal('2') / Decimal(period + 1)
+    for value in values[period:]:
+        result += factor * (value - result)
+    return result
+
+
+def _rsi(values, period=14):
+    if len(values) < period + 1:
+        return None
+    changes = [values[index] - values[index - 1] for index in range(1, len(values))]
+    average_gain = sum((max(change, Decimal('0')) for change in changes[:period]), Decimal('0')) / Decimal(period)
+    average_loss = sum((max(-change, Decimal('0')) for change in changes[:period]), Decimal('0')) / Decimal(period)
+    for change in changes[period:]:
+        average_gain = (average_gain * Decimal(period - 1) + max(change, Decimal('0'))) / Decimal(period)
+        average_loss = (average_loss * Decimal(period - 1) + max(-change, Decimal('0'))) / Decimal(period)
+    if average_gain == 0 and average_loss == 0:
+        return Decimal('50')
+    if average_loss == 0:
+        return Decimal('100')
+    return Decimal('100') - Decimal('100') / (Decimal('1') + average_gain / average_loss)
+
 
 def run(parameters, bars):
     # Data keputusan harus sudah tersedia sebelum hari eksekusi; bar saat ini hanya harga fill hipotetis.
@@ -24,6 +52,7 @@ def run(parameters, bars):
         cost = Decimal('0')
         stop = None
         previous_above = None
+        previous_rsi = None
         curve, trades = [], []
         observed = unavailable = wins = losses = decision_days = invested_days = 0
         benchmark_equity = None
@@ -36,15 +65,30 @@ def run(parameters, bars):
             known = [row for row in bars if row['market_date'] < day and row['source_timestamp'] <= cutoff and row['fetched_at'] <= cutoff]
             close_history = [row['close_price'] for row in known]
             above = None
-            if len(close_history) >= 20:
-                above = sum(close_history[-5:], Decimal('0')) / 5 > sum(close_history[-20:], Decimal('0')) / 20
-            buy_signal = above is True and previous_above is False
-            sell_signal = above is False and previous_above is True
+            current_rsi = None
+            if parameters.strategy == 'sma_5_20' and len(close_history) >= 20:
+                above = sum(close_history[-5:], Decimal('0')) / Decimal('5') > sum(close_history[-20:], Decimal('0')) / Decimal('20')
+            elif parameters.strategy == 'ema_9_21' and len(close_history) >= 21:
+                fast_ema, slow_ema = _ema(close_history, 9), _ema(close_history, 21)
+                above = fast_ema > slow_ema
+            elif parameters.strategy == 'rsi_14_reversion':
+                current_rsi = _rsi(close_history, 14)
+            if parameters.strategy == 'rsi_14_reversion':
+                buy_signal = previous_rsi is not None and previous_rsi <= Decimal('30') and current_rsi is not None and current_rsi > Decimal('30')
+                sell_signal = current_rsi is not None and current_rsi >= Decimal('55')
+                if current_rsi is not None:
+                    previous_rsi = current_rsi
+                has_decision_history = current_rsi is not None
+            else:
+                buy_signal = above is True and previous_above is False
+                sell_signal = above is False and previous_above is True
+                if above is not None:
+                    previous_above = above
+                has_decision_history = above is not None
             stop_signal = bool(quantity and close_history and close_history[-1] <= stop)
-            if above is not None: previous_above = above
             if day < parameters.start or day > parameters.end: continue
             observed += 1
-            decision_days += int(above is not None)
+            decision_days += int(has_decision_history)
             # Harga penutupan hanya digunakan jika telah tersedia paling lambat tengah malam hari berikutnya.
             end_cutoff = before_day(day + timedelta(days=1))
             if bar['source_timestamp'] < cutoff or bar['source_timestamp'] > end_cutoff or bar['fetched_at'] > end_cutoff:
@@ -132,7 +176,8 @@ def run(parameters, bars):
             'exposure_percent': percent(Decimal(invested_days) / Decimal(len(curve))) if curve else None,
         }
         return {
-            'strategy_version': STRATEGY_VERSION,
+            'strategy_version': STRATEGY_VERSIONS[parameters.strategy],
+            'strategy': parameters.strategy,
             'status':'complete' if complete else 'incomplete',
             'bars_in_period':observed,
             'bars_unavailable_point_in_time':unavailable,
@@ -142,7 +187,7 @@ def run(parameters, bars):
             'metrics':metrics,
             'open_quantity':quantity,
             'assumptions':[
-                'Sinyal SMA 5/20 menggunakan data yang tersedia sebelum tengah malam Asia/Jakarta pada hari eksekusi.',
+                'Sinyal strategi yang dipilih dihitung hanya dari data yang tersedia sebelum tengah malam Asia/Jakarta pada hari eksekusi.',
                 'Pembelian memakai limit berdasarkan penutupan terakhir yang sudah diketahui; fill hipotetis menggunakan penutupan hari berikutnya dan slippage.',
                 'Stop diperiksa dari penutupan yang telah diketahui dan dieksekusi secara hipotetis pada penutupan hari berikutnya; gap dan kerugian aktual dapat lebih besar.',
                 'Likuiditas adalah batas manual; volume, corporate action, dividen, pajak, perubahan komposisi saham dan antrean order tidak dimodelkan.',
