@@ -539,3 +539,12 @@ runtime and tests.
 - Membentuk kandidat perbandingan hanya jika emiten, periode, scope, taxonomy version, dan entry point cocok.
 - Tidak memilih filing authoritative secara otomatis; semua hasil tetap `runtime_eligible=false`.
 - Tidak ada data filing/emiten contoh, dummy data, database, test/lint/build, atau migrasi.
+
+
+## 2026-11-25 — XBRL interim period reconciliation review
+
+- Menambahkan review durasi XBRL untuk membedakan context kumulatif YTD/annual dari durasi lain berdasarkan fiscal year start yang diverifikasi.
+- Membentuk kandidat delta antar-endpoint kumulatif dengan konsep, unit, dimensi, entitas, scope, taxonomy, entry point, dan fiscal-year start yang sama.
+- Menyimpan waktu publikasi kedua sumber dan `candidate_available_at`; restatement yang terbit belakangan tidak dapat dipakai sebelum kedua sumber tersedia.
+- Kandidat tetap `needs_human_review` dan `runtime_eligible=false`; tidak menghitung TTM, tidak menulis database, dan tidak melakukan normalisasi otomatis.
+- Tidak ada data emiten contoh/dummy, test/lint/build, atau migrasi.
