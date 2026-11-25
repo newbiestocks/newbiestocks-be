@@ -301,3 +301,8 @@ Migrasi draft `023_xbrl_ingestion` menyiapkan tabel dokumen dan fakta mentah. **
 ## Review normalisasi fakta XBRL
 
 `review_xbrl_facts.py` membuat signature context/unit/periode dan menandai metadata nilai serta kelompok duplicate facts untuk review sebelum mapping fundamental. Nilai raw tidak diubah, tidak ada pembulatan/konversi unit, dan duplicate group bukan keputusan valid/invalid. Tool lokal/read-only tanpa DB/jaringan. Panduan: [docs/XBRL_FACT_NORMALIZATION.md](docs/XBRL_FACT_NORMALIZATION.md).
+
+
+## Registry mapping akun XBRL per sektor
+
+`validate_xbrl_mapping_registry.py` memeriksa struktur registry mapping konsep taxonomy ke metrik fundamental per sektor, mengikat registry ke fingerprint katalog konsep, dan mensyaratkan evidence/reviewer/unit/dimensions policy untuk status approved. Tidak ada mapping IDX yang diisi tanpa bukti taxonomy dan filing. Mapping yang belum approved tidak eligible untuk runtime. Tool hanya validasi file lokal, tidak mengaktifkan mapping atau menulis database. Panduan: [docs/IDX_XBRL_SECTOR_MAPPING.md](docs/IDX_XBRL_SECTOR_MAPPING.md).
