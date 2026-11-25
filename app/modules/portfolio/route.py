@@ -79,3 +79,16 @@ def get_analytics(portfolio_id: int, source: str = Query(..., min_length=1, max_
     from app.modules.market.service import authorize as authorize_market
     authorize_market(newbiestock_session)
     return {"data": repository.analytics(uid, portfolio_id, source)}
+
+
+@router.get("/{portfolio_id}/performance")
+def get_performance_history(
+    portfolio_id: int,
+    source: str = Query(..., min_length=1, max_length=100),
+    limit: int = Query(250, ge=1, le=500),
+    newbiestock_session: str | None = Cookie(default=None),
+):
+    uid = service.authorize(newbiestock_session, 'portfolio.view')
+    from app.modules.market.service import authorize as authorize_market
+    authorize_market(newbiestock_session)
+    return {"data": repository.performance_history(uid, portfolio_id, source, limit)}
