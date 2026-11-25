@@ -350,20 +350,28 @@ def analytics(user_id, portfolio_id, source):
             "note": "Tidak ada klasifikasi sektor IDX-IC approved yang efektif pada tanggal valuasi.",
         }
         if positions and latest_market_date is not None:
-            sector_params = {f"sector_symbol_{i}": item["symbol"] for i, item in enumerate(positions)}
-            sector_placeholders = ", ".join(f":sector_symbol_{i}" for i in range(len(positions)))
+            sector_params = {}
+            position_values = []
+            for i, item in enumerate(positions):
+                sector_params[f"sector_symbol_{i}"] = item["symbol"]
+                sector_params[f"sector_market_date_{i}"] = item["market_date"]
+                position_values.append(f"(:sector_symbol_{i}, :sector_market_date_{i})")
+            position_values_sql = ", ".join(position_values)
             classifications = connection.execute(text(f"""
-                WITH eligible AS (
-                    SELECT c.*,
+                WITH portfolio_positions(symbol, market_date) AS (
+                    VALUES {position_values_sql}
+                ),
+                eligible AS (
+                    SELECT c.*, p.market_date AS position_market_date,
                            MAX(c.effective_from) OVER (PARTITION BY c.symbol) AS latest_effective_from
                     FROM issuer_classification c
-                    WHERE c.symbol IN ({sector_placeholders})
-                      AND c.classification_system='IDX-IC'
+                    JOIN portfolio_positions p ON p.symbol=c.symbol
+                    WHERE c.classification_system='IDX-IC'
                       AND c.review_status='approved'
                       AND c.available_at <= now()
                       AND c.reviewed_at <= now()
-                      AND c.effective_from <= :market_date
-                      AND (c.effective_to IS NULL OR c.effective_to >= :market_date)
+                      AND c.effective_from <= p.market_date
+                      AND (c.effective_to IS NULL OR c.effective_to >= p.market_date)
                 ),
                 latest AS (
                     SELECT * FROM eligible WHERE effective_from=latest_effective_from
@@ -374,11 +382,12 @@ def analytics(user_id, portfolio_id, source):
                 )
                 SELECT latest.symbol, latest.sector_code, latest.sector_name,
                        latest.source_url, latest.evidence_ref, latest.available_at,
-                       latest.reviewed_at, conflict_counts.sector_conflicts
+                       latest.reviewed_at, latest.position_market_date,
+                       conflict_counts.sector_conflicts
                 FROM latest
                 JOIN conflict_counts USING (symbol)
                 ORDER BY latest.symbol, latest.available_at DESC, latest.reviewed_at DESC, latest.id DESC
-            """), {"market_date": latest_market_date, **sector_params}).mappings().all()
+            """), sector_params).mappings().all()
             sector_by_symbol = {}
             conflict_symbols = set()
             for classification in classifications:
