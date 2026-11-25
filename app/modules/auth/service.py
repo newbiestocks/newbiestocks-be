@@ -39,8 +39,8 @@ def limit_attempts(client, identity=None):
         raise HTTPException(429, "Terlalu banyak percobaan gagal. Coba lagi nanti.")
 
 
-def record_failed_attempts(client, identity=None):
-    """Catat hanya kegagalan login; login sukses tidak menghabiskan kuota."""
+def record_attempts(client, identity=None):
+    """Catat percobaan yang ditentukan route setelah pemeriksaan berhasil/gagal."""
     now = datetime.now(timezone.utc)
     cutoff = now - timedelta(minutes=15)
     keys = [f"client:{client or 'unknown'}"]
