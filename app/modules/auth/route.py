@@ -14,19 +14,21 @@ def check_origin(request):
     if request.headers.get("origin") not in [o.strip() for o in get_settings().cors_origins.split(",")]:
         raise HTTPException(403, "Origin tidak diizinkan")
 
-def check_request(request):
+def check_request(request, identity=None):
     check_origin(request)
-    service.limit_attempts(request.client.host if request.client else "unknown")
+    # Jangan mempercayai X-Forwarded-For sebelum proxy tepercaya dikonfigurasi.
+    client = request.client.host if request.client else "unknown"
+    service.limit_attempts(client, identity)
 
 @router.post("/register", status_code=201)
 def register(payload: RegisterInput, request: Request):
-    check_request(request)
+    check_request(request, payload.email)
     service.register(payload.email, payload.password)
     return {"data": {"message": "Akun berhasil dibuat. Silakan masuk."}}
 
 @router.post("/login")
 def login(payload: LoginInput, request: Request, response: Response):
-    check_request(request)
+    check_request(request, payload.email)
     token, user = service.login(payload.email, payload.password)
     settings = get_settings()
     response.set_cookie(COOKIE, token, max_age=43200, httponly=True, secure=settings.session_cookie_secure, samesite=settings.session_cookie_samesite, path="/")
