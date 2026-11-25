@@ -354,3 +354,7 @@ Preview mewajibkan klasifikasi issuer dan filing yang disetujui, taxonomy finger
 ### Unified stock scoring (review only)
 
 `unified_stock_scoring.py` menggabungkan domain score fundamental, technical, valuation, dan risk dengan bobot/threshold policy yang disetujui per sektor. Tidak ada bobot atau threshold default yang ditebak. Skor risk wajib, coverage ditampilkan, dan risk veto dapat menahan kandidat BUY/HOLD. Semua label tetap review-only dan runtime-ineligible. Panduan: [docs/UNIFIED_STOCK_SCORING.md](docs/UNIFIED_STOCK_SCORING.md).
+
+### News intelligence review (offline)
+
+`review_news_intelligence.py` memeriksa source/domain allowlist, deduplikasi, exact issuer aliases, kategori event, dan keyword sentiment yang explainable. Semua hasil tetap review-only; script tidak mengambil berita atau membuat trading signal. Panduan: [docs/NEWS_INTELLIGENCE_REVIEW.md](docs/NEWS_INTELLIGENCE_REVIEW.md).
