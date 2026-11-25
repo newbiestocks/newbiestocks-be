@@ -30,6 +30,7 @@ Output memuat:
 - Konsep dimension/hypercube/domain dikenali memakai QName substitutionGroup yang telah di-resolve ke namespace XBRL Dimensions, bukan sekadar teks prefix.
 - `typedDomainRef` di-resolve setelah seluruh schema diindeks menggunakan path anggota ZIP lengkap agar ID schema bernama sama tidak tertukar.
 - Standard XBRL Dimensions arcs (`all`, `notAll`, `hypercube-dimension`, `dimension-domain`, `domain-member`, `dimension-default`) diklasifikasikan terpisah dengan status resolusi endpoint.
+- Jaringan dimensi menyelesaikan arc efektif berdasarkan `priority` dan `use=prohibited`, lalu menelusuri `targetRole` dari hypercube ke dimensi, domain, dan member. Hasil mencakup jalur hypercube-dimension dan dimension-member.
 - Bila ZIP berisi XBRL instance XML, context diekstrak secara read-only: identifier entitas, periode instant/duration, explicit dimensions, typed dimensions, serta segment/scenario.
 - Kandidat entry point berdasarkan nama file tetap hanya petunjuk. Metadata entry point dari taxonomy package ditampilkan terpisah dan menjadi sumber deklarasi paket, tetapi tetap perlu diverifikasi.
 
