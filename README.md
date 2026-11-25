@@ -249,3 +249,7 @@ Interval minimum 60 menit, default 1440 menit. Maksimum 50 ticker per worker; de
 Status sinkronisasi worker dicatat pada `provider_sync` untuk provider `api.co.id`. Endpoint terproteksi `GET /api/v1/market/data-status?source=api.co.id&stale_after_days=5` menampilkan tanggal candle terakhir, waktu fetch, status fresh/stale, dan status siklus worker. Endpoint hanya membaca database dan tidak menghubungi provider. Ambang freshness default lima hari kalender untuk memberi toleransi akhir pekan/libur; sesuaikan melalui parameter 1–30 hari.
 
 Kuota tidak dapat dijamin habis pada angka tertentu: jumlah request bergantung ticker dan halaman yang diambil. Hindari memasukkan seluruh saham tanpa kebutuhan. Sinkronisasi harian bukan feed real-time.
+
+## Ringkasan fundamental point-in-time
+
+Endpoint `GET /api/v1/stocks/{symbol}/fundamentals/summary` menampilkan satu observasi terakhir untuk setiap kombinasi metrik dan sumber berdasarkan periode fiskal, waktu ketersediaan, serta waktu impor. Parameter `source` dan `as_of` opsional; `as_of` wajib memiliki zona waktu dan tidak boleh berada di masa depan. Data yang baru diimpor setelah waktu acuan tidak akan muncul. Periode antar-metrik dapat berbeda dan nilai tetap mengikuti sumber aslinya; endpoint tidak mengarang rasio atau memberi rekomendasi. Fitur ini memakai tabel `stock_fundamental` dari migrasi `015_fundamental`, sehingga tidak menambah migrasi.
