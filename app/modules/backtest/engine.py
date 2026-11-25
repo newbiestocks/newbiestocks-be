@@ -8,6 +8,7 @@ from app.modules.risk.service import calculate as size_position
 
 JAKARTA = timezone(timedelta(hours=7))
 CENT = Decimal('0.01')
+STRATEGY_VERSION = 'sma_5_20_point_in_time_v2'
 
 def cash_value(value): return value.quantize(CENT, rounding=ROUND_HALF_UP)
 
@@ -131,6 +132,7 @@ def run(parameters, bars):
             'exposure_percent': percent(Decimal(invested_days) / Decimal(len(curve))) if curve else None,
         }
         return {
+            'strategy_version': STRATEGY_VERSION,
             'status':'complete' if complete else 'incomplete',
             'bars_in_period':observed,
             'bars_unavailable_point_in_time':unavailable,
