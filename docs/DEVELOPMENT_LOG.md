@@ -582,3 +582,12 @@ runtime and tests.
 - Menampilkan coverage; missing domain tidak dianggap bernilai nol. Risk veto dapat menahan label BUY/HOLD candidate.
 - Tidak mengisi bobot/threshold sektor tanpa metodologi dan review; seluruh hasil needs_human_review dan runtime_eligible=false.
 - Tidak ada database, provider/network, order, dummy data, test, lint, build, atau migration.
+
+## News intelligence review pipeline (offline)
+
+- Menambahkan validasi source registry dan HTTPS domain allowlist, timestamp as-of, canonical URL, deduplikasi content hash.
+- Menambahkan issuer matching berbasis exact approved aliases, kategori event, serta keyword sentiment Indonesia/Inggris yang transparan.
+- Mempertahankan provenance sumber, URL, published/fetched time, dan SHA-256 konten.
+- Seluruh artikel tetap needs_human_review dan runtime_eligible=false; tidak ada network, scraping, DB writes, atau trading signal.
+- Lexicon bukan NLP finansial; negasi, konteks, dan causal impact belum ditangani.
+- Tidak ada dummy data, test, lint, build, atau migration.
