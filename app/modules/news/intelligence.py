@@ -71,3 +71,37 @@ def enrich_headlines(articles, issuers):
         item["tagging_method"] = "issuer_master_exact_v1"
         output.append(item)
     return output
+
+def aggregate_issuer_sentiment(articles, symbols, lookback_days=7):
+    """Aggregate unique tagged headlines by issuer without treating missing news as neutral."""
+    selected = set(symbols or [])
+    buckets = {}
+    seen_titles = set()
+    for article in articles:
+        normalized_title = " ".join(str(article.get("title") or "").casefold().split())
+        score = article.get("sentiment_score")
+        if score is None:
+            continue
+        for tag in article.get("issuer_tags", []):
+            symbol = tag.get("symbol")
+            if symbol not in selected:
+                continue
+            dedupe_key = (symbol, normalized_title)
+            if dedupe_key in seen_titles:
+                continue
+            seen_titles.add(dedupe_key)
+            bucket = buckets.setdefault(symbol, {"scores": [], "positive": 0, "negative": 0, "neutral": 0})
+            bucket["scores"].append(float(score))
+            if article.get("sentiment") in bucket:
+                bucket[article["sentiment"]] += 1
+    return {
+        symbol: {
+            "article_count": len(bucket["scores"]),
+            "sentiment_score": sum(bucket["scores"]) / len(bucket["scores"]),
+            "positive_count": bucket["positive"],
+            "negative_count": bucket["negative"],
+            "neutral_count": bucket["neutral"],
+            "lookback_days": lookback_days,
+        }
+        for symbol, bucket in buckets.items() if bucket["scores"]
+    }
