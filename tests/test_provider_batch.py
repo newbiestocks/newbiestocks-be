@@ -29,6 +29,26 @@ def test_run_symbol_retries_then_succeeds(monkeypatch):
     assert "--allow-unofficial-yahoo" not in calls[0]
 
 
+def test_run_symbol_records_timeout_and_keeps_retrying(monkeypatch):
+    calls = iter([subprocess.TimeoutExpired(cmd=["sync"], timeout=10, stderr="provider hung"),
+                  subprocess.CompletedProcess(args=[], returncode=0, stdout="", stderr="")])
+
+    def fake_run(*_args, **_kwargs):
+        outcome = next(calls)
+        if isinstance(outcome, BaseException):
+            raise outcome
+        return outcome
+
+    monkeypatch.setattr(batch.subprocess, "run", fake_run)
+    monkeypatch.setattr(batch.time, "sleep", lambda _seconds: None)
+
+    result = batch.run_symbol("BBRI", batch.API_SOURCE, 1, False, 1, 0, timeout_seconds=10)
+
+    assert result["status"] == "ok"
+    assert result["attempts"][0]["timed_out"] is True
+    assert "Timeout after 10 seconds" in result["attempts"][0]["stderr"]
+
+
 def test_run_symbol_records_oserror_and_keeps_retrying(monkeypatch):
     calls = iter([OSError("python unavailable"),
                   subprocess.CompletedProcess(args=[], returncode=0, stdout="", stderr="")])
