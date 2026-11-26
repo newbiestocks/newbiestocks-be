@@ -24,6 +24,13 @@ No paid provider is required by this design. Free does not mean unrestricted red
 - During the web review on 26 November 2026, the IDX page displayed 944 entries. This is a time-bound page count, not a committed/imported CSV and not a permanent expected count. Always download the current official file and reconcile its rows before importing.
 - IDX separately describes its market-data and data-reference licensing, including redistributor contact for displaying stock-price data on a company website. A public page or downloadable issuer list must not be treated as a license to redistribute market prices.
 
+## Provider candidate review — 26 November 2026
+
+- DataCedar was reviewed as a possible additional IDX daily-history source. Its public IDX directory reports 839 symbol pages; the Explorer plan advertises one year of daily history and up to three symbols per request. This is not proof of full coverage against the official IDX universe, and symbol pages explicitly warn that availability varies.
+- DataCedar's Terms permit querying/using data for internal research, analysis, model development, backtesting, and trading, but prohibit publishing or redistributing raw or substantially similar data and prohibit systematically mirroring a substantial part of its archive. Its plan also does not grant bulk/offline archive delivery rights by default.
+- Decision: **do not integrate DataCedar as a NewbieStocks multi-user price feed** unless the provider gives written permission covering display/redistribution to application users and the intended storage/cache behavior. A free API key alone is not a redistribution license.
+- References: [DataCedar IDX coverage](https://datacedar.com/markets/idx), [Explorer plan](https://datacedar.com/pricing), [Terms of Service — permitted/prohibited use](https://datacedar.com/terms). See also [IDX Data Services](https://www.idx.id/en/products/idx-data-services/) for IDX's distinction between Display and Non-Display licensing.
+
 ## All-universe daily OHLCV
 
 The official IDX CSV establishes the issuer universe; it does not provide OHLCV prices. The repository contains a Yahoo Finance adapter for personal/research use only. Yahoo is unofficial, has no coverage/SLA guarantee, and its availability does not establish redistribution rights for a multi-user product. The batch runner therefore imports the universe without downloading prices by default:
