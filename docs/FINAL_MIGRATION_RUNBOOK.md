@@ -88,7 +88,7 @@ The expected current revision after integrating the market-data coverage branch 
 
 Use DBeaver or psql to confirm:
 
-- `alembic_version` records `027_issuer_master_metadata` after the branch is integrated.
+- `alembic_version` records `029_market_sync_checkpoint` after the branch is integrated.
 - `idx_issuer_universe` exists and contains only symbols imported from the explicitly supplied official-universe CSV; `listing_date` and `listed_shares` are nullable and populated only when present in the CSV.
 - `provider_api_usage` contains monthly local hit reservations for Api.co.id; `hit_count` must remain within `hit_limit`.
 - `market_sync_checkpoint` stores only non-empty opaque cursors; `recheck_days` is null for non-incremental syncs or between 0 and 30 for incremental syncs.
