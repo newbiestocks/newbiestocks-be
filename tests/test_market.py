@@ -414,3 +414,47 @@ def test_api_co_id_quota_month_uses_calendar_month_boundary():
 
     assert current_usage_month(date(2026, 11, 26)) == date(2026, 11, 1)
     assert current_usage_month(date(2026, 12, 1)) == date(2026, 12, 1)
+
+
+def test_api_co_id_daily_pagination_resumes_from_saved_cursor(monkeypatch):
+    from types import SimpleNamespace
+    from app.modules.market.providers import api_co_id
+
+    requested = []
+
+    class FakeResponse:
+        status_code = 200
+
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return {
+                "is_success": True,
+                "data": {"data": [], "meta": {"cursor": "cursor-page-3"}},
+            }
+
+    class FakeClient:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def get(self, url, headers=None, params=None):
+            requested.append(dict(params))
+            return FakeResponse()
+
+    monkeypatch.setattr(api_co_id, "get_settings", lambda: SimpleNamespace(
+        idx_api_key="test-key", idx_api_base_url="https://example.invalid"
+    ))
+    monkeypatch.setattr(api_co_id.httpx, "Client", lambda **kwargs: FakeClient())
+    rows, pages, next_cursor, source_as_of = api_co_id.fetch_daily(
+        "BBCA", max_pages=1, cursor="cursor-page-2", before_request=lambda: None
+    )
+
+    assert rows == []
+    assert pages == 1
+    assert next_cursor == "cursor-page-3"
+    assert source_as_of is None
+    assert requested[0]["cursor"] == "cursor-page-2"
