@@ -67,3 +67,28 @@ def test_sync_failure_does_not_store_or_clear_existing_data(monkeypatch):
     monkeypatch.setattr(sync_news.repository, 'claim_sync', lambda: False)
     with pytest.raises(sync_news.SyncError): sync_news.sync_once('Indonesia saham')
     assert called == ['failure']
+
+
+def test_news_headline_sentiment_and_issuer_tagging_are_explainable():
+    from app.modules.news.intelligence import enrich_headlines
+    issuers = [
+        {"symbol": "BBCA", "issuer_name": "Bank Central Asia Tbk", "sector_code": "F", "sector_name": "Financials"},
+        {"symbol": "BBRI", "issuer_name": "Bank Rakyat Indonesia Tbk", "sector_code": "F", "sector_name": "Financials"},
+    ]
+    result = enrich_headlines([
+        {"title": "BBCA mencatat laba dan dividen, saham menguat"},
+        {"title": "BBRI terkena denda dan merugi"},
+        {"title": "IHSG bergerak dalam perdagangan hari ini"},
+    ], issuers)
+    assert result[0]["sentiment"] == "positive"
+    assert result[0]["issuer_tags"][0]["symbol"] == "BBCA"
+    assert result[0]["issuer_tags"][0]["sector"] == "Financials"
+    assert result[1]["sentiment"] == "negative"
+    assert result[1]["issuer_tags"][0]["symbol"] == "BBRI"
+    assert result[2]["sentiment"] == "neutral" and result[2]["issuer_tags"] == []
+
+
+def test_news_issuer_ticker_matching_uses_token_boundaries():
+    from app.modules.news.intelligence import tag_issuers
+    issuers = [{"symbol": "A", "issuer_name": "Alpha Example Corporation"}]
+    assert tag_issuers("AA shares rise", issuers) == []
