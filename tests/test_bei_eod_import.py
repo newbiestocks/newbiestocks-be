@@ -81,3 +81,14 @@ def test_xlsx_skips_cover_sheet_and_reads_market_sheet(tmp_path):
     assert len(rows) == 1
     assert rows[0]["symbol"] == "BBCA"
     assert rows[0]["close_price"] == 5100
+
+
+def test_non_traded_issuer_zero_high_low_are_null_not_rejected(tmp_path):
+    path = tmp_path / "bei.csv"
+    path.write_text("Kode Saham,Tanggal,Tertinggi,Terendah,Penutupan,Volume,Nilai,Frekuensi\nABBA,2026-11-25,0,0,30,0,0,0\nABCD,2026-11-25,0,0,0,0,0,0\n", encoding="utf-8")
+    rows, rejected = parse_file(path, None)
+    assert rejected == []
+    assert len(rows) == 2
+    assert rows[0]["close_price"] == 30
+    assert rows[0]["high_price"] is None and rows[0]["low_price"] is None
+    assert rows[1]["close_price"] is None
