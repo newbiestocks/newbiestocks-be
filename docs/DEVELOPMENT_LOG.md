@@ -753,3 +753,11 @@ runtime and tests.
 
 
 - Audit tambahan pada resume pagination menemukan bahwa perubahan nilai `--recheck-days` belum membatalkan checkpoint incremental lama. Checkpoint kini mengikat nilai overlap yang dipilih, selain mode, rentang tanggal, dan status penggunaan `--from`. Migration 029 menambahkan kolom nullable `recheck_days` beserta constraint 0–30; tes regresi ditambahkan. Migration dan tes tetap ditunda.
+
+
+## 2026-11-26 — Kualitas timestamp RSS dan status feed
+
+- Parser RSS/Atom tidak lagi mengisi tanggal publikasi yang hilang atau rusak dengan waktu saat ini. Headline tanpa timestamp publikasi yang dapat dipercaya dilewati agar tidak menjadi katalis palsu.
+- Status provider RSS kini secara default dicatat terpisah per hostname feed dengan ID stabil; operator tetap dapat memberi label provider eksplisit.
+- Menambahkan tes untuk headline bertanggal, tanpa tanggal, tanggal invalid, dan ID provider per host. Tes belum dijalankan.
+- File: `scripts/news/sync_rss.py`, `tests/test_news.py`.
