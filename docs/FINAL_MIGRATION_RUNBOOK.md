@@ -2,11 +2,11 @@
 
 ## Status
 
-- Migration chain source metadata has been reviewed from revision 001 through 026.
-- The chain is linear: `001_identity` is the root; each later revision points to the immediately preceding revision; `026_market_intelligence` is the current head on `main`.
+- Migration chain source metadata has been reviewed from revision 001 through 027.
+- The chain is linear: `001_identity` is the root; each later revision points to the immediately preceding revision. `026_market_intelligence` is the current head on `main`; feature branch `feat/market-data-coverage-trust` adds `027_issuer_master_metadata`, making 027 the expected head after integration.
 - No migration was executed during this work.
 - This review is a source-level dependency audit, not a successful Alembic/PostgreSQL runtime validation.
-- Run the upgrade only from the integrated `main` branch containing the application code and migration revisions 001–026; do not apply this runbook to a partial feature branch.
+- Run the upgrade only from the integrated `main` branch containing the application code and migration revisions 001–027; do not apply this runbook to a partial feature branch.
 
 ## Revision order
 
@@ -38,12 +38,13 @@
 | 024 | `024_portfolio_dividends` | Cash ledger supports DIVIDEND |
 | 025 | `025_issuer_classification` | Evidence-backed IDX-IC issuer classification and review permission |
 | 026 | `026_market_intelligence` | Active IDX issuer universe and daily market signal history |
+| 027 | `027_issuer_master_metadata` | IDX issuer listing date and listed-share count metadata |
 
-Revisions 024–025 add portfolio dividend ledger support and evidence-backed issuer classification. Revision 026 adds the issuer universe and persisted Market Intelligence signal history.
+Revisions 024–025 add portfolio dividend ledger support and evidence-backed issuer classification. Revision 026 adds the issuer universe and persisted Market Intelligence signal history. Revision 027 adds optional listing date and listed-share count fields to the issuer master.
 
 ## Before upgrading
 
-1. Confirm deployment uses the integrated backend `main` branch and contains the application code corresponding to migration head `026_market_intelligence`.
+1. Confirm deployment uses the integrated backend `main` branch and contains the application code corresponding to migration head `027_issuer_master_metadata`.
 2. Confirm the backend `.env` points to the intended development database `newbie_stocks`, not the default `postgres` database.
 3. Stop API workers and background workers that may write to the database.
 4. Take a PostgreSQL backup and verify the backup file is non-empty.
@@ -72,21 +73,21 @@ Example backup (adapt the host/user flags to the local PostgreSQL installation):
 pg_dump --host localhost --port 5432 --username postgres --dbname newbie_stocks --format=custom --no-owner --file .\backup-newbie-stocks-before-upgrade.dump
 ```
 
-After verifying the backup and confirming that the intended branch contains revisions 001–025:
+After verifying the backup and confirming that the integrated branch contains revisions 001–027:
 
 ```powershell
 .\.venv\Scripts\python.exe -m alembic upgrade head
 .\.venv\Scripts\python.exe -m alembic current
 ```
 
-The expected current revision is `026_market_intelligence` for the current `main` feature set.
+The expected current revision after integrating the issuer-master metadata branch is `027_issuer_master_metadata`.
 
 ## Post-upgrade checks
 
 Use DBeaver or psql to confirm:
 
 - `alembic_version` records `026_market_intelligence`.
-- `idx_issuer_universe` exists and contains only symbols imported from the explicitly supplied official-universe CSV.
+- `idx_issuer_universe` exists and contains only symbols imported from the explicitly supplied official-universe CSV; `listing_date` and `listed_shares` are nullable and populated only when present in the CSV.
 - `market_signal` exists and stores per-symbol, per-date, per-source signal snapshots.
 - `portfolio_cash_entry` accepts only DEPOSIT, WITHDRAW, or DIVIDEND.
 - `issuer_classification` exists and is initially empty; no issuer/sector records are seeded.
@@ -105,9 +106,10 @@ Several revisions intentionally refuse destructive downgrade after data has been
 - 024 refuses when DIVIDEND entries exist.
 - 025 refuses when issuer classification evidence exists.
 - 026 removes the universe and signal history tables; back up and confirm retention requirements before any downgrade.
+- 027 refuses to remove listing date/share-count columns once metadata has been stored.
 
 Do not drop these tables or use downgrade as a routine rollback after production data has been collected. Prepare a forward-fix migration and backup/restore plan instead.
 
 ## Not performed
 
-No local database access, migration execution, tests, lint, build, training, or backtest runtime was performed in this development sequence. The revision chain was reviewed from source only; PostgreSQL/Alembic runtime validation remains required. Run the upgrade only after the integrated backend PR is merged, the target database identity is confirmed, and a verified backup is available.
+No local database access, migration execution, tests, lint, build, training, or backtest runtime was performed in this development sequence. The revision chain was reviewed from source only; PostgreSQL/Alembic runtime validation remains required. Migration 027 is branch-only and must not be run until the related backend code is integrated. Run the upgrade only after the integrated backend PR is merged, the target database identity is confirmed, and a verified backup is available.
