@@ -1,6 +1,9 @@
 name: Backend CI
 
 on:
+  push:
+    branches:
+      - feat/bei-eod-summary
   pull_request:
 
 permissions:
