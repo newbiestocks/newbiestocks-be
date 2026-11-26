@@ -241,6 +241,34 @@ def test_nightly_collector_wires_selected_api_symbols_incrementally(monkeypatch)
     assert api_command[api_command.index("scripts.market.sync_market") + 1:][:2] == ["BBCA", "BBRI"]
     assert "--incremental" in api_command and "--max-pages" in api_command
 
+def test_market_regime_uses_breadth_and_reports_insufficient_coverage():
+    from datetime import date
+    from decimal import Decimal
+    from app.modules.market.intelligence import summarize_market_regime
+
+    rows = []
+    for index in range(40):
+        rows.append({
+            "symbol": f"STK{index:02d}",
+            "close_price": Decimal("110") if index < 30 else Decimal("90"),
+            "previous_close": Decimal("100") if index < 30 else Decimal("100"),
+            "sma_20": Decimal("100"),
+            "sma_50": Decimal("95"),
+            "sector_code": "F" if index < 20 else "I",
+            "sector_name": "Financials" if index < 20 else "Industrials",
+        })
+    result = summarize_market_regime(rows, 100, date(2026, 11, 26), "api.co.id")
+    assert result["regime"] == "BULLISH"
+    assert result["price_covered_symbols"] == 40
+    assert result["coverage_pct"] == "40.00"
+    assert result["advancers"] == 30 and result["decliners"] == 10
+    assert result["above_sma20_pct"] == "75.00"
+    assert len(result["sectors"]) == 2
+
+    insufficient = summarize_market_regime(rows[:20], 100, date(2026, 11, 26), "api.co.id")
+    assert insufficient["regime"] == "INSUFFICIENT_DATA"
+
+
 def test_market_signal_cutoff_uses_publication_time_and_never_future_data():
     from datetime import date, datetime
     from zoneinfo import ZoneInfo
