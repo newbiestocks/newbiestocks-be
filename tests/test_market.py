@@ -206,3 +206,20 @@ def test_incremental_sync_start_rechecks_recent_days_without_restarting_full_his
     assert incremental_start(latest, 3) == date(2026, 11, 23)
     assert incremental_start(latest, 1) == latest
     assert incremental_start(latest, 0) == date(2026, 11, 26)
+
+
+def test_api_co_id_daily_payload_rejects_malformed_envelopes_and_rows():
+    from app.modules.market.providers.api_co_id import ApiCoIdError, parse_daily_payload
+
+    rows, cursor, as_of = parse_daily_payload({
+        "is_success": True,
+        "data": {"data": [{"date": "2026-11-25", "close": 100}], "meta": {"cursor": "next", "as_of": "2026-11-25T17:00:00+07:00"}},
+    })
+    assert len(rows) == 1 and cursor == "next" and as_of.startswith("2026-11-25")
+    for payload in (
+        {"is_success": True, "data": []},
+        {"is_success": True, "data": {"data": ["not-an-object"]}},
+        {"is_success": True, "data": {"data": [], "meta": []}},
+    ):
+        with pytest.raises(ApiCoIdError):
+            parse_daily_payload(payload)
