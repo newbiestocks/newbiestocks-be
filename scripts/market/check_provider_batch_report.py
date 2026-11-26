@@ -1,7 +1,6 @@
 """Validate freshness and completeness of a nightly provider batch report."""
 import argparse
 import json
-from contextlib import nullcontext
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -53,28 +52,25 @@ def validate_report(report, max_age_minutes, now=None):
 def main():
     parser = argparse.ArgumentParser(description="Periksa freshness dan hasil nightly provider sync.")
     parser.add_argument("--report", type=Path, required=True)
-    parser.add_argument("--max-age-minutes", type=int, default=180)
-    parser.add_argument("--respect-batch-lock", action="store_true", help="Tunda pemeriksaan saat batch database masih berjalan")
+    parser.add_argument("--max-age-minutes", type=int, default=None)
     args = parser.parse_args()
-    if args.max_age_minutes <= 0:
+    if args.max_age_minutes is not None and args.max_age_minutes <= 0:
         parser.error("--max-age-minutes harus lebih besar dari nol")
-    from scripts.market.run_provider_batch import BatchAlreadyRunning, batch_lock
-    try:
-        with batch_lock() if args.respect_batch_lock else nullcontext():
-            check_report(args, parser)
-    except BatchAlreadyRunning:
-        print("IN PROGRESS: batch provider masih berjalan; pemeriksaan report ditunda.")
-    except Exception as exc:
-        parser.exit(1, f"UNHEALTHY: pemeriksaan gagal ({type(exc).__name__}); detail disembunyikan.\n")
-
-
-def check_report(args, parser):
     try:
         report = json.loads(args.report.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         parser.exit(1, f"UNHEALTHY: laporan tidak dapat dibaca: {exc}\n")
     if not isinstance(report, dict):
         parser.exit(1, "UNHEALTHY: format laporan harus berupa object JSON\n")
+    if args.max_age_minutes is None:
+        from sqlalchemy import text
+        from app.db.connection import get_engine
+        with get_engine().connect() as connection:
+            config = connection.execute(text("SELECT health_check_enabled, health_max_age_minutes FROM system_market_sync_config WHERE id=1")).mappings().first()
+        if not config or not config["health_check_enabled"]:
+            print("DISABLED: report health check dinonaktifkan melalui konfigurasi.")
+            return
+        args.max_age_minutes = config["health_max_age_minutes"]
     errors = validate_report(report, args.max_age_minutes)
     if errors:
         parser.exit(1, "UNHEALTHY: " + "; ".join(errors) + "\n")

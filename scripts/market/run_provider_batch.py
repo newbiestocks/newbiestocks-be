@@ -5,12 +5,12 @@ opt-in and must be explicitly enabled for a run. Each ticker is isolated so a
 single provider failure does not prevent later symbols from being attempted.
 """
 import argparse
+from contextlib import contextmanager
 import json
 import re
 import subprocess
 import sys
 import time
-from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -24,21 +24,28 @@ API_SOURCE = "api.co.id"
 YAHOO_SOURCE = "yahoo.finance"
 
 
-class BatchAlreadyRunning(RuntimeError):
-    pass
-
-
 @contextmanager
 def batch_lock():
-    """Keep one batch per database across hosts and manual invocations."""
-    with get_engine().connect().execution_options(isolation_level="AUTOCOMMIT") as connection:
-        acquired = connection.execute(text("SELECT pg_try_advisory_lock(hashtextextended('newbiestocks-provider-batch', 0))")).scalar_one()
-        if not acquired:
-            raise BatchAlreadyRunning('Batch provider lain masih berjalan.')
-        try:
-            yield
-        finally:
-            connection.execute(text("SELECT pg_advisory_unlock(hashtextextended('newbiestocks-provider-batch', 0))"))
+    """Prevent overlapping provider batches across processes and hosts."""
+    connection = get_engine().connect()
+    locked = False
+    try:
+        locked = bool(connection.execute(text(
+            "SELECT pg_try_advisory_lock(hashtextextended('newbiestocks-provider-batch', 0))"
+        )).scalar_one())
+        if not locked:
+            raise RuntimeError("Provider batch is already running")
+        yield
+    finally:
+        if locked:
+            try:
+                connection.execute(text(
+                    "SELECT pg_advisory_unlock(hashtextextended('newbiestocks-provider-batch', 0))"
+                ))
+            finally:
+                connection.close()
+        else:
+            connection.close()
 
 
 def read_active_symbols():
@@ -67,8 +74,8 @@ def run_symbol(symbol, source, max_pages, allow_yahoo, retries, retry_delay, tim
             attempt_result = {
                 "attempt": attempt,
                 "exit_code": result.returncode,
-                "stdout": provider_diagnostic(result.stdout) if result.stdout else "",
-                "stderr": provider_diagnostic(result.stderr) if result.stderr else "",
+                "stdout": provider_diagnostic(result.stdout),
+                "stderr": provider_diagnostic(result.stderr),
             }
             attempts.append(attempt_result)
             if result.returncode == 0:
@@ -84,15 +91,15 @@ def run_symbol(symbol, source, max_pages, allow_yahoo, retries, retry_delay, tim
                 "attempt": attempt,
                 "exit_code": None,
                 "timed_out": True,
-                "stdout": provider_diagnostic(stdout) if stdout else "",
-                "stderr": (provider_diagnostic(stderr) + "\n" if stderr else "") + f"Timeout after {timeout_seconds} seconds",
+                "stdout": provider_diagnostic(stdout),
+                "stderr": provider_diagnostic(stderr) + f" Timeout after {timeout_seconds} seconds",
             })
         except OSError as exc:
             attempts.append({
                 "attempt": attempt,
                 "exit_code": None,
                 "stdout": "",
-                "stderr": f"Subprocess failed ({type(exc).__name__}); details withheld",
+                "stderr": provider_diagnostic(str(exc)),
             })
         if attempt <= retries:
             time.sleep(retry_delay * attempt)
@@ -139,7 +146,7 @@ def main():
     try:
         symbols = read_symbols(args.universe_file) if args.universe_file else read_active_symbols()
     except Exception as exc:
-        parser.error(f"Universe emiten tidak dapat dibaca ({type(exc).__name__}); detail disembunyikan.")
+        parser.error(f"Universe emiten tidak dapat dibaca: {exc}")
     if not symbols:
         parser.error("Universe kosong. Impor master emiten resmi terlebih dahulu.")
     universe_count = len(symbols)
@@ -156,52 +163,45 @@ def main():
     symbols = normalized_symbols
     if args.max_symbols:
         symbols = symbols[:args.max_symbols]
-    try:
-        with batch_lock():
-            run_batch(args, symbols, universe_count)
-    except Exception as exc:
-        parser.exit(1, f"Batch tidak dapat dijalankan ({type(exc).__name__}); detail disembunyikan.\n")
-
-
-def run_batch(args, symbols, universe_count):
     results = []
     total = len(symbols)
     started_at = datetime.now(timezone.utc)
     universe_label = str(args.universe_file) if args.universe_file else "idx_issuer_universe (database)"
     print(f"Mulai sync {total} ticker dari {universe_label}; source={args.source}; retries={args.retries}.", flush=True)
 
-    for index, symbol in enumerate(symbols, start=1):
-        print(f"[{index}/{total}] {symbol}", flush=True)
-        result = run_symbol(
-            symbol, args.source, args.max_pages, args.allow_unofficial_yahoo,
-            args.retries, args.retry_delay_seconds, args.symbol_timeout_seconds,
-        )
-        results.append(result)
-        print(f"{symbol}: {result['status']}", flush=True)
-        if index < total:
-            time.sleep(args.pause_seconds)
-
-    succeeded = sum(item["status"] == "ok" for item in results)
-    failed = total - succeeded
-    report = {
-        "started_at": started_at.isoformat(),
-        "finished_at": datetime.now(timezone.utc).isoformat(),
-        "source": args.source,
-        "universe": universe_label,
-        "universe_count": universe_count,
-        "selected_count": total,
-        "expected_symbol_count": args.expected_symbol_count,
-        "total": total,
-        "succeeded": succeeded,
-        "failed": failed,
-        "results": results,
-    }
-    args.report.parent.mkdir(parents=True, exist_ok=True)
-    temporary_report = args.report.with_name(args.report.name + ".tmp")
-    temporary_report.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
-    temporary_report.replace(args.report)
-    print(f"Selesai: {succeeded}/{total} berhasil; {failed} gagal. Laporan: {args.report}", flush=True)
-    raise SystemExit(1 if failed else 0)
+    with batch_lock():
+        for index, symbol in enumerate(symbols, start=1):
+            print(f"[{index}/{total}] {symbol}", flush=True)
+            result = run_symbol(
+                symbol, args.source, args.max_pages, args.allow_unofficial_yahoo,
+                args.retries, args.retry_delay_seconds, args.symbol_timeout_seconds,
+            )
+            results.append(result)
+            print(f"{symbol}: {result['status']}", flush=True)
+            if index < total:
+                time.sleep(args.pause_seconds)
+    
+        succeeded = sum(item["status"] == "ok" for item in results)
+        failed = total - succeeded
+        report = {
+            "started_at": started_at.isoformat(),
+            "finished_at": datetime.now(timezone.utc).isoformat(),
+            "source": args.source,
+            "universe": universe_label,
+            "universe_count": universe_count,
+            "selected_count": total,
+            "expected_symbol_count": args.expected_symbol_count,
+            "total": total,
+            "succeeded": succeeded,
+            "failed": failed,
+            "results": results,
+        }
+        args.report.parent.mkdir(parents=True, exist_ok=True)
+        temporary_report = args.report.with_name(args.report.name + ".tmp")
+        temporary_report.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+        temporary_report.replace(args.report)
+        print(f"Selesai: {succeeded}/{total} berhasil; {failed} gagal. Laporan: {args.report}", flush=True)
+        raise SystemExit(1 if failed else 0)
 
 
 if __name__ == "__main__":

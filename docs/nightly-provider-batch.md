@@ -10,9 +10,8 @@ CSV/XLSX file can override the database universe for a controlled import run.
 
 The runner isolates provider failures: a failed ticker is retried and recorded,
 then the runner continues with the next ticker. A JSON report records the
-universe used, every ticker, attempt, exit code, timeout and sanitized
-diagnostic metadata. Raw subprocess stdout/stderr are withheld, because
-provider output can contain credentials even when they are not labelled.
+universe used, every ticker, attempt, exit code, and bounded stdout/stderr
+excerpts.
 
 The runner reuses `scripts.market.sync_market`; it does not create synthetic
 prices, change the BEI EOD table, or modify recap schedules/calculations. Before
@@ -38,18 +37,14 @@ the provider or trigger a new sync.
 
 - The persisted universe is read-only for this runner; only rows marked
   `is_active = TRUE` are selected.
-- API.co.id is not enabled implicitly. An operator must pass
-  `--enable-api-co-id` for each run after checking provider credentials,
-  current quota, and terms.
+- Scheduled sync is disabled by default. A Super Admin must enable the selected
+  provider in the persistent market-sync settings after verifying credentials,
+  quota, and terms. API.co.id and Yahoo each have separate explicit opt-in flags.
 - Yahoo requires `--allow-unofficial-yahoo` and is intended only for personal
   research; review the provider's terms before use.
 - Each ticker is invoked separately. The runner does not bypass the existing
   API.co.id quota meter or pagination checkpoint.
 - A non-zero exit is returned if any ticker remains failed after retries.
-- The runner takes a PostgreSQL session advisory lock before invoking any
-  provider, so another instance using the same database fails closed. The
-  systemd `flock` additionally protects against overlapping runs on one host.
-  Direct use of other scripts is not covered by the batch runner's lock.
 - The report is operational evidence, not proof that every issuer traded or
   that a provider returned a fresh bar for the current session.
 
@@ -89,10 +84,7 @@ python -m scripts.market.run_provider_batch \
 Templates are provided in `deploy/systemd/`. They include the provider sync
 service/timer and a separate report-health service/timer. The health check runs
 at 22:00 WIB and fails if the latest batch report is older than 25 hours or
-contains failed/inconsistent ticker results. The health unit takes the same
-nonblocking host lock as the batch and also checks the PostgreSQL batch lock.
-If either is held, it exits successfully without examining an old report; this
-means **check deferred**, not healthy or fresh. A failed systemd health unit is
+contains failed/inconsistent ticker results. A failed systemd health unit is
 visible to host monitoring via `systemctl is-failed
 newbiestocks-market-sync-health.service`. They are **not enabled by CI and
 are not deployed to any server**. Before installing:
@@ -110,12 +102,13 @@ are not deployed to any server**. Before installing:
    commit API keys to the repository or put them in unit files.
 3. Confirm `idx_issuer_universe` is populated and inspect the active symbol
    count. Confirm API.co.id credentials, quota, and terms with the account owner.
-4. Confirm the host timezone is `Asia/Jakarta`; the timer is scheduled for
-   18:30 local time. The timer is persistent and may catch up after downtime.
-5. Create the report directory writable by the service account and ensure the
-   lock path is writable. `flock -n` prevents overlapping runs on this host.
-6. First run the five-symbol command manually and inspect the JSON report.
-   Only then install and enable the timers. After deployment, inspect failures
+4. Configure the desired schedule, IANA timezone, provider opt-in, and batch
+   limits from the Super Admin market-sync settings page. The systemd timer
+   polls every five minutes; it does not contain the execution time.
+5. Create `/var/lib/newbiestocks/reports` writable by the service account and
+   ensure the lock path is writable. `flock -n` prevents overlapping runs.
+6. First run a five-symbol sample manually and inspect the JSON report. Only
+   then enable the systemd timers. After deployment, inspect failures
 and review logs:
 
 ```bash
@@ -125,29 +118,6 @@ journalctl -u newbiestocks-market-sync.service -u newbiestocks-market-sync-healt
 
 A health-check failure should be investigated before treating the nightly data
 as current.
-
-The batch unit can run until its six-hour timeout, while the health timer runs
-at 22:00, only 3.5 hours after its nominal 18:30 start. A deferred health check
-will not itself retry after the batch ends. Monitor the batch unit's exit state
-and rerun the read-only report checker after completion; do not treat a zero
-exit caused by lock contention as evidence that the data is current. A timeout
-or crash may leave the previous complete report in place: inspect its timestamp
-and the service failure before rerunning. With 900 seconds per attempt and two
-retries, one symbol can consume 45 minutes plus retry delays. The six-hour
-limit therefore cannot guarantee completion even for five symbols. Per-symbol
-pagination checkpoints can resume compatible requests; there is no global
-batch checkpoint. A controlled rerun uses the same lock and may revisit symbols;
-check provider permission, terms, quota and report before rerunning. Never
-enable a timer solely because this template passed a static test.
-
-On timeout or restart, first confirm the service has stopped and the database
-session lock has been released. Review the previous report's timestamp and the
-service journal, then, after authorization and quota review, rerun a bounded
-sample. The final report is replaced only after all selected symbols finish;
-an interrupted run does not create a partial final report. Missing a recent
-report is not evidence of successful collection. The health check's deferred
-exit has the same status as success in systemd, so operators must inspect the
-batch unit separately; the static template has not been tested on a live host.
 
 Example installation after adapting the unit files:
 
@@ -167,10 +137,12 @@ must never run this job against production databases.
 
 ## Scheduling
 
-Run the batch runner after the market session. The database-backed universe
-removes the need to pass an issuer file to every scheduled run. Ensure only one
-batch run is active at a time; the supplied systemd template uses a non-blocking
-host lock. Do not schedule it in GitHub Actions against production databases.
+The configured scheduler polls every five minutes. The editable schedule time
+and IANA timezone are read from `system_market_sync_config`; a database-backed
+last-run date prevents more than one scheduled attempt per local calendar day.
+The systemd host lock and PostgreSQL advisory lock prevent overlapping runs.
+The database-backed issuer universe removes the need to pass a CSV/XLSX file
+to every scheduled run. Do not schedule it in GitHub Actions against production.
 
 ## Remaining external dependency
 
@@ -181,42 +153,24 @@ replacement for BEI EOD. The BEI EOD table remains read-only to these OHLCV
 provider sync commands.
 
 
-## External runtime configuration
+## Editable runtime configuration
 
-Provider batch values are not embedded in the systemd command. Copy
-`deploy/systemd/market-sync.env.example` to
-`/etc/newbiestocks/market-sync.env`, then edit that host-only file. It controls
-the provider source, explicit provider opt-in flag, page limit, retry count,
-retry delay, per-symbol timeout, pause between symbols, sample/full-universe
-limit, report path, and health-report freshness threshold. Protect the real file
-with owner `newbiestocks:newbiestocks` and mode `0600`; never commit it.
-The example defaults to a five-symbol sample and leaves API.co.id opt-in empty.
-Only after credentials, quota, terms, and the active universe have been checked,
-set `MARKET_SYNC_PROVIDER_FLAGS=--enable-api-co-id` and
-`MARKET_SYNC_MAX_SYMBOLS=0` for a full-universe run. Set an
-`MARKET_SYNC_EXPECTED_SYMBOL_COUNT` guard through a controlled service
-override/command change only after confirming the live database count.
+Global runtime options are stored in `system_market_sync_config` and are
+managed from the Super Admin page **Pengaturan Sinkronisasi Pasar** through
+`GET/PUT /api/v1/admin/market-sync-config`. Changes are validated, permission
+checked, and recorded in `system_market_sync_config_audit`.
 
-The timer's wall-clock schedule is intentionally managed by systemd rather than
-application code. Change it without editing Python or the tracked unit by
-creating a drop-in:
+The systemd timer only polls every five minutes. The scheduler reads the
+configured execution time and IANA timezone from PostgreSQL, then starts at
+most one attempt per local calendar date. It reads provider choice, explicit
+provider opt-in, symbol cap, expected universe count, pages, retries, retry
+delay, per-symbol timeout, and inter-symbol pause from the same record. The
+report-health timer polls every 30 minutes; health enablement and stale age are
+also read from the database.
 
-```bash
-sudo systemctl edit newbiestocks-market-sync.timer
-```
-
-For example, to change the provider sync to 19:00 WIB:
-
-```ini
-[Timer]
-OnCalendar=
-OnCalendar=*-*-* 19:00:00
-```
-
-For the health timer, use
-`sudo systemctl edit newbiestocks-market-sync-health.timer` and override
-`OnCalendar` in the same way. After changes run
-`sudo systemctl daemon-reload`, then
-`sudo systemctl restart newbiestocks-market-sync.timer newbiestocks-market-sync-health.timer`.
-Check the effective schedule with `systemctl list-timers`. The host timezone
-must remain `Asia/Jakarta`.
+Defaults are deliberately safe: scheduled sync disabled, API.co.id disabled,
+Yahoo disabled, Asia/Jakarta timezone, 18:30 schedule, one page, two retries,
+15-minute per-symbol timeout, and a 25-hour report freshness threshold. Provider
+API keys remain host secrets in `/etc/newbiestocks/market-sync.env`; they are
+never returned by the settings API. After changing schedule or batch settings,
+no code edit, frontend rebuild, or systemd daemon reload is needed.

@@ -2,8 +2,8 @@
 Description=Run NewbieStocks provider sync after the IDX market session
 
 [Timer]
-# Host timezone should be Asia/Jakarta (WIB).
-OnCalendar=*-*-* 18:30:00
+# Poll every five minutes; the actual schedule/timezone comes from the database.
+OnCalendar=*-*-* *:0/5:00
 Persistent=true
 RandomizedDelaySec=5m
 Unit=newbiestocks-market-sync.service

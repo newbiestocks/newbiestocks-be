@@ -890,3 +890,35 @@ runtime and tests.
 
 - Setiap baris Data Saham dapat dibuka untuk melihat detail ringkasan EOD, termasuk harga, volume, nilai transaksi, frekuensi, waktu impor, dan tautan sumber BEI; nilai yang tidak tersedia tetap ditandai kosong.
 - Menghapus keterangan Open dari halaman sesuai permintaan. Build frontend dan 8 test frontend berhasil; pemeriksaan interaksi visual belum dilakukan.
+
+
+## 2026-11-26 — Cakupan CI trailing stop
+
+- Menambahkan eksekusi `tests/test_position_trailing.py` pada Backend CI setelah seluruh migrasi diterapkan ke database PostgreSQL disposable. Dua skenario parametrik memvalidasi lifecycle Paper dan Portfolio, autentikasi/origin, isolasi pemilik, monotonic peak/stop saat ATR berubah, serta siklus baru setelah posisi ditutup dan dibuka kembali.
+- File diubah: `.github/workflows/bei-eod-ci.yml` dan `docs/DEVELOPMENT_LOG.md`. Tidak ada perubahan schema, database lokal/production, provider, atau scheduler.
+- Hasil test belum tersedia pada saat perubahan ini dicatat; harus menunggu GitHub Actions untuk commit ini. Frontend CI saat ini tetap menjalankan instalasi dependensi dan production build saja; belum ada runner test komponen/browser di repository, sehingga interaksi UI trailing stop belum tervalidasi otomatis.
+- Berikutnya: periksa hasil Backend CI, lalu tentukan strategi test frontend tanpa menambah dependency atau mengubah lockfile secara tidak terverifikasi.
+
+
+## 2026-11-26 — Redaksi diagnostik provider dan regresi backend penuh
+
+- Audit menemukan runner batch menyimpan potongan mentah stdout/stderr subprocess provider ke laporan JSON, bertentangan dengan perlindungan diagnostik yang sudah ada.
+- Mengubah laporan agar hanya menyimpan diagnostik allowlist dari `provider_diagnostic`: output mentah tidak disimpan, kode HTTP yang berguna untuk diagnosis tetap dipertahankan. Berlaku untuk proses normal, timeout, dan kegagalan peluncuran subprocess.
+- Memperluas Backend CI agar menjalankan seluruh `pytest -q` setelah `alembic upgrade head`, sehingga cakupan tidak terbatas pada importer dan trailing stop.
+- Validasi perubahan menunggu GitHub Actions pada commit ini. Tidak menjalankan provider, tidak memakai API key/kuota, dan tidak mengaktifkan scheduler.
+
+
+## 2026-11-26 — Perbaikan regresi penuh
+
+- Backend full-suite pada commit 82fd570 menemukan 5 kegagalan dari 137 test: cookie secure pada HTTP TestClient, ekspektasi unit lama untuk systemd, diagnostik timeout/OS error, serta batch lock yang tidak lagi tersedia pada runner.
+- Memperbaiki konfigurasi cookie khusus CI agar sesuai origin HTTP lokal; menyesuaikan test systemd dengan arsitektur scheduler dan health checker saat ini; mempertahankan informasi timeout terstruktur tanpa menyimpan output provider mentah; mengubah ekspektasi OSError menjadi diagnostik tersanitasi.
+- Mengembalikan advisory lock batch lintas proses/host di runner agar eksekusi manual dan terjadwal tidak saling tumpang tindih.
+- Hasil validasi ulang menunggu CI. Provider tidak dijalankan dan scheduler production tetap nonaktif.
+
+
+## 2026-11-27 — Backend full regression lulus
+
+- GitHub Actions run #67 untuk commit `3e3c1ebe3de5d6505253eb3994a6d28836fedf81` berhasil.
+- Seluruh backend regression suite setelah migrasi PostgreSQL disposable: **137 passed, 0 failed**, 3 warnings, 11.50 detik.
+- Dry-run workbook resmi BEI, validasi migration chain, import workbook ke database CI disposable, dan repository readback juga lulus.
+- Ini memvalidasi backend pada CI; tidak menggantikan browser QA frontend atau validasi data historis untuk seluruh simbol. Tidak ada database production, provider sync, atau scheduler production yang dijalankan.

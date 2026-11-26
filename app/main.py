@@ -30,6 +30,7 @@ from app.modules.calendar.route import router as calendar_router
 from app.modules.models.route import router as models_router
 from app.modules.system.route import router as system_router
 from app.modules.settings.route import router as settings_router
+from app.modules.market_sync_config.route import router as market_sync_config_router
 
 
 @asynccontextmanager
@@ -51,6 +52,7 @@ app.add_middleware(
 )  # Hanya izinkan origin yang dikonfigurasi.
 
 app.include_router(settings_router)
+app.include_router(market_sync_config_router)
 app.include_router(system_router)
 app.include_router(models_router)
 app.include_router(calendar_router)

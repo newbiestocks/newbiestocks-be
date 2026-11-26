@@ -2,8 +2,8 @@
 Description=Check NewbieStocks nightly provider sync report freshness
 
 [Timer]
-# Check after the expected 18:30 WIB provider sync window.
-OnCalendar=*-*-* 22:00:00
+# Poll periodically; enablement and freshness threshold come from database settings.
+OnCalendar=*-*-* *:0/30:00
 Persistent=true
 RandomizedDelaySec=5m
 Unit=newbiestocks-market-sync-health.service
