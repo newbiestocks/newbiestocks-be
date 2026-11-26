@@ -50,6 +50,8 @@ def main():
     parser.add_argument("--limit", type=int, default=0, help="Batasi jumlah simbol untuk percobaan manual; 0 = semua")
     parser.add_argument("--dry-run", action="store_true", help="Tampilkan jumlah/kode tanpa request provider")
     parser.add_argument("--source-url", help="URL halaman/file resmi IDX asal CSV untuk provenance")
+    parser.add_argument("--universe-only", action="store_true", help="Impor master emiten saja tanpa mengambil harga dari Yahoo Finance")
+    parser.add_argument("--allow-unofficial-yahoo", action="store_true", help="Izinkan Yahoo Finance untuk riset/penggunaan personal setelah meninjau ketentuan; bukan persetujuan redistribusi multi-user")
     parser.add_argument("--pause-seconds", type=float, default=1.5, help="Jeda antar-emiten untuk menjaga batas request provider (default 1.5 detik)")
     args = parser.parse_args()
 
@@ -74,6 +76,8 @@ def main():
     if args.dry_run:
         print(", ".join(symbols))
         return
+    if not args.universe_only and not args.allow_unofficial_yahoo:
+        parser.error("Sinkronisasi harga Yahoo dinonaktifkan secara default. Gunakan --universe-only untuk master emiten, atau --allow-unofficial-yahoo hanya untuk riset/penggunaan personal setelah meninjau ketentuan sumber.")
 
     with get_engine().begin() as connection:
         if not args.limit:
@@ -83,6 +87,10 @@ def main():
                 VALUES (:symbol,:source_url,TRUE,now())
                 ON CONFLICT (symbol) DO UPDATE SET source_url=COALESCE(EXCLUDED.source_url,idx_issuer_universe.source_url),
                 is_active=TRUE,imported_at=now()"""), {"symbol": symbol, "source_url": args.source_url})
+
+    if args.universe_only:
+        print(f"Master emiten diperbarui: {len(all_symbols)} simbol aktif; sinkronisasi harga dilewati.")
+        return
 
     with get_engine().begin() as connection:
         connection.execute(text("""INSERT INTO provider_sync(provider,last_attempt,status)
