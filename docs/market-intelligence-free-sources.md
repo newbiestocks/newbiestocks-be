@@ -81,7 +81,7 @@ The task starts at Windows logon and keeps the Python scheduler running during t
 
 ## Operational constraints
 
-- Existing `yfinance` dependency is already in `requirements.txt`; no API key is required for Yahoo, but the adapter is unofficial and restricted to personal/research opt-in. No redistribution rights are implied.
+- Existing `yfinance` dependency is already in `requirements.txt`; no API key is required for Yahoo, but the adapter is unofficial and restricted to personal/research opt-in. Both the batch importer and direct `sync_market.py` CLI require `--allow-unofficial-yahoo`; no redistribution rights are implied.
 - The Api.co.id client requires an API key. Its Free-tier quota is insufficient for a full 944-symbol pass; use it only for an explicitly budgeted subset until a larger authorized quota and redistribution rights are confirmed.
 - Existing GDELT collector stores headline metadata and links, not full article content.
 - Migration `026_market_intelligence` is required for the issuer universe and signal history; apply it before importing the CSV or publishing signals.
