@@ -1,4 +1,4 @@
-"""Sinkronisasi OHLCV historis dari Api.co.id ke PostgreSQL."""
+"""Sinkronisasi OHLCV historis dari provider yang dipilih ke PostgreSQL."""
 import argparse
 from datetime import date, datetime, time
 from decimal import Decimal, InvalidOperation
@@ -39,7 +39,7 @@ def record_provider_sync(provider, status, success=False):
         })
 
 def main():
-    parser = argparse.ArgumentParser(description="Ambil OHLCV harian dari sumber gratis yang dipilih.")
+    parser = argparse.ArgumentParser(description="Ambil OHLCV harian dari provider yang dikonfigurasi.")
     parser.add_argument("symbols", nargs="+", help="Kode saham, contoh BBCA BBRI")
     parser.add_argument("--from", dest="start", type=date.fromisoformat, help="Tanggal awal YYYY-MM-DD; default provider 1 tahun")
     parser.add_argument("--to", dest="end", type=date.fromisoformat, help="Tanggal akhir YYYY-MM-DD; default hari ini WIB")
