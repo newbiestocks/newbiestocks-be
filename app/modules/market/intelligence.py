@@ -1,6 +1,6 @@
 """Conservative, explainable daily signals from one validated OHLCV source."""
 import json
-from datetime import date, datetime, timezone
+from datetime import date, datetime, time, timezone
 from decimal import Decimal
 from zoneinfo import ZoneInfo
 
@@ -13,6 +13,18 @@ WIB = ZoneInfo("Asia/Jakarta")
 MAX_STALE_DAYS = 5
 MIN_OBSERVATIONS = 50
 SOURCE_PRICE_TOLERANCE_PERCENT = Decimal("2.0")
+PUBLICATION_TIME = time(20, 45)
+
+
+def signal_point_in_time_cutoff(signal_date: date, now: datetime | None = None) -> datetime:
+    """Use the scheduled 20:45 WIB publication cutoff, never future observations."""
+    current = now or datetime.now(WIB)
+    if current.tzinfo is None:
+        raise ValueError("Waktu saat ini harus memiliki zona waktu.")
+    cutoff = datetime.combine(signal_date, PUBLICATION_TIME, tzinfo=WIB)
+    if signal_date == current.astimezone(WIB).date():
+        cutoff = min(cutoff, current.astimezone(WIB))
+    return cutoff.astimezone(timezone.utc)
 
 
 def _number(value):
@@ -35,7 +47,7 @@ def evaluate_symbol(symbol: str, source: str, signal_date: date | None = None, n
     """Evaluate one symbol/source without mixing provider observations."""
     now = datetime.now(WIB)
     as_of = signal_date or now.date()
-    point_in_time_cutoff = datetime.combine(as_of, datetime.max.time(), tzinfo=WIB).astimezone(timezone.utc)
+    point_in_time_cutoff = signal_point_in_time_cutoff(as_of, now)
     rows = repository.recent_closes(symbol, source, limit=250, as_of=as_of, available_by=point_in_time_cutoff)
     if not rows:
         return _no_signal(symbol, source, as_of, None, None, "Tidak ada data OHLCV tersimpan.")
@@ -296,9 +308,7 @@ def publish_daily(symbols=None, sources=None, signal_date=None):
     """Persist one daily decision per active issuer using its freshest eligible source."""
     as_of = signal_date or datetime.now(WIB).date()
     default_source = sources[0] if sources else "api.co.id"
-    point_in_time_cutoff = datetime.combine(
-        as_of, datetime.max.time(), tzinfo=WIB
-    ).astimezone(timezone.utc)
+    point_in_time_cutoff = signal_point_in_time_cutoff(as_of)
     with get_engine().connect() as connection:
         pairs = connection.execute(text("""SELECT u.symbol,
             COALESCE((
@@ -327,7 +337,9 @@ def publish_daily(symbols=None, sources=None, signal_date=None):
             }).all()
 
     from app.modules.news.repository import load_market_news_contexts
-    news_contexts = load_market_news_contexts([symbol for symbol, _ in pairs], as_of)
+    news_contexts = load_market_news_contexts(
+        [symbol for symbol, _ in pairs], as_of, available_by=point_in_time_cutoff
+    )
     published = []
     with get_engine().begin() as connection:
         for symbol, source in pairs:
