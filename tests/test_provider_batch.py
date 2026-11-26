@@ -157,3 +157,54 @@ def test_main_uses_database_universe_when_file_is_omitted(monkeypatch, tmp_path)
     report = json.loads(report_path.read_text(encoding="utf-8"))
     assert report["universe"] == "idx_issuer_universe (database)"
     assert report["results"][0]["symbol"] == "BBCA"
+
+
+def test_main_rejects_unexpected_universe_size_before_provider_calls(monkeypatch, tmp_path):
+    universe = tmp_path / "universe.csv"
+    universe.write_text("ticker\\nBBCA\\nBBRI\\n", encoding="utf-8")
+    monkeypatch.setattr("sys.argv", [
+        "run_provider_batch", str(universe), "--source", "yahoo.finance",
+        "--allow-unofficial-yahoo", "--expected-symbol-count", "945",
+    ])
+    monkeypatch.setattr(batch, "read_symbols", lambda _path: ["BBCA", "BBRI"])
+    monkeypatch.setattr(batch, "run_symbol", lambda *_args: pytest.fail("provider must not be called"))
+    with pytest.raises(SystemExit) as exc:
+        batch.main()
+    assert exc.value.code == 2
+
+
+def test_main_rejects_duplicate_symbols_before_provider_calls(monkeypatch, tmp_path):
+    universe = tmp_path / "universe.csv"
+    universe.write_text("ticker\\nBBCA\\nBBRI\\n", encoding="utf-8")
+    monkeypatch.setattr("sys.argv", [
+        "run_provider_batch", str(universe), "--source", "yahoo.finance",
+        "--allow-unofficial-yahoo",
+    ])
+    monkeypatch.setattr(batch, "read_symbols", lambda _path: ["BBCA", "bbca"])
+    monkeypatch.setattr(batch, "run_symbol", lambda *_args: pytest.fail("provider must not be called"))
+    with pytest.raises(SystemExit) as exc:
+        batch.main()
+    assert exc.value.code == 2
+
+
+def test_main_normalizes_symbols_before_sync(monkeypatch, tmp_path):
+    universe = tmp_path / "universe.csv"
+    universe.write_text("ticker\\nbbca\\n", encoding="utf-8")
+    report_path = tmp_path / "normalized.json"
+    monkeypatch.setattr("sys.argv", [
+        "run_provider_batch", str(universe), "--source", "yahoo.finance",
+        "--allow-unofficial-yahoo", "--pause-seconds", "0",
+        "--report", str(report_path),
+    ])
+    monkeypatch.setattr(batch, "read_symbols", lambda _path: [" bbca "])
+    seen = []
+    monkeypatch.setattr(batch, "run_symbol", lambda symbol, *_args: (
+        seen.append(symbol) or {"symbol": symbol, "status": "ok", "attempts": []}
+    ))
+    with pytest.raises(SystemExit) as exc:
+        batch.main()
+    assert exc.value.code == 0
+    assert seen == ["BBCA"]
+    report = json.loads(report_path.read_text(encoding="utf-8"))
+    assert report["universe_count"] == 1
+    assert report["selected_count"] == 1
