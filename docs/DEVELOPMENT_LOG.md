@@ -770,3 +770,11 @@ runtime and tests.
 - Feed tidak diaktifkan otomatis karena daftar URL dan hak penggunaan/redistribusi perlu dikonfirmasi. Worker tetap memakai GDELT bila tidak ada `--feed`.
 - Menambahkan tes workflow RSS tunggal; tes belum dijalankan.
 - File: `scripts/news/news_worker.py`, `scripts/news/sync_rss.py`, `tests/test_news.py`.
+
+
+## 2026-11-26 — Katalog sumber berita
+
+- Menambahkan katalog kandidat RSS CNBC Indonesia Market dan CNN Indonesia Ekonomi, serta halaman primer IDX untuk keterbukaan informasi/aksi korporasi.
+- CNA Business dicatat sebagai sumber yang tidak diaktifkan karena halaman publisher membatasi penggunaan RSS untuk pribadi dan non-komersial.
+- Tidak ada feed yang otomatis diaktifkan; URL dan hak penggunaan/redistribusi harus ditinjau sebelum dimasukkan ke worker multi-user.
+- File: `docs/news-source-catalog.md`.
