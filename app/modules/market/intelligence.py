@@ -19,7 +19,19 @@ def _number(value):
     return None if value is None else Decimal(str(value))
 
 
-def evaluate_symbol(symbol: str, source: str, signal_date: date | None = None):
+
+def blend_news_score(base_score, news_context):
+    """Blend validated headline sentiment at 10%; no news means no imputation."""
+    if not news_context or int(news_context.get("article_count") or 0) <= 0:
+        return base_score, None
+    sentiment = Decimal(str(news_context.get("sentiment_score") or 0))
+    sentiment = max(Decimal("-1"), min(Decimal("1"), sentiment))
+    news_score = Decimal("50") + sentiment * Decimal("50")
+    blended = base_score * Decimal("0.90") + news_score * Decimal("0.10")
+    return max(Decimal("0"), min(Decimal("100"), blended)), news_score
+
+
+def evaluate_symbol(symbol: str, source: str, signal_date: date | None = None, news_context=None):
     """Evaluate one symbol/source without mixing provider observations."""
     now = datetime.now(WIB)
     as_of = signal_date or now.date()
@@ -163,6 +175,12 @@ def evaluate_symbol(symbol: str, source: str, signal_date: date | None = None):
         risks.append("Data fundamental point-in-time belum tersedia; skor teknikal tidak mendapat konfirmasi fundamental.")
 
     score = max(Decimal("0"), min(Decimal("100"), score))
+    score, news_component_score = blend_news_score(score, news_context)
+    if news_component_score is not None:
+        rationale.append(f"Komponen berita 10%: {news_context['article_count']} judul relevan, skor sentimen {news_context['sentiment_score']:.2f}, nilai komponen {news_component_score:.2f}.")
+        risks.append("Sentimen berasal dari heuristik judul berita; bukan analisis isi penuh atau bukti dampak kausal terhadap harga.")
+    else:
+        risks.append("Tidak ada berita relevan 7 hari terakhir; skor berita tidak diimputasi dan skor teknikal/fundamental tetap digunakan.")
     if score >= 70 and close > sma20 and macd_hist > 0 and rsi <= 70:
         signal = "BUY"
     elif score <= 30 and close < sma20 and macd_hist <= 0:
@@ -300,10 +318,12 @@ def publish_daily(symbols=None, sources=None, signal_date=None):
                 "sources": list(sources) if sources else None,
             }).all()
 
+    from app.modules.news.repository import load_market_news_contexts
+    news_contexts = load_market_news_contexts([symbol for symbol, _ in pairs], as_of)
     published = []
     with get_engine().begin() as connection:
         for symbol, source in pairs:
-            item = evaluate_symbol(symbol, source, as_of)
+            item = evaluate_symbol(symbol, source, as_of, news_contexts.get(symbol))
             connection.execute(text("""INSERT INTO market_signal
                 (symbol,signal_date,target_date,source,market_date,source_timestamp,signal,score,confidence,data_status,rationale,risk_notes)
                 VALUES (:symbol,:signal_date,:target_date,:source,:market_date,:source_timestamp,:signal,:score,:confidence,:data_status,
