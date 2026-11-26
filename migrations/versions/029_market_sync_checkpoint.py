@@ -16,6 +16,7 @@ def upgrade():
         sa.Column("request_start", sa.Date(), nullable=True),
         sa.Column("request_end", sa.Date(), nullable=True),
         sa.Column("incremental_mode", sa.Boolean(), nullable=False, server_default=sa.false()),
+        sa.Column("explicit_start_mode", sa.Boolean(), nullable=False, server_default=sa.false()),
         sa.Column("next_cursor", sa.Text(), nullable=False),
         sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
         sa.PrimaryKeyConstraint("provider", "symbol", name="pk_market_sync_checkpoint"),
