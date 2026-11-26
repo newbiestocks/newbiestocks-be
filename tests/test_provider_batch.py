@@ -32,7 +32,14 @@ def test_run_symbol_retries_then_succeeds(monkeypatch):
 def test_run_symbol_records_oserror_and_keeps_retrying(monkeypatch):
     calls = iter([OSError("python unavailable"),
                   subprocess.CompletedProcess(args=[], returncode=0, stdout="", stderr="")])
-    monkeypatch.setattr(batch.subprocess, "run", lambda *_args, **_kwargs: next(calls))
+
+    def fake_run(*_args, **_kwargs):
+        outcome = next(calls)
+        if isinstance(outcome, BaseException):
+            raise outcome
+        return outcome
+
+    monkeypatch.setattr(batch.subprocess, "run", fake_run)
     monkeypatch.setattr(batch.time, "sleep", lambda _seconds: None)
 
     result = batch.run_symbol("BBRI", batch.YAHOO_SOURCE, 1, True, 1, 0)
