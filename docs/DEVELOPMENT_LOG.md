@@ -713,3 +713,16 @@ runtime and tests.
 - Market Intelligence now uses a fixed 20:45 WIB point-in-time cutoff for signal publication. Price/fundamental inputs, issuer classifications, and news headlines are restricted to observations available by that cutoff; same-day manual runs before 20:45 are capped at the current time to avoid future-data leakage. A regression test covers the cutoff helper; tests are not executed.
 
 - Added a read-only `GET /api/v1/market-intelligence/market-regime` endpoint and a compact Market Intelligence panel for issuer breadth and IDX-IC sector participation. It reports advancers/decliners, average change, share above SMA20/SMA50, source coverage, and sector strength using one available stored price source. Regime is marked `INSUFFICIENT_DATA` below 30 covered issuers, below 30% universe coverage, or below 30 SMA20 observations. It is an issuer-breadth indicator, not an IHSG prediction. Tests authored; not executed.
+
+
+## 2026-11-26 — Pengendalian kuota Api.co.id
+
+- Menambahkan meter kuota bulanan persisten untuk Api.co.id dengan batas lokal default 500 hit/bulan dan konfigurasi per environment `API_CO_ID_MONTHLY_HIT_LIMIT`.
+- Setiap halaman request melakukan reservasi atomik di PostgreSQL sebelum HTTP request dikirim. Reservasi tetap dihitung saat request jaringan/provider gagal karena status hit di sisi provider tidak dapat dipastikan dari sisi client.
+- Mekanisme fail-closed: jika kuota habis atau tabel meter belum tersedia, request dihentikan sebelum menghubungi provider.
+- Menambahkan migration `028_api_co_id_quota` untuk tabel `provider_api_usage`; migration dibuat tetapi belum dijalankan sesuai keputusan untuk menunda seluruh migrasi sampai tahap akhir.
+- Skrip sinkronisasi menampilkan pemakaian meter lokal dan secara eksplisit membedakannya dari angka pemakaian resmi provider.
+- Menambahkan pengujian untuk memastikan request tidak dikirim ketika reservasi kuota gagal dan batas bulan kalender.
+- File: `app/modules/market/quota.py`, `app/modules/market/providers/api_co_id.py`, `app/core/config.py`, `scripts/market/sync_market.py`, `migrations/versions/028_api_co_id_quota.py`, `tests/test_market.py`.
+- Pengujian belum dijalankan; migrasi belum dijalankan. Meter ini menghitung reservasi request dari aplikasi, bukan mengklaim sebagai sumber angka billing resmi Api.co.id.
+- Berikutnya: implementasi checkpoint cursor pagination yang tahan restart dan mempertahankan parameter rentang request.
