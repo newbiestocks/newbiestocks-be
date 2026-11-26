@@ -132,8 +132,20 @@ def parse_file(path, fallback_date):
                 "volume", "transaction_value", "frequency",
             )}
             high, low, close = values["high_price"], values["low_price"], values["close_price"]
-            if close is None:
-                raise ValueError("Harga penutupan wajib tersedia")
+            volume = values["volume"]
+            transaction_value = values["transaction_value"]
+            frequency = values["frequency"]
+            no_trades = all(value in (None, Decimal("0")) for value in (volume, transaction_value, frequency))
+            # IDX exports zero high/low sentinels for issuers with no trades.
+            # Preserve the reported close, but never treat those zeros as traded prices.
+            if no_trades and high == Decimal("0") and low == Decimal("0"):
+                high = low = None
+                values["high_price"] = values["low_price"] = None
+                if close == Decimal("0"):
+                    close = None
+                    values["close_price"] = None
+            if close is None and not (no_trades and high is None and low is None):
+                raise ValueError("Harga penutupan wajib tersedia untuk saham yang diperdagangkan")
             if high is not None and low is not None and high < low:
                 raise ValueError("Harga tertinggi lebih kecil dari terendah")
             if close is not None and high is not None and close > high:
