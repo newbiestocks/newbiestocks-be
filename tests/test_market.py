@@ -240,3 +240,25 @@ def test_nightly_collector_wires_selected_api_symbols_incrementally(monkeypatch)
     api_command = next(command for command, label in commands if "Api.co.id Daily" in label)
     assert api_command[api_command.index("scripts.market.sync_market") + 1:][:2] == ["BBCA", "BBRI"]
     assert "--incremental" in api_command and "--max-pages" in api_command
+
+def test_market_news_score_blend_uses_ten_percent_and_does_not_impute_missing_news():
+    from decimal import Decimal
+    from app.modules.market.intelligence import blend_news_score
+
+    unchanged, component = blend_news_score(Decimal("80"), None)
+    assert unchanged == Decimal("80") and component is None
+
+    positive, positive_component = blend_news_score(
+        Decimal("80"), {"article_count": 2, "sentiment_score": 1.0}
+    )
+    assert positive == Decimal("82.00") and positive_component == Decimal("100.0")
+
+    negative, negative_component = blend_news_score(
+        Decimal("80"), {"article_count": 2, "sentiment_score": -1.0}
+    )
+    assert negative == Decimal("72.00") and negative_component == Decimal("0.0")
+
+    neutral, _ = blend_news_score(
+        Decimal("80"), {"article_count": 1, "sentiment_score": 0.0}
+    )
+    assert neutral == Decimal("77.00")
