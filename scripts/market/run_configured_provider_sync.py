@@ -12,6 +12,14 @@ LOCK_ID = 902341003
 REPORT = "data/reports/nightly-provider-sync.json"
 
 
+def schedule_is_due(config, now):
+    if not config["enabled"]:
+        return False
+    if now.time().replace(tzinfo=None) < config["schedule_time"]:
+        return False
+    return config.get("last_run_local_date") != now.date()
+
+
 def main():
     engine = get_engine()
     connection = engine.connect()
@@ -30,16 +38,10 @@ def main():
         """)).mappings().first()
         if config is None:
             raise RuntimeError("Global market sync config is missing; apply migration 032.")
-        if not config["enabled"]:
-            print("Market sync is disabled in persisted configuration.")
-            return 0
         zone = ZoneInfo(config["timezone"])
         now = datetime.now(zone)
-        if now.time().replace(tzinfo=None) < config["schedule_time"]:
-            print(f"Not due yet: local time {now:%H:%M}, configured {config['schedule_time']:%H:%M}.")
-            return 0
-        if config["last_run_local_date"] == now.date():
-            print(f"Already attempted today's configured sync ({now.date()}); skip.")
+        if not schedule_is_due(config, now):
+            print(f"Configured sync not due: enabled={config['enabled']}, local={now:%Y-%m-%d %H:%M %Z}.")
             return 0
         provider = config["provider"]
         if provider == "api.co.id" and not config["api_co_id_enabled"]:
