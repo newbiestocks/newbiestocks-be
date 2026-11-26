@@ -18,6 +18,12 @@
 
 No paid provider is required by this design. Free does not mean unrestricted redistribution or commercial reuse; verify each provider's terms before exposing data publicly.
 
+## Official issuer-universe source
+
+- Candidate master source: IDX **Daftar Saham** at `https://www.idx.co.id/id/data-pasar/data-saham/daftar-saham`. The page exposes code, company name, listing date, shares, and listing board, matching the optional columns supported by the importer.
+- During the web review on 26 November 2026, the IDX page displayed 944 entries. This is a time-bound page count, not a committed/imported CSV and not a permanent expected count. Always download the current official file and reconcile its rows before importing.
+- IDX separately describes its market-data and data-reference licensing, including redistributor contact for displaying stock-price data on a company website. A public page or downloadable issuer list must not be treated as a license to redistribute market prices.
+
 ## All-universe daily OHLCV
 
 The official IDX CSV establishes the issuer universe; it does not provide OHLCV prices. The repository contains a Yahoo Finance adapter for personal/research use only. Yahoo is unofficial, has no coverage/SLA guarantee, and its availability does not establish redistribution rights for a multi-user product. The batch runner therefore imports the universe without downloading prices by default:
