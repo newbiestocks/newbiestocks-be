@@ -1,0 +1,45 @@
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+SYSTEMD = ROOT / "deploy" / "systemd"
+
+
+def parse_unit(path):
+    sections = {}
+    current = None
+    for raw_line in path.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#"):
+            continue
+        if line.startswith("[") and line.endswith("]"):
+            current = line[1:-1]
+            sections.setdefault(current, {})
+            continue
+        assert current is not None, f"directive outside section in {path}"
+        key, separator, value = line.partition("=")
+        assert separator, f"invalid directive in {path}: {line}"
+        sections[current][key] = value
+    return sections
+
+
+def test_service_template_has_safe_single_instance_provider_command():
+    unit = parse_unit(SYSTEMD / "newbiestocks-market-sync.service")
+    service = unit["Service"]
+    assert service["Type"] == "oneshot"
+    assert service["EnvironmentFile"] == "/etc/newbiestocks/market-sync.env"
+    assert "/usr/bin/flock -n /run/lock/newbiestocks-market-sync.lock" in service["ExecStart"]
+    assert "--enable-api-co-id" in service["ExecStart"]
+    assert service["NoNewPrivileges"] == "true"
+    assert service["ProtectSystem"] == "strict"
+    assert service["ProtectHome"] == "true"
+    assert "/var/lib/newbiestocks" in service["ReadWritePaths"]
+
+
+def test_timer_template_is_wib_scheduled_and_persistent():
+    unit = parse_unit(SYSTEMD / "newbiestocks-market-sync.timer")
+    timer = unit["Timer"]
+    assert timer["OnCalendar"] == "*-*-* 18:30:00"
+    assert timer["Persistent"] == "true"
+    assert timer["Unit"] == "newbiestocks-market-sync.service"
+    assert "Asia/Jakarta" in (SYSTEMD / "newbiestocks-market-sync.timer").read_text(encoding="utf-8")
