@@ -286,6 +286,9 @@ def test_atr_trading_plan_returns_consistent_risk_and_reward_levels():
     assert plan["take_profit"]["tp_3"] == Decimal("160.00")
     assert plan["trailing_stop"]["current"] == Decimal("105.00")
     assert plan["trailing_stop"]["activation_price"] == Decimal("120.00")
+    before_activation = calculate_trading_plan(rows, "100", "115")
+    assert before_activation["trailing_stop"]["current"] == Decimal("80.00")
+    assert "until activation" in before_activation["trailing_stop"]["formula"]
 
 
 def test_atr_trading_plan_rejects_invalid_entry_and_insufficient_history():
