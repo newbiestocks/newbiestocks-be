@@ -1,5 +1,5 @@
 """Persistent monthly request accounting for the Api.co.id free-tier budget."""
-from datetime import date
+from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import text
@@ -16,7 +16,7 @@ class ApiCoIdQuotaExceeded(RuntimeError):
 
 
 def current_usage_month(today=None):
-    today = today or date.today()
+    today = today or datetime.now(WIB).date()
     return today.replace(day=1)
 
 
@@ -28,7 +28,7 @@ def reserve_api_co_id_hit(today=None):
     """
     settings = get_settings()
     limit = settings.api_co_id_monthly_hit_limit
-    month = current_usage_month(today or __import__("datetime").datetime.now(WIB).date())
+    month = current_usage_month(today)
     statement = text("""
         INSERT INTO provider_api_usage (provider, usage_month, hit_count, hit_limit, updated_at)
         VALUES (:provider, :usage_month, 1, :hit_limit, now())
