@@ -676,7 +676,8 @@ runtime and tests.
 ## 2026-11-26 — Market Intelligence: coverage, source selection, and confidence governance
 
 - Branch-only work: `feat/market-data-coverage-trust`. Changes are not merged.
-- Added `GET /api/v1/market-intelligence/coverage` (permission `market.view`) to report active imported-universe size, symbols with stored/fresh/stale/future prices, signal coverage, valid BUY/HOLD/SELL counts, NO SIGNAL counts, and per-source latest market/import timestamps.
+- Added `GET /api/v1/market-intelligence/coverage` (permission `market.view`) to report active imported-universe size, symbols with stored/fresh/stale/future prices, signal coverage, valid BUY/HOLD/SELL counts, NO SIGNAL counts, issuer-master import provenance, and per-source latest market/import timestamps.
+- Market-data CLI sync now records provider running/ok/failed state in the existing `provider_sync` table. The system status endpoint exposes all provider statuses, including last attempt and last success.
 - Market Intelligence publication now selects one freshest eligible stored price source per active issuer and signal date (tie preference: Api.co.id, Yahoo Finance, then other sources). The read API deduplicates historical multi-source rows per issuer before applying the requested signal filter, so one issuer is not counted repeatedly.
 - Removed the heuristic-derived numeric confidence. The API now returns confidence as null until a calibrated model and out-of-sample evaluation exist. The 0–100 technical score remains a heuristic score, not a probability.
 - Signal inputs are now bounded to the WIB end-of-signal-date cutoff: market date, source timestamp, and fetched-at time must not be after the cutoff. Fundamental scoring uses the same cutoff to prevent late-imported observations from leaking into historical signal evaluation.
