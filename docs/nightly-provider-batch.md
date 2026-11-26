@@ -148,3 +148,44 @@ authorized, documented automated BEI feed or download integration is
 available. Do not scrape the IDX website or treat API.co.id/Yahoo as a
 replacement for BEI EOD. The BEI EOD table remains read-only to these OHLCV
 provider sync commands.
+
+
+## External runtime configuration
+
+Provider batch values are not embedded in the systemd command. Copy
+`deploy/systemd/market-sync.env.example` to
+`/etc/newbiestocks/market-sync.env`, then edit that host-only file. It controls
+the provider source, explicit provider opt-in flag, page limit, retry count,
+retry delay, per-symbol timeout, pause between symbols, sample/full-universe
+limit, report path, and health-report freshness threshold. Protect the real file
+with owner `newbiestocks:newbiestocks` and mode `0600`; never commit it.
+The example defaults to a five-symbol sample and leaves API.co.id opt-in empty.
+Only after credentials, quota, terms, and the active universe have been checked,
+set `MARKET_SYNC_PROVIDER_FLAGS=--enable-api-co-id` and
+`MARKET_SYNC_MAX_SYMBOLS=0` for a full-universe run. Set an
+`MARKET_SYNC_EXPECTED_SYMBOL_COUNT` guard through a controlled service
+override/command change only after confirming the live database count.
+
+The timer's wall-clock schedule is intentionally managed by systemd rather than
+application code. Change it without editing Python or the tracked unit by
+creating a drop-in:
+
+```bash
+sudo systemctl edit newbiestocks-market-sync.timer
+```
+
+For example, to change the provider sync to 19:00 WIB:
+
+```ini
+[Timer]
+OnCalendar=
+OnCalendar=*-*-* 19:00:00
+```
+
+For the health timer, use
+`sudo systemctl edit newbiestocks-market-sync-health.timer` and override
+`OnCalendar` in the same way. After changes run
+`sudo systemctl daemon-reload`, then
+`sudo systemctl restart newbiestocks-market-sync.timer newbiestocks-market-sync-health.timer`.
+Check the effective schedule with `systemctl list-timers`. The host timezone
+must remain `Asia/Jakarta`.
