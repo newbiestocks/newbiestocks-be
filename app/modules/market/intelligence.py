@@ -279,7 +279,7 @@ def summarize_market_regime(rows, universe_total, signal_date, source):
     coverage_pct = _percent(covered, universe_total)
     above20_pct = _percent(above20, len(sma20_rows))
     above50_pct = _percent(above50, len(sma50_rows))
-    if covered < 30 or coverage_pct is None or coverage_pct < Decimal("30"):
+    if covered < 30 or coverage_pct is None or coverage_pct < Decimal("30") or len(sma20_rows) < 30:
         regime = "INSUFFICIENT_DATA"
     elif above20_pct is not None and above20_pct >= 60 and advancers > decliners:
         regime = "BULLISH"
@@ -324,7 +324,7 @@ def summarize_market_regime(rows, universe_total, signal_date, source):
             "Regime dihitung dari breadth emiten, bukan prediksi arah IHSG.",
             "Hanya satu sumber harga dan data maksimum berumur lima hari yang digunakan.",
             "Sektor mengikuti klasifikasi IDX-IC yang sudah disetujui dan tersedia pada waktu acuan.",
-            "Jika cakupan kurang dari 30 emiten atau 30% universe, regime dinyatakan tidak cukup data.",
+            "Jika cakupan harga atau sampel SMA20 kurang dari 30 emiten, atau cakupan di bawah 30% universe, regime dinyatakan tidak cukup data.",
         ],
     }
 
