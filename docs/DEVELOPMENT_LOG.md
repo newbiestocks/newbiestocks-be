@@ -778,3 +778,13 @@ runtime and tests.
 - CNA Business dicatat sebagai sumber yang tidak diaktifkan karena halaman publisher membatasi penggunaan RSS untuk pribadi dan non-komersial.
 - Tidak ada feed yang otomatis diaktifkan; URL dan hak penggunaan/redistribusi harus ditinjau sebelum dimasukkan ke worker multi-user.
 - File: `docs/news-source-catalog.md`.
+
+
+## 2026-11-26 — Scheduler berita Windows
+
+- Audit source menemukan dua skrip PowerShell Market Intelligence memiliki blok terduplikasi/terpotong; keduanya ditulis ulang lengkap untuk validasi parameter, logging, rotasi log, dan pendaftaran task saat logon.
+- Menambahkan task scheduler terpisah untuk news worker GDELT/RSS 15-menit, termasuk runner, pendaftaran, dan penghapusan task.
+- RSS feed hanya diteruskan jika operator mengonfigurasikannya; tidak ada URL feed yang otomatis diaktifkan.
+- Semua skrip scheduler bersifat source-only. Tidak ada task yang didaftarkan atau dijalankan pada komputer pengguna.
+- File: `scripts/windows/register_market_intelligence_task.ps1`, `scripts/windows/run_market_intelligence_scheduler.ps1`, `scripts/windows/register_news_worker_task.ps1`, `scripts/windows/run_news_worker.ps1`, `scripts/windows/unregister_news_worker_task.ps1`, `docs/news-source-catalog.md`.
+- PowerShell belum dieksekusi atau diuji.
