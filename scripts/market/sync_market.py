@@ -76,8 +76,10 @@ def main():
         try:
             provider_timestamp = datetime.fromisoformat(source_as_of.replace("Z", "+00:00")) if source_as_of else None
         except (AttributeError, ValueError):
+            record_provider_sync(args.source, "failed")
             raise SystemExit(f"{symbol}: metadata as_of provider tidak valid.") from None
         if provider_timestamp is not None and provider_timestamp.utcoffset() is None:
+            record_provider_sync(args.source, "failed")
             raise SystemExit(f"{symbol}: metadata as_of provider tidak memiliki zona waktu.")
         prepared = []
         for bar in bars:
