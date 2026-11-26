@@ -377,3 +377,40 @@ def test_atr_rejects_inconsistent_ohlc_and_peak_below_entry():
         calculate_trading_plan(missing_low, "100")
     with pytest.raises(ValueError):
         calculate_trading_plan(rows, "100", "99")
+
+
+
+def test_api_co_id_quota_reservation_blocks_outbound_request_when_budget_unavailable(monkeypatch):
+    from types import SimpleNamespace
+    from app.modules.market import quota
+    from app.modules.market.providers import api_co_id
+
+    class FakeClient:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def get(self, *args, **kwargs):
+            raise AssertionError("HTTP request must not be sent when quota reservation fails")
+
+    monkeypatch.setattr(api_co_id, "get_settings", lambda: SimpleNamespace(
+        idx_api_key="test-key", idx_api_base_url="https://example.invalid"
+    ))
+    monkeypatch.setattr(api_co_id.httpx, "Client", lambda **kwargs: FakeClient())
+
+    def reject_reservation():
+        raise quota.ApiCoIdQuotaExceeded("quota exhausted")
+
+    monkeypatch.setattr(api_co_id, "reserve_api_co_id_hit", reject_reservation)
+    with pytest.raises(api_co_id.ApiCoIdError, match="quota exhausted"):
+        api_co_id.fetch_daily("BBCA", max_pages=1)
+
+
+def test_api_co_id_quota_month_uses_calendar_month_boundary():
+    from datetime import date
+    from app.modules.market.quota import current_usage_month
+
+    assert current_usage_month(date(2026, 11, 26)) == date(2026, 11, 1)
+    assert current_usage_month(date(2026, 12, 1)) == date(2026, 12, 1)
