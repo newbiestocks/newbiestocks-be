@@ -337,11 +337,14 @@ def list_signals(signal_date=None, signal=None, limit=50, offset=0, symbol=None)
             WHERE signal_date=:signal_date
               AND (CAST(:symbol AS text) IS NULL OR symbol=:symbol)
         )
-        SELECT symbol,signal_date,target_date,source,market_date,source_timestamp,
-            signal,score,confidence,data_status,rationale,risk_notes,created_at
-        FROM ranked WHERE source_rank=1
-          AND (CAST(:signal AS text) IS NULL OR signal=:signal)
-        ORDER BY CASE signal WHEN 'BUY' THEN 1 WHEN 'HOLD' THEN 2 WHEN 'SELL' THEN 3 ELSE 4 END,
-            score DESC NULLS LAST,symbol LIMIT :limit OFFSET :offset"""),
+        SELECT r.symbol,r.signal_date,r.target_date,r.source,r.market_date,r.source_timestamp,
+            r.signal,r.score,r.confidence,r.data_status,r.rationale,r.risk_notes,r.created_at,
+            u.issuer_name,u.listing_board,u.listing_date,u.listed_shares
+        FROM ranked r
+        LEFT JOIN idx_issuer_universe u ON u.symbol=r.symbol
+        WHERE r.source_rank=1
+          AND (CAST(:signal AS text) IS NULL OR r.signal=:signal)
+        ORDER BY CASE r.signal WHEN 'BUY' THEN 1 WHEN 'HOLD' THEN 2 WHEN 'SELL' THEN 3 ELSE 4 END,
+            r.score DESC NULLS LAST,r.symbol LIMIT :limit OFFSET :offset"""),
             {"signal_date": as_of, "signal": signal, "symbol": symbol, "limit": limit, "offset": offset}).mappings().all()
         return [dict(row) for row in rows]
