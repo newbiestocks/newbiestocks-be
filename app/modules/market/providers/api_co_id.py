@@ -6,6 +6,7 @@ from urllib.parse import urljoin
 import httpx
 
 from app.core.config import get_settings
+from app.modules.market.quota import ApiCoIdQuotaExceeded, reserve_api_co_id_hit
 
 
 class ApiCoIdError(RuntimeError):
@@ -39,7 +40,7 @@ def parse_daily_payload(payload):
     return page_rows, cursor, source_as_of
 
 
-def fetch_daily(symbol: str, start: date | None = None, end: date | None = None, max_pages: int = 1):
+def fetch_daily(symbol: str, start: date | None = None, end: date | None = None, max_pages: int = 1, before_request=None):
     if not re.fullmatch(r"[A-Z0-9.^-]{1,16}", symbol):
         raise ValueError("Kode saham tidak valid")
     settings = get_settings()
@@ -71,6 +72,11 @@ def fetch_daily(symbol: str, start: date | None = None, end: date | None = None,
                     raise ApiCoIdError("Provider mengulang cursor pagination; sinkronisasi dihentikan untuk mencegah request duplikat.")
                 requested_cursors.add(next_cursor)
                 params["cursor"] = next_cursor
+            try:
+                # Reserve atomically before each outbound page request; fail closed.
+                (before_request or reserve_api_co_id_hit)()
+            except ApiCoIdQuotaExceeded as exc:
+                raise ApiCoIdError(str(exc)) from None
             try:
                 response = client.get(url, headers=headers, params=params)
             except httpx.HTTPError as exc:
