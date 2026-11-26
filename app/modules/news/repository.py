@@ -40,3 +40,57 @@ def list_articles(limit, offset):
         sync_statuses = [dict(row) for row in sync_rows]
         gdelt_status = next((item for item in sync_statuses if item['provider'] == 'gdelt'), None)
         return enrich_headlines([dict(row) for row in rows], [dict(row) for row in issuers]), gdelt_status, sync_statuses
+
+def load_market_news_contexts(symbols, as_of, lookback_days=7):
+    """Load and aggregate recent issuer-tagged headlines in two bounded queries."""
+    from datetime import timedelta
+    from app.modules.news.intelligence import enrich_headlines
+    selected = set(symbols or [])
+    if not selected:
+        return {}
+    start_at = as_of - timedelta(days=max(1, min(int(lookback_days), 30)))
+    with get_engine().connect() as connection:
+        articles = connection.execute(text("""SELECT id,url,title,publisher,language,source_country,provider,
+            source_seen_at,fetched_at FROM news_article
+            WHERE source_seen_at >= :start_at
+              AND source_seen_at < (:as_of + INTERVAL '1 day')
+            ORDER BY source_seen_at DESC,id DESC LIMIT 5000"""),
+            {"start_at": start_at, "as_of": as_of}).mappings().all()
+        issuers = connection.execute(text("""SELECT u.symbol,u.issuer_name,c.sector_code,c.sector_name
+            FROM idx_issuer_universe u
+            LEFT JOIN LATERAL (
+                SELECT sector_code,sector_name FROM issuer_classification c
+                WHERE c.symbol=u.symbol AND c.classification_system='IDX-IC'
+                  AND c.review_status='approved' AND c.available_at <= now()
+                  AND c.effective_from <= :as_of
+                  AND (c.effective_to IS NULL OR c.effective_to >= :as_of)
+                ORDER BY c.effective_from DESC,c.reviewed_at DESC,c.id DESC LIMIT 1
+            ) c ON TRUE
+            WHERE u.is_active=TRUE AND u.symbol=ANY(:symbols)"""),
+            {"as_of": as_of, "symbols": list(selected)}).mappings().all()
+    enriched = enrich_headlines([dict(row) for row in articles], [dict(row) for row in issuers])
+    buckets = {}
+    for article in enriched:
+        score = article.get("sentiment_score")
+        if score is None:
+            continue
+        for tag in article.get("issuer_tags", []):
+            symbol = tag.get("symbol")
+            if symbol not in selected:
+                continue
+            bucket = buckets.setdefault(symbol, {"scores": [], "positive": 0, "negative": 0, "neutral": 0})
+            bucket["scores"].append(float(score))
+            if article.get("sentiment") in bucket:
+                bucket[article["sentiment"]] += 1
+    return {
+        symbol: {
+            "article_count": len(bucket["scores"]),
+            "sentiment_score": sum(bucket["scores"]) / len(bucket["scores"]),
+            "positive_count": bucket["positive"],
+            "negative_count": bucket["negative"],
+            "neutral_count": bucket["neutral"],
+            "lookback_days": lookback_days,
+        }
+        for symbol, bucket in buckets.items() if bucket["scores"]
+    }
+
