@@ -14,7 +14,20 @@ universe used, every ticker, attempt, exit code, and bounded stdout/stderr
 excerpts.
 
 The runner reuses `scripts.market.sync_market`; it does not create synthetic
-prices, change the BEI EOD table, or modify recap schedules/calculations.
+prices, change the BEI EOD table, or modify recap schedules/calculations. Each
+ticker has a bounded execution timeout (default 15 minutes); timed-out tickers
+are recorded and retried. The final JSON report is replaced atomically.
+
+Use the companion report checker for monitoring/alert integrations:
+
+```bash
+python -m scripts.market.check_provider_batch_report \\
+  --report data/reports/nightly-provider-sync.json --max-age-minutes 180
+```
+
+It exits non-zero if the report is missing/invalid, older than the freshness
+limit, has inconsistent counts, or contains failed tickers. It does not contact
+the provider or trigger a new sync.
 
 ## Safety defaults
 
