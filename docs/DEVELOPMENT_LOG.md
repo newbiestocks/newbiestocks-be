@@ -700,3 +700,5 @@ runtime and tests.
 - Windows Task Scheduler registration/runner now accept an optional bounded Api.co.id watch subset (`-ApiSymbol` / `-ApiMaxPages`) and pass it to the nightly incremental collector. Defaults remain no Api.co.id price requests. The PowerShell helpers are still source-only and have not been executed or installed.
 
 - News Intelligence now enriches cached GDELT/RSS headlines at read time with exact ticker/issuer-name matches from the active IDX universe, approved effective IDX-IC sector classifications, and a deterministic Indonesian/English headline lexicon sentiment score with evidence tokens and method identifiers. This is an explainable heuristic, not ML, not article-body analysis, and not fact verification. Unmatched headlines remain visible without issuer tags. Unit tests were authored but not executed.
+
+- News API metadata now returns individual sync statuses for GDELT and RSS provider IDs (`rss.*`) in addition to the legacy GDELT status field. This keeps the existing frontend status contract compatible while exposing configured feed health.
