@@ -58,6 +58,7 @@ def load_market_news_contexts(symbols, as_of, lookback_days=7):
             source_seen_at,fetched_at FROM news_article
             WHERE source_seen_at >= :start_at
               AND source_seen_at < :end_at
+              AND fetched_at < :end_at
             ORDER BY source_seen_at DESC,id DESC LIMIT 5000"""),
             {"start_at": start_at, "end_at": end_at}).mappings().all()
         issuers = connection.execute(text("""SELECT u.symbol,u.issuer_name,c.sector_code,c.sector_name
