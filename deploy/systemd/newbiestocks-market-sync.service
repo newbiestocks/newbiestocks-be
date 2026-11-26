@@ -9,9 +9,10 @@ User=newbiestocks
 Group=newbiestocks
 WorkingDirectory=/opt/newbiestocks/newbiestocks-be
 EnvironmentFile=/etc/newbiestocks/market-sync.env
-# API.co.id is explicitly enabled here; deploy only after credentials, quota,
-# provider terms, and the active issuer universe have been verified.
-ExecStart=/usr/bin/flock -n /run/lock/newbiestocks-market-sync.lock /opt/newbiestocks/newbiestocks-be/.venv/bin/python -m scripts.market.run_provider_batch --source api.co.id --enable-api-co-id --max-pages 1 --retries 2 --report /var/lib/newbiestocks/reports/nightly-provider-sync.json
+# Runtime behavior is controlled by MARKET_SYNC_* values in the EnvironmentFile.
+# Set MARKET_SYNC_PROVIDER_FLAGS=--enable-api-co-id only after credentials,
+# quota, provider terms, and the active issuer universe have been verified.
+ExecStart=/usr/bin/flock -n /run/lock/newbiestocks-market-sync.lock /opt/newbiestocks/newbiestocks-be/.venv/bin/python -m scripts.market.run_provider_batch --source $MARKET_SYNC_SOURCE $MARKET_SYNC_PROVIDER_FLAGS --max-pages $MARKET_SYNC_MAX_PAGES --retries $MARKET_SYNC_RETRIES --retry-delay-seconds $MARKET_SYNC_RETRY_DELAY_SECONDS --symbol-timeout-seconds $MARKET_SYNC_SYMBOL_TIMEOUT_SECONDS --pause-seconds $MARKET_SYNC_PAUSE_SECONDS --max-symbols $MARKET_SYNC_MAX_SYMBOLS --report $MARKET_SYNC_REPORT
 TimeoutStartSec=6h
 NoNewPrivileges=true
 PrivateTmp=true
