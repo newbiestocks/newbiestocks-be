@@ -63,4 +63,10 @@ jobs:
       - name: Import official workbook into disposable CI database
         run: python -m scripts.market.import_bei_eod_summary "data/import/Ringkasan Saham-20261125.xlsx" --date 2026-11-25
       - name: Verify imported rows through repository query
-        run: python -c "from app.modules.market.bei_eod_repository import list_summaries; rows = list_summaries(limit=10); assert rows, 'BEI EOD import produced no readable rows'; print(f'BEI EOD rows visible: {len(rows)}; sample: {rows[0][\"symbol\"]}')"
+        run: |
+          python - <<'PY'
+          from app.modules.market.bei_eod_repository import list_summaries
+          rows = list_summaries(limit=10)
+          assert rows, "BEI EOD import produced no readable rows"
+          print("BEI EOD rows visible:", len(rows), "sample:", rows[0]["symbol"])
+          PY
