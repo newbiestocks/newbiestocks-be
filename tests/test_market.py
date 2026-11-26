@@ -223,3 +223,20 @@ def test_api_co_id_daily_payload_rejects_malformed_envelopes_and_rows():
     ):
         with pytest.raises(ApiCoIdError):
             parse_daily_payload(payload)
+
+
+def test_nightly_collector_wires_selected_api_symbols_incrementally(monkeypatch):
+    from types import SimpleNamespace
+    from scripts.market import run_market_intelligence_nightly as nightly
+
+    commands = []
+    monkeypatch.setattr(nightly, "run_command", lambda command, label: commands.append((command, label)) or True)
+    args = SimpleNamespace(
+        universe_csv=__import__("pathlib").Path("universe.csv"), source_url=None,
+        allow_unofficial_yahoo=False, api_symbol=["BBCA", "BBRI"], api_max_pages=1,
+        gdelt_query="", feed=[],
+    )
+    assert nightly.collect_sources(args) is True
+    api_command = next(command for command, label in commands if "Api.co.id Daily" in label)
+    assert api_command[api_command.index("scripts.market.sync_market") + 1:][:2] == ["BBCA", "BBRI"]
+    assert "--incremental" in api_command and "--max-pages" in api_command
