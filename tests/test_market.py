@@ -162,13 +162,17 @@ def test_technical_heuristic_does_not_publish_uncalibrated_confidence(monkeypatc
         "volume_ratio_20": Decimal("1.3"),
         "previous_20_high": Decimal("115"),
     }
-    monkeypatch.setattr(repository, "recent_closes", lambda symbol, source, limit=250: rows)
+    requested_price_dates = []
+    requested_fundamental_dates = []
+    monkeypatch.setattr(repository, "recent_closes", lambda symbol, source, limit=250, as_of=None: requested_price_dates.append(as_of) or rows)
     monkeypatch.setattr(repository, "available_sources", lambda category: [])
     monkeypatch.setattr(service, "calculate_indicator_snapshot", lambda data: snapshot)
-    monkeypatch.setattr(service, "fundamental_score", lambda symbol, source, as_of: {"scores": []})
+    monkeypatch.setattr(service, "fundamental_score", lambda symbol, source, as_of: requested_fundamental_dates.append(as_of) or {"scores": []})
 
     result = intelligence.evaluate_symbol("BBCA", "test-source", market_date)
     assert result["signal"] == "BUY"
     assert result["score"] == Decimal("100.00")
     assert result["confidence"] is None
+    assert requested_price_dates == [market_date]
+    assert requested_fundamental_dates[0].astimezone(ZoneInfo("Asia/Jakarta")).date() == market_date
     assert any("bukan probabilitas" in note for note in result["risk_notes"])
