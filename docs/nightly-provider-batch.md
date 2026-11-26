@@ -21,7 +21,7 @@ are recorded and retried. The final JSON report is replaced atomically.
 Use the companion report checker for monitoring/alert integrations:
 
 ```bash
-python -m scripts.market.check_provider_batch_report \\
+python -m scripts.market.check_provider_batch_report \
   --report data/reports/nightly-provider-sync.json --max-age-minutes 180
 ```
 
