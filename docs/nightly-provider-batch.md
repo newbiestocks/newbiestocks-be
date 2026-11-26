@@ -14,7 +14,24 @@ universe used, every ticker, attempt, exit code, and bounded stdout/stderr
 excerpts.
 
 The runner reuses `scripts.market.sync_market`; it does not create synthetic
-prices, change the BEI EOD table, or modify recap schedules/calculations.
+prices, change the BEI EOD table, or modify recap schedules/calculations. Before
+any provider call it normalizes ticker symbols, rejects malformed/duplicate
+symbols, and can enforce an operator-verified universe size with
+`--expected-symbol-count N`. This prevents a suddenly truncated or duplicated
+issuer master from silently triggering a partial nightly sync. Each
+ticker has a bounded execution timeout (default 15 minutes); timed-out tickers
+are recorded and retried. The final JSON report is replaced atomically.
+
+Use the companion report checker for monitoring/alert integrations:
+
+```bash
+python -m scripts.market.check_provider_batch_report \
+  --report data/reports/nightly-provider-sync.json --max-age-minutes 180
+```
+
+It exits non-zero if the report is missing/invalid, older than the freshness
+limit, has inconsistent counts, or contains failed tickers. It does not contact
+the provider or trigger a new sync.
 
 ## Safety defaults
 
@@ -40,8 +57,11 @@ python -m scripts.market.run_provider_batch \
   --source api.co.id --enable-api-co-id --max-symbols 5 --retries 1
 ```
 
-Only after confirming API.co.id credentials, terms, and available quota should
-an operator omit `--max-symbols` to process the full active universe. Keep the
+After verifying the active universe count in the database, operators can add
+`--expected-symbol-count N` using that verified count. The runner aborts before
+calling the provider if the count changes. Only after confirming API.co.id
+credentials, terms, and available quota should an operator omit
+`--max-symbols` to process the full active universe. Keep the
 default one-page limit unless quota and provider pagination requirements have
 been reviewed.
 
@@ -59,14 +79,67 @@ python -m scripts.market.run_provider_batch \
   --source yahoo.finance --allow-unofficial-yahoo --max-symbols 5
 ```
 
+## Linux systemd deployment template
+
+Templates are provided in `deploy/systemd/`. They include the provider sync
+service/timer and a separate report-health service/timer. The health check runs
+at 22:00 WIB and fails if the latest batch report is older than 25 hours or
+contains failed/inconsistent ticker results. A failed systemd health unit is
+visible to host monitoring via `systemctl is-failed
+newbiestocks-market-sync-health.service`. They are **not enabled by CI and
+are not deployed to any server**. Before installing:
+
+1. Set the service account, checkout path, virtualenv path, report directory,
+   and PostgreSQL connectivity to match the target host.
+2. Create `/etc/newbiestocks/market-sync.env`, set its owner to the service account
+   (`newbiestocks:newbiestocks`) and restrict it to mode `0600`. The settings
+   loader expects `APP_ENV=production` plus `PRODUCTION_APP_SECRET_KEY`,
+   `PRODUCTION_DATABASE_URL`, `PRODUCTION_CORS_ORIGINS`,
+   `PRODUCTION_SESSION_COOKIE_SECURE=true`, and `PRODUCTION_IDX_API_KEY`.
+   Optionally set `PRODUCTION_IDX_API_BASE_URL`,
+   `PRODUCTION_API_CO_ID_MONTHLY_HIT_LIMIT`, and `PRODUCTION_TZ=Asia/Jakarta`.
+   Use a production-only database URL and least-privilege DB account. Never
+   commit API keys to the repository or put them in unit files.
+3. Confirm `idx_issuer_universe` is populated and inspect the active symbol
+   count. Confirm API.co.id credentials, quota, and terms with the account owner.
+4. Confirm the host timezone is `Asia/Jakarta`; the timer is scheduled for
+   18:30 local time. The timer is persistent and may catch up after downtime.
+5. Create the report directory writable by the service account and ensure the
+   lock path is writable. `flock -n` prevents overlapping runs on this host.
+6. First run the five-symbol command manually and inspect the JSON report.
+   Only then install and enable the timers. After deployment, inspect failures
+and review logs:
+
+```bash
+systemctl status newbiestocks-market-sync.service newbiestocks-market-sync-health.service
+journalctl -u newbiestocks-market-sync.service -u newbiestocks-market-sync-health.service
+```
+
+A health-check failure should be investigated before treating the nightly data
+as current.
+
+Example installation after adapting the unit files:
+
+```bash
+sudo install -m 0644 deploy/systemd/newbiestocks-market-sync.service /etc/systemd/system/
+sudo install -m 0644 deploy/systemd/newbiestocks-market-sync.timer /etc/systemd/system/
+sudo install -m 0644 deploy/systemd/newbiestocks-market-sync-health.service /etc/systemd/system/
+sudo install -m 0644 deploy/systemd/newbiestocks-market-sync-health.timer /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now newbiestocks-market-sync.timer newbiestocks-market-sync-health.timer
+systemctl list-timers newbiestocks-market-sync.timer newbiestocks-market-sync-health.timer
+journalctl -u newbiestocks-market-sync.service
+```
+
+Do not enable the timer until the prerequisites above are satisfied. GitHub CI
+must never run this job against production databases.
+
 ## Scheduling
 
-Run this command from the backend environment using the host's existing
-scheduler (systemd timer, cron, or Windows Task Scheduler) after the market
-session. The database-backed universe removes the need to pass an issuer file
-to every scheduled run. Do not schedule it in GitHub Actions against production
-databases. Ensure only one batch run is active at a time; deployment-level
-single-instance scheduling is required for this runner.
+Run the batch runner after the market session. The database-backed universe
+removes the need to pass an issuer file to every scheduled run. Ensure only one
+batch run is active at a time; the supplied systemd template uses a non-blocking
+host lock. Do not schedule it in GitHub Actions against production databases.
 
 ## Remaining external dependency
 
@@ -75,3 +148,44 @@ authorized, documented automated BEI feed or download integration is
 available. Do not scrape the IDX website or treat API.co.id/Yahoo as a
 replacement for BEI EOD. The BEI EOD table remains read-only to these OHLCV
 provider sync commands.
+
+
+## External runtime configuration
+
+Provider batch values are not embedded in the systemd command. Copy
+`deploy/systemd/market-sync.env.example` to
+`/etc/newbiestocks/market-sync.env`, then edit that host-only file. It controls
+the provider source, explicit provider opt-in flag, page limit, retry count,
+retry delay, per-symbol timeout, pause between symbols, sample/full-universe
+limit, report path, and health-report freshness threshold. Protect the real file
+with owner `newbiestocks:newbiestocks` and mode `0600`; never commit it.
+The example defaults to a five-symbol sample and leaves API.co.id opt-in empty.
+Only after credentials, quota, terms, and the active universe have been checked,
+set `MARKET_SYNC_PROVIDER_FLAGS=--enable-api-co-id` and
+`MARKET_SYNC_MAX_SYMBOLS=0` for a full-universe run. Set an
+`MARKET_SYNC_EXPECTED_SYMBOL_COUNT` guard through a controlled service
+override/command change only after confirming the live database count.
+
+The timer's wall-clock schedule is intentionally managed by systemd rather than
+application code. Change it without editing Python or the tracked unit by
+creating a drop-in:
+
+```bash
+sudo systemctl edit newbiestocks-market-sync.timer
+```
+
+For example, to change the provider sync to 19:00 WIB:
+
+```ini
+[Timer]
+OnCalendar=
+OnCalendar=*-*-* 19:00:00
+```
+
+For the health timer, use
+`sudo systemctl edit newbiestocks-market-sync-health.timer` and override
+`OnCalendar` in the same way. After changes run
+`sudo systemctl daemon-reload`, then
+`sudo systemctl restart newbiestocks-market-sync.timer newbiestocks-market-sync-health.timer`.
+Check the effective schedule with `systemctl list-timers`. The host timezone
+must remain `Asia/Jakarta`.

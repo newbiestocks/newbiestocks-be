@@ -1,0 +1,16 @@
+[Unit]
+Description=Validate freshness and completeness of NewbieStocks nightly market sync
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=newbiestocks
+Group=newbiestocks
+WorkingDirectory=/opt/newbiestocks/newbiestocks-be
+EnvironmentFile=/etc/newbiestocks/market-sync.env
+ExecStart=/opt/newbiestocks/newbiestocks-be/.venv/bin/python -m scripts.market.check_provider_batch_report --report $MARKET_SYNC_REPORT --max-age-minutes $MARKET_SYNC_HEALTH_MAX_AGE_MINUTES
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/newbiestocks

@@ -1,0 +1,24 @@
+[Unit]
+Description=NewbieStocks incremental market-data provider sync
+Wants=network-online.target
+After=network-online.target postgresql.service
+
+[Service]
+Type=oneshot
+User=newbiestocks
+Group=newbiestocks
+WorkingDirectory=/opt/newbiestocks/newbiestocks-be
+EnvironmentFile=/etc/newbiestocks/market-sync.env
+# Runtime behavior is controlled by MARKET_SYNC_* values in the EnvironmentFile.
+# Set MARKET_SYNC_PROVIDER_FLAGS=--enable-api-co-id only after credentials,
+# quota, provider terms, and the active issuer universe have been verified.
+ExecStart=/usr/bin/flock -n /run/lock/newbiestocks-market-sync.lock /opt/newbiestocks/newbiestocks-be/.venv/bin/python -m scripts.market.run_provider_batch --source $MARKET_SYNC_SOURCE $MARKET_SYNC_PROVIDER_FLAGS --max-pages $MARKET_SYNC_MAX_PAGES --retries $MARKET_SYNC_RETRIES --retry-delay-seconds $MARKET_SYNC_RETRY_DELAY_SECONDS --symbol-timeout-seconds $MARKET_SYNC_SYMBOL_TIMEOUT_SECONDS --pause-seconds $MARKET_SYNC_PAUSE_SECONDS --max-symbols $MARKET_SYNC_MAX_SYMBOLS --report $MARKET_SYNC_REPORT
+TimeoutStartSec=6h
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/newbiestocks /run/lock
+
+[Install]
+WantedBy=multi-user.target

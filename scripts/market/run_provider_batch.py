@@ -6,6 +6,7 @@ single provider failure does not prevent later symbols from being attempted.
 """
 import argparse
 import json
+import re
 import subprocess
 import sys
 import time
@@ -32,7 +33,7 @@ def read_active_symbols():
     return list(rows)
 
 
-def run_symbol(symbol, source, max_pages, allow_yahoo, retries, retry_delay):
+def run_symbol(symbol, source, max_pages, allow_yahoo, retries, retry_delay, timeout_seconds=900):
     command = [
         sys.executable, "-m", "scripts.market.sync_market", symbol,
         "--source", source, "--incremental", "--max-pages", str(max_pages),
@@ -43,7 +44,7 @@ def run_symbol(symbol, source, max_pages, allow_yahoo, retries, retry_delay):
     attempts = []
     for attempt in range(1, retries + 2):
         try:
-            result = subprocess.run(command, text=True, capture_output=True, check=False)
+            result = subprocess.run(command, text=True, capture_output=True, check=False, timeout=timeout_seconds)
             attempt_result = {
                 "attempt": attempt,
                 "exit_code": result.returncode,
@@ -53,6 +54,20 @@ def run_symbol(symbol, source, max_pages, allow_yahoo, retries, retry_delay):
             attempts.append(attempt_result)
             if result.returncode == 0:
                 return {"symbol": symbol, "status": "ok", "attempts": attempts}
+        except subprocess.TimeoutExpired as exc:
+            stdout = exc.stdout or ""
+            stderr = exc.stderr or ""
+            if isinstance(stdout, bytes):
+                stdout = stdout.decode("utf-8", errors="replace")
+            if isinstance(stderr, bytes):
+                stderr = stderr.decode("utf-8", errors="replace")
+            attempts.append({
+                "attempt": attempt,
+                "exit_code": None,
+                "timed_out": True,
+                "stdout": stdout[-4000:],
+                "stderr": (stderr + f"\nTimeout after {timeout_seconds} seconds")[-4000:],
+            })
         except OSError as exc:
             attempts.append({
                 "attempt": attempt,
@@ -78,9 +93,13 @@ def main():
                         help="Opt-in Yahoo untuk riset/personal; bukan sumber resmi atau feed redistribusi.")
     parser.add_argument("--max-symbols", type=int, default=0,
                         help="Batasi jumlah ticker untuk uji coba; 0 berarti semua simbol file.")
+    parser.add_argument("--expected-symbol-count", type=int,
+                        help="Jumlah emiten aktif yang diharapkan; hentikan proses jika universe berubah.")
     parser.add_argument("--max-pages", type=int, default=1)
     parser.add_argument("--retries", type=int, default=2)
     parser.add_argument("--retry-delay-seconds", type=float, default=5.0)
+    parser.add_argument("--symbol-timeout-seconds", type=int, default=900,
+                        help="Batas waktu satu ticker sebelum dihentikan dan dicoba ulang.")
     parser.add_argument("--pause-seconds", type=float, default=1.0)
     parser.add_argument("--report", type=Path, default=Path("data/reports/nightly-provider-sync.json"))
     args = parser.parse_args()
@@ -93,8 +112,10 @@ def main():
         parser.error("Yahoo nonaktif secara default; gunakan --allow-unofficial-yahoo setelah meninjau ketentuannya.")
     if not 1 <= args.max_pages <= 20:
         parser.error("--max-pages harus 1–20")
-    if args.max_symbols < 0 or args.retries < 0 or args.retry_delay_seconds < 0 or args.pause_seconds < 0:
+    if args.max_symbols < 0 or args.retries < 0 or args.retry_delay_seconds < 0 or args.pause_seconds < 0 or args.symbol_timeout_seconds <= 0:
         parser.error("Batas simbol, retry, dan jeda tidak boleh negatif")
+    if args.expected_symbol_count is not None and args.expected_symbol_count <= 0:
+        parser.error("--expected-symbol-count harus lebih besar dari nol")
 
     try:
         symbols = read_symbols(args.universe_file) if args.universe_file else read_active_symbols()
@@ -102,6 +123,18 @@ def main():
         parser.error(f"Universe emiten tidak dapat dibaca: {exc}")
     if not symbols:
         parser.error("Universe kosong. Impor master emiten resmi terlebih dahulu.")
+    universe_count = len(symbols)
+    if args.expected_symbol_count is not None and universe_count != args.expected_symbol_count:
+        parser.error(
+            f"Jumlah universe berubah: ditemukan {universe_count}, "
+            f"diharapkan {args.expected_symbol_count}. Periksa master emiten sebelum sync."
+        )
+    normalized_symbols = [str(symbol).strip().upper() for symbol in symbols]
+    if any(not re.fullmatch(r"[A-Z0-9.-]{1,20}", symbol) for symbol in normalized_symbols):
+        parser.error("Universe berisi kode emiten kosong atau berformat tidak valid.")
+    if len(set(normalized_symbols)) != len(normalized_symbols):
+        parser.error("Universe berisi kode emiten duplikat; perbaiki master sebelum sync.")
+    symbols = normalized_symbols
     if args.max_symbols:
         symbols = symbols[:args.max_symbols]
     results = []
@@ -114,7 +147,7 @@ def main():
         print(f"[{index}/{total}] {symbol}", flush=True)
         result = run_symbol(
             symbol, args.source, args.max_pages, args.allow_unofficial_yahoo,
-            args.retries, args.retry_delay_seconds,
+            args.retries, args.retry_delay_seconds, args.symbol_timeout_seconds,
         )
         results.append(result)
         print(f"{symbol}: {result['status']}", flush=True)
@@ -128,13 +161,18 @@ def main():
         "finished_at": datetime.now(timezone.utc).isoformat(),
         "source": args.source,
         "universe": universe_label,
+        "universe_count": universe_count,
+        "selected_count": total,
+        "expected_symbol_count": args.expected_symbol_count,
         "total": total,
         "succeeded": succeeded,
         "failed": failed,
         "results": results,
     }
     args.report.parent.mkdir(parents=True, exist_ok=True)
-    args.report.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    temporary_report = args.report.with_name(args.report.name + ".tmp")
+    temporary_report.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    temporary_report.replace(args.report)
     print(f"Selesai: {succeeded}/{total} berhasil; {failed} gagal. Laporan: {args.report}", flush=True)
     raise SystemExit(1 if failed else 0)
 
