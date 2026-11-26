@@ -42,9 +42,6 @@ def update_config(actor_id, changes):
             ZoneInfo(changes["timezone"])
         except (ZoneInfoNotFoundError, TypeError):
             raise HTTPException(422, "Zona waktu tidak dikenal") from None
-    if changes.get("provider") == "api.co.id" and not changes.get("api_co_id_enabled", True):
-        # Provider can remain selected while disabled; scheduler will safely skip it.
-        pass
     with get_engine().begin() as connection:
         connection.execute(text("SELECT pg_advisory_xact_lock(902341002)"))
         previous = connection.execute(text(
