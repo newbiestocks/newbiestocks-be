@@ -82,3 +82,51 @@ def test_main_continues_after_symbol_failure_and_writes_report(monkeypatch, tmp_
     assert report["failed"] == 1
     assert report["results"][0]["symbol"] == "BBCA"
     assert "finished_at" in report
+
+
+def test_read_active_symbols_uses_only_active_database_universe(monkeypatch):
+    class FakeResult:
+        def scalars(self):
+            return self
+
+        def all(self):
+            return ["BBCA", "BBRI"]
+
+    class FakeConnection:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return False
+
+        def execute(self, statement):
+            assert "is_active = TRUE" in str(statement)
+            return FakeResult()
+
+    class FakeEngine:
+        def connect(self):
+            return FakeConnection()
+
+    monkeypatch.setattr(batch, "get_engine", lambda: FakeEngine())
+    assert batch.read_active_symbols() == ["BBCA", "BBRI"]
+
+
+def test_main_uses_database_universe_when_file_is_omitted(monkeypatch, tmp_path):
+    report_path = tmp_path / "db-run.json"
+    monkeypatch.setattr("sys.argv", [
+        "run_provider_batch", "--source", "yahoo.finance",
+        "--allow-unofficial-yahoo", "--pause-seconds", "0",
+        "--retry-delay-seconds", "0", "--report", str(report_path),
+    ])
+    monkeypatch.setattr(batch, "read_active_symbols", lambda: ["BBCA"])
+    monkeypatch.setattr(batch, "run_symbol", lambda symbol, *_args: {
+        "symbol": symbol, "status": "ok", "attempts": [],
+    })
+
+    with pytest.raises(SystemExit) as exc:
+        batch.main()
+
+    assert exc.value.code == 0
+    report = json.loads(report_path.read_text(encoding="utf-8"))
+    assert report["universe"] == "idx_issuer_universe (database)"
+    assert report["results"][0]["symbol"] == "BBCA"
