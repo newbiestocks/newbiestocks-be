@@ -75,6 +75,8 @@ For a local Windows development environment, the repository includes per-user ta
 
 ```powershell
 .\scripts\windows\register_market_intelligence_task.ps1 -UniverseCsv .\data\idx_issuer_universe.csv
+# Optional: pass RSS/Atom feeds after checking publisher terms
+.\scripts\windows\register_market_intelligence_task.ps1 -UniverseCsv .\data\idx_issuer_universe.csv -Feed @("https://publisher.example/rss")
 ```
 
 The task starts at Windows logon and keeps the Python scheduler running during that user session. It writes to `logs\market-intelligence-scheduler.log`, which is ignored by Git. Use `scripts\windows\unregister_market_intelligence_task.ps1` to stop and remove it. The helper has not been executed or validated on the user's machine. It does not enable Yahoo Finance; without an authorized price feed, missing symbols remain `NO SIGNAL`. A user-session task is not a production service and stops when that session ends.
