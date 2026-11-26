@@ -24,12 +24,12 @@ The official IDX CSV establishes the issuer universe; it does not provide OHLCV 
 
 ```powershell
 .\.venv\Scripts\python.exe -m scripts.market.sync_free_universe .\data\idx_issuer_universe.csv --dry-run
-.\.venv\Scripts\python.exe -m scripts.market.sync_free_universe .\data\idx_issuer_universe.csv
+.\.venv\Scripts\python.exe -m scripts.market.sync_free_universe .\data\idx_issuer_universe.csv --universe-only
 ```
 
 The CSV must contain one of these headers: `symbol`, `ticker`, `kode_emiten`, `kode_saham`, or `kode`. The runner deduplicates symbols and updates the active issuer master. It never fabricates a missing universe. The actual universe completeness depends on the date, scope, and quality of the official input file. This step does not claim that price history exists.
 
-For personal research only, after reviewing Yahoo Finance terms and accepting the limitations, an operator may explicitly opt in to the unofficial price adapter with `--allow-unofficial-yahoo --limit 10`. The flag does not grant redistribution or commercial rights and must not be enabled for a multi-user deployment without separate approval. A limited run is not evidence of full IDX coverage.
+For personal research only, after reviewing Yahoo Finance terms and accepting the limitations, an operator may explicitly opt in to the unofficial price adapter with `--allow-unofficial-yahoo --limit 10`. The batch runner requires this explicit flag; without it, price collection is rejected. The flag does not grant redistribution or commercial rights and must not be enabled for a multi-user deployment without separate approval. A limited run is not evidence of full IDX coverage.
 
 ## News RSS ingestion
 
@@ -43,14 +43,14 @@ Replace the example with a real HTTPS RSS/Atom URL whose publisher permits feed 
 
 1. Wait for the IDX session to finish and allow official closing data to become available.
 2. Import the official issuer universe. Price collection is skipped unless an operator explicitly enables the unofficial Yahoo research-only opt-in or configures another authorized source.
-3. Sync official issuer disclosures and public macro/regulatory information where available.
+3. Official issuer disclosures and public macro/regulatory sources are not yet automatically ingested by this pipeline; use authorized manual imports until a permitted adapter is implemented.
 4. Sync GDELT and permitted publisher feeds.
 5. Reconcile data by symbol/date/source; preserve provenance and timestamps.
 6. Mark stale, missing, outlier, and cross-source conflict states.
 7. Generate balanced analysis only for symbols meeting minimum data-quality and history requirements.
 8. Publish after validation. If required inputs are incomplete, publish `NO SIGNAL` with the reason.
 
-The technical Signal Engine now publishes a conservative `BUY`, `HOLD`, `SELL`, or `NO SIGNAL` decision per imported active symbol and provider. It requires at least 50 observations, fresh data (maximum five calendar days), and SMA20/SMA50/RSI/MACD/volume confirmation. Same-session provider closes differing by more than 2% are blocked as `NO SIGNAL`; prices are never averaged. The score is a transparent technical heuristic, not a trained model. Existing point-in-time fundamental scores are used as a small optional confirmation when available; conflicting fundamental sources more than 25 points apart result in `NO SIGNAL`. Article sentiment, macro regime, liquidity, corporate actions, and an authoritative exchange calendar are not yet integrated into the signal score. These remain explicit caveats, not assumed inputs. The target trading date remains null until a verified IDX trading calendar is integrated.
+The technical Signal Engine publishes at most one selected-source `BUY`, `HOLD`, `SELL`, or `NO SIGNAL` decision per active issuer for a signal date. It selects the source with the freshest stored market date (preferring Api.co.id on a tie, then Yahoo, then other sources); it does not count the same issuer once per provider. It requires at least 50 observations, fresh data (maximum five calendar days), and SMA20/SMA50/RSI/MACD/volume confirmation. Same-session provider closes differing by more than 2% are blocked as `NO SIGNAL`; prices are never averaged. The 0–100 score is a transparent technical heuristic, not a trained model or a probability. The engine does not publish numeric confidence until a model is calibrated and evaluated out of sample. Existing point-in-time fundamental scores are used as a small optional confirmation when available; conflicting fundamental sources more than 25 points apart result in `NO SIGNAL`. Article sentiment, macro regime, liquidity, corporate actions, and an authoritative exchange calendar are not yet integrated into the signal score. These remain explicit caveats, not assumed inputs. The target trading date remains null until a verified IDX trading calendar is integrated.
 
 ## Nightly pipeline and API
 
@@ -61,7 +61,7 @@ Apply migrations before the first run, then start the orchestrator. It imports t
 .\.venv\Scripts\python.exe -m scripts.market.run_market_intelligence_nightly --universe-csv .\data\idx_issuer_universe.csv --source-url "https://www.idx.co.id/"
 ```
 
-With `--schedule`, the worker imports the issuer universe and collects configured news at 17:00 WIB by default, then publishes the signal snapshot at the 20:45 WIB target. It skips Yahoo price collection unless `--allow-unofficial-yahoo` is explicitly supplied for personal/research use. Override the collection window with `--collection-hour` / `--collection-minute`, and the publication target with `--hour` / `--minute`. If the full universe collection runs past 20:45, publication runs immediately after collection completes; the scheduler does not publish early using a partially completed collector. RSS feeds can be supplied with repeated `--feed "https://publisher.example/rss"` arguments. Keep this process under a service manager and monitor its logs; a long-running all-universe sync can exceed the target window. The read-only API is `GET /api/v1/market-intelligence/signals` and `GET /api/v1/market-intelligence/signals/{symbol}`; both require the existing `market.view` permission.
+With `--schedule`, the worker imports the issuer universe and collects configured news at 17:00 WIB by default, then publishes the signal snapshot at the 20:45 WIB target. Add `--schedule` to the orchestrator command when a long-running daily process is intended. It skips Yahoo price collection unless `--allow-unofficial-yahoo` is explicitly supplied for personal/research use. Override the collection window with `--collection-hour` / `--collection-minute`, and the publication target with `--hour` / `--minute`. If the full universe collection runs past 20:45, publication runs immediately after collection completes; the scheduler does not publish early using a partially completed collector. RSS feeds can be supplied with repeated `--feed "https://publisher.example/rss"` arguments. Keep this process under a service manager and monitor its logs; a long-running all-universe sync can exceed the target window. The read-only APIs are `GET /api/v1/market-intelligence/signals`, `GET /api/v1/market-intelligence/signals/{symbol}`, and `GET /api/v1/market-intelligence/coverage`; all require the existing `market.view` permission. Coverage reports active master-universe counts, stored/fresh/stale prices, processed symbols, and per-source latest dates. The coverage count is only as complete as the imported official universe file.
 
 ## Operational constraints
 
