@@ -42,3 +42,17 @@ def test_report_fails_when_counters_do_not_match_results():
     report = make_report(now)
     report["total"] = 945
     assert any("total does not match" in error for error in validate_report(report, 180, now=now))
+
+
+def test_report_fails_when_selected_count_does_not_match_results():
+    now = datetime(2026, 11, 26, 10, 0, tzinfo=timezone.utc)
+    report = make_report(now)
+    report["selected_count"] = 945
+    assert any("selected_count" in error for error in validate_report(report, 180, now=now))
+
+
+def test_report_fails_when_universe_count_is_smaller_than_selected():
+    now = datetime(2026, 11, 26, 10, 0, tzinfo=timezone.utc)
+    report = make_report(now)
+    report["universe_count"] = 1
+    assert any("universe_count" in error for error in validate_report(report, 180, now=now))
