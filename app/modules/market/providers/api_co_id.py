@@ -25,7 +25,9 @@ def parse_daily_payload(payload):
         page_rows = []
     if not isinstance(page_rows, list) or any(not isinstance(row, dict) for row in page_rows):
         raise ApiCoIdError("Format data.data Daily harus berupa array object.")
-    meta = wrapper.get("meta") or {}
+    meta = wrapper.get("meta")
+    if meta is None:
+        meta = {}
     if not isinstance(meta, dict):
         raise ApiCoIdError("Metadata Daily bukan object.")
     source_as_of = meta.get("as_of")
