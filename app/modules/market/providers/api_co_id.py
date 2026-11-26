@@ -12,6 +12,31 @@ class ApiCoIdError(RuntimeError):
     """Kesalahan konfigurasi, HTTP, atau kontrak response provider."""
 
 
+def parse_daily_payload(payload):
+    """Validate the Api.co.id Daily page envelope before consuming its rows."""
+    if not isinstance(payload, dict) or payload.get("is_success") is not True:
+        message = payload.get("message", "Response provider tidak sukses") if isinstance(payload, dict) else "Response provider tidak valid"
+        raise ApiCoIdError(str(message)[:300])
+    wrapper = payload.get("data")
+    if not isinstance(wrapper, dict):
+        raise ApiCoIdError("Envelope data Daily bukan object.")
+    page_rows = wrapper.get("data")
+    if page_rows is None:
+        page_rows = []
+    if not isinstance(page_rows, list) or any(not isinstance(row, dict) for row in page_rows):
+        raise ApiCoIdError("Format data.data Daily harus berupa array object.")
+    meta = wrapper.get("meta") or {}
+    if not isinstance(meta, dict):
+        raise ApiCoIdError("Metadata Daily bukan object.")
+    source_as_of = meta.get("as_of")
+    if source_as_of is not None and not isinstance(source_as_of, str):
+        raise ApiCoIdError("Metadata as_of Daily harus berupa string.")
+    cursor = meta.get("cursor")
+    if cursor is not None and (not isinstance(cursor, str) or not cursor.strip()):
+        raise ApiCoIdError("Metadata cursor Daily tidak valid.")
+    return page_rows, cursor, source_as_of
+
+
 def fetch_daily(symbol: str, start: date | None = None, end: date | None = None, max_pages: int = 1):
     if not re.fullmatch(r"[A-Z0-9.^-]{1,16}", symbol):
         raise ValueError("Kode saham tidak valid")
@@ -36,9 +61,13 @@ def fetch_daily(symbol: str, start: date | None = None, end: date | None = None,
     pages = 0
     next_cursor = None
     source_as_of = None
+    requested_cursors = set()
     with httpx.Client(timeout=httpx.Timeout(20.0, connect=10.0), follow_redirects=False) as client:
         while pages < max_pages:
             if next_cursor:
+                if next_cursor in requested_cursors:
+                    raise ApiCoIdError("Provider mengulang cursor pagination; sinkronisasi dihentikan untuk mencegah request duplikat.")
+                requested_cursors.add(next_cursor)
                 params["cursor"] = next_cursor
             try:
                 response = client.get(url, headers=headers, params=params)
@@ -58,18 +87,9 @@ def fetch_daily(symbol: str, start: date | None = None, end: date | None = None,
                 payload = response.json()
             except ValueError as exc:
                 raise ApiCoIdError("Provider mengembalikan response bukan JSON.") from exc
-            if not isinstance(payload, dict) or payload.get("is_success") is not True:
-                message = payload.get("message", "Response provider tidak sukses") if isinstance(payload, dict) else "Response provider tidak valid"
-                raise ApiCoIdError(str(message)[:300])
-
-            wrapper = payload.get("data") or {}
-            page_rows = wrapper.get("data") or []
-            if not isinstance(page_rows, list):
-                raise ApiCoIdError("Format data.data Daily bukan array.")
+            page_rows, next_cursor, page_as_of = parse_daily_payload(payload)
             rows.extend(page_rows)
-            meta = wrapper.get("meta") or {}
-            source_as_of = meta.get("as_of") or source_as_of
-            next_cursor = meta.get("cursor")
+            source_as_of = page_as_of or source_as_of
             pages += 1
             if not next_cursor:
                 break
