@@ -21,7 +21,7 @@ def history(symbol, start, end, source, limit, offset):
         return [{**dict(row), "close_price": str(row["close_price"])} for row in rows]
 
 
-def recent_closes(symbol, source, limit=250, as_of=None):
+def recent_closes(symbol, source, limit=250, as_of=None, available_by=None):
     """Read one source only, optionally bounded to the signal's point-in-time date."""
     with get_engine().connect() as connection:
         rows = connection.execute(text("""SELECT symbol, market_date, close_price, high_price, volume,
@@ -29,8 +29,10 @@ def recent_closes(symbol, source, limit=250, as_of=None):
             FROM market_close
             WHERE symbol=:symbol AND source=:source
               AND (CAST(:as_of AS date) IS NULL OR market_date <= :as_of)
+              AND (CAST(:available_by AS timestamptz) IS NULL OR fetched_at <= :available_by)
+              AND (CAST(:available_by AS timestamptz) IS NULL OR source_timestamp <= :available_by)
             ORDER BY market_date DESC, id DESC LIMIT :limit"""),
-            {"symbol": symbol, "source": source, "as_of": as_of, "limit": limit}).mappings().all()
+            {"symbol": symbol, "source": source, "as_of": as_of, "available_by": available_by, "limit": limit}).mappings().all()
         return [dict(row) for row in rows]
 
 
