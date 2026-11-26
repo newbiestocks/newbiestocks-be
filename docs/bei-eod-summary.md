@@ -42,6 +42,6 @@ alembic upgrade head
 python -m scripts.market.import_bei_eod_summary "data/import/Ringkasan Saham-YYYYMMDD.xlsx"
 ```
 
-If the workbook has no trade-date column, pass the date explicitly with `--date YYYY-MM-DD`. The importer accepts CSV, XLSX, and XLSM; CSV delimiters comma, semicolon, tab, and pipe are detected. It requires a close price, validates high/low/close consistency, and only accepts source URLs on the official `idx.co.id` domain.
+If the workbook has no trade-date column, pass the date explicitly with `--date YYYY-MM-DD`. The importer accepts CSV, XLSX, and XLSM; CSV delimiters comma, semicolon, tab, and pipe are detected. It requires a close price for traded rows, validates high/low/close consistency, and only accepts source URLs on the official `idx.co.id` domain. For rows with zero volume, transaction value, and frequency, zero high/low values are treated as BEI no-trade sentinels and stored as NULL; a reported close of zero in that same no-trade case is stored as NULL. Reported nonzero close values are preserved.
 
 Never run the write import against production until the operator has reviewed the source file and dry-run output. The migration and import are intentionally separate operations.
