@@ -906,3 +906,11 @@ runtime and tests.
 - Mengubah laporan agar hanya menyimpan diagnostik allowlist dari `provider_diagnostic`: output mentah tidak disimpan, kode HTTP yang berguna untuk diagnosis tetap dipertahankan. Berlaku untuk proses normal, timeout, dan kegagalan peluncuran subprocess.
 - Memperluas Backend CI agar menjalankan seluruh `pytest -q` setelah `alembic upgrade head`, sehingga cakupan tidak terbatas pada importer dan trailing stop.
 - Validasi perubahan menunggu GitHub Actions pada commit ini. Tidak menjalankan provider, tidak memakai API key/kuota, dan tidak mengaktifkan scheduler.
+
+
+## 2026-11-26 — Perbaikan regresi penuh
+
+- Backend full-suite pada commit 82fd570 menemukan 5 kegagalan dari 137 test: cookie secure pada HTTP TestClient, ekspektasi unit lama untuk systemd, diagnostik timeout/OS error, serta batch lock yang tidak lagi tersedia pada runner.
+- Memperbaiki konfigurasi cookie khusus CI agar sesuai origin HTTP lokal; menyesuaikan test systemd dengan arsitektur scheduler dan health checker saat ini; mempertahankan informasi timeout terstruktur tanpa menyimpan output provider mentah; mengubah ekspektasi OSError menjadi diagnostik tersanitasi.
+- Mengembalikan advisory lock batch lintas proses/host di runner agar eksekusi manual dan terjadwal tidak saling tumpang tindih.
+- Hasil validasi ulang menunggu CI. Provider tidak dijalankan dan scheduler production tetap nonaktif.
