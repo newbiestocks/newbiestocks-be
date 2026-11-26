@@ -16,7 +16,7 @@ def upgrade():
         sa.Column("market_date", sa.Date(), nullable=False),
         sa.Column("high_price", sa.Numeric(20, 6), nullable=True),
         sa.Column("low_price", sa.Numeric(20, 6), nullable=True),
-        sa.Column("close_price", sa.Numeric(20, 6), nullable=False),
+        sa.Column("close_price", sa.Numeric(20, 6), nullable=True),
         sa.Column("change_value", sa.Numeric(20, 6), nullable=True),
         sa.Column("volume", sa.Numeric(24, 4), nullable=True),
         sa.Column("transaction_value", sa.Numeric(24, 4), nullable=True),
