@@ -914,3 +914,11 @@ runtime and tests.
 - Memperbaiki konfigurasi cookie khusus CI agar sesuai origin HTTP lokal; menyesuaikan test systemd dengan arsitektur scheduler dan health checker saat ini; mempertahankan informasi timeout terstruktur tanpa menyimpan output provider mentah; mengubah ekspektasi OSError menjadi diagnostik tersanitasi.
 - Mengembalikan advisory lock batch lintas proses/host di runner agar eksekusi manual dan terjadwal tidak saling tumpang tindih.
 - Hasil validasi ulang menunggu CI. Provider tidak dijalankan dan scheduler production tetap nonaktif.
+
+
+## 2026-11-27 — Backend full regression lulus
+
+- GitHub Actions run #67 untuk commit `3e3c1ebe3de5d6505253eb3994a6d28836fedf81` berhasil.
+- Seluruh backend regression suite setelah migrasi PostgreSQL disposable: **137 passed, 0 failed**, 3 warnings, 11.50 detik.
+- Dry-run workbook resmi BEI, validasi migration chain, import workbook ke database CI disposable, dan repository readback juga lulus.
+- Ini memvalidasi backend pada CI; tidak menggantikan browser QA frontend atau validasi data historis untuk seluruh simbol. Tidak ada database production, provider sync, atau scheduler production yang dijalankan.
