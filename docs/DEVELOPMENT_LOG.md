@@ -890,3 +890,11 @@ runtime and tests.
 
 - Setiap baris Data Saham dapat dibuka untuk melihat detail ringkasan EOD, termasuk harga, volume, nilai transaksi, frekuensi, waktu impor, dan tautan sumber BEI; nilai yang tidak tersedia tetap ditandai kosong.
 - Menghapus keterangan Open dari halaman sesuai permintaan. Build frontend dan 8 test frontend berhasil; pemeriksaan interaksi visual belum dilakukan.
+
+
+## 2026-11-26 — Cakupan CI trailing stop
+
+- Menambahkan eksekusi `tests/test_position_trailing.py` pada Backend CI setelah seluruh migrasi diterapkan ke database PostgreSQL disposable. Dua skenario parametrik memvalidasi lifecycle Paper dan Portfolio, autentikasi/origin, isolasi pemilik, monotonic peak/stop saat ATR berubah, serta siklus baru setelah posisi ditutup dan dibuka kembali.
+- File diubah: `.github/workflows/bei-eod-ci.yml` dan `docs/DEVELOPMENT_LOG.md`. Tidak ada perubahan schema, database lokal/production, provider, atau scheduler.
+- Hasil test belum tersedia pada saat perubahan ini dicatat; harus menunggu GitHub Actions untuk commit ini. Frontend CI saat ini tetap menjalankan instalasi dependensi dan production build saja; belum ada runner test komponen/browser di repository, sehingga interaksi UI trailing stop belum tervalidasi otomatis.
+- Berikutnya: periksa hasil Backend CI, lalu tentukan strategi test frontend tanpa menambah dependency atau mengubah lockfile secara tidak terverifikasi.
