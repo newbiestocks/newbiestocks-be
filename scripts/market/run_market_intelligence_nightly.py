@@ -39,7 +39,7 @@ def run_command(command, label):
 
 
 def collect_sources(args):
-    """Refresh universe/prices/news; do not publish signals in this phase."""
+    """Import issuer universe and collect configured news; Yahoo prices are explicit opt-in only."""
     python = sys.executable
     base = [python, "-m"]
     results = []
