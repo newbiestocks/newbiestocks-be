@@ -191,7 +191,7 @@ def evaluate_symbol(symbol: str, source: str, signal_date: date | None = None, n
     if len(rows) < 200:
         risks.append("Riwayat belum mencapai 200 sesi; SMA200 tidak digunakan sebagai konfirmasi.")
     risks.extend([
-        "Skor 0–100 adalah skor heuristik teknikal, bukan probabilitas keberhasilan atau confidence model.",
+        "Skor 0–100 adalah skor heuristik gabungan teknikal/fundamental dan sentimen judul berita bila tersedia; bukan probabilitas keberhasilan atau confidence model.",
         "Confidence/probabilitas belum diterbitkan karena belum ada model terkalibrasi dan evaluasi out-of-sample.",
         "Sinyal berbasis OHLCV historis satu sumber; bukan jaminan hasil atau perintah transaksi.",
         "Kondisi indeks/makro, likuiditas, dan aksi korporasi belum menjadi komponen skor.",
