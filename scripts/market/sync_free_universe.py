@@ -17,29 +17,46 @@ from sqlalchemy import text
 from app.db.connection import get_engine
 
 SYMBOL_COLUMNS = ("symbol", "ticker", "kode_emiten", "kode emiten", "kode_saham", "kode saham", "kode")
+NAME_COLUMNS = ("issuer_name", "nama_emiten", "nama emiten", "nama_perusahaan", "nama perusahaan", "company_name", "nama")
+BOARD_COLUMNS = ("listing_board", "papan_pencatatan", "papan pencatatan", "board", "papan")
 
 
-def read_symbols(path: Path):
+def read_issuers(path: Path):
+    """Read and deduplicate issuer identity fields from an explicitly supplied CSV."""
     with path.open("r", encoding="utf-8-sig", newline="") as handle:
         reader = csv.DictReader(handle)
         if not reader.fieldnames:
             raise ValueError("CSV harus memiliki header kolom kode saham.")
         normalized = {name.strip().casefold(): name for name in reader.fieldnames}
-        column = next((normalized[name] for name in SYMBOL_COLUMNS if name in normalized), None)
-        if not column:
+        symbol_column = next((normalized[name] for name in SYMBOL_COLUMNS if name in normalized), None)
+        name_column = next((normalized[name] for name in NAME_COLUMNS if name in normalized), None)
+        board_column = next((normalized[name] for name in BOARD_COLUMNS if name in normalized), None)
+        if not symbol_column:
             raise ValueError("Kolom simbol tidak ditemukan. Gunakan symbol, ticker, kode_emiten, kode emiten, kode_saham, kode saham, atau kode.")
-        symbols = []
+        issuers = {}
         for row in reader:
-            raw = (row.get(column) or "").strip().upper()
+            raw = (row.get(symbol_column) or "").strip().upper()
             if not raw:
                 continue
             symbol = raw.removesuffix(".JK")
             if not re.fullmatch(r"[A-Z0-9.^-]{1,16}", symbol):
                 print(f"Lewati kode tidak valid: {raw}", file=sys.stderr)
                 continue
-            if symbol not in symbols:
-                symbols.append(symbol)
-    return symbols
+            issuer = issuers.setdefault(symbol, {
+                "symbol": symbol,
+                "issuer_name": "",
+                "listing_board": "",
+            })
+            if name_column and not issuer["issuer_name"]:
+                issuer["issuer_name"] = " ".join((row.get(name_column) or "").split())[:255]
+            if board_column and not issuer["listing_board"]:
+                issuer["listing_board"] = " ".join((row.get(board_column) or "").split())[:80]
+    return list(issuers.values())
+
+
+def read_symbols(path: Path):
+    """Compatibility helper for callers that need ticker codes only."""
+    return [item["symbol"] for item in read_issuers(path)]
 
 
 def main():
@@ -58,7 +75,8 @@ def main():
     if not args.csv_file.is_file():
         parser.error(f"File universe tidak ditemukan: {args.csv_file}")
     try:
-        all_symbols = read_symbols(args.csv_file)
+        all_issuers = read_issuers(args.csv_file)
+        all_symbols = [item["symbol"] for item in all_issuers]
     except (OSError, UnicodeError, csv.Error, ValueError) as exc:
         parser.error(str(exc))
     if args.limit < 0:
@@ -83,11 +101,17 @@ def main():
     with get_engine().begin() as connection:
         if not args.limit:
             connection.execute(text("UPDATE idx_issuer_universe SET is_active=FALSE"))
-        for symbol in all_symbols:
-            connection.execute(text("""INSERT INTO idx_issuer_universe (symbol,source_url,is_active,imported_at)
-                VALUES (:symbol,:source_url,TRUE,now())
-                ON CONFLICT (symbol) DO UPDATE SET source_url=COALESCE(EXCLUDED.source_url,idx_issuer_universe.source_url),
-                is_active=TRUE,imported_at=now()"""), {"symbol": symbol, "source_url": args.source_url})
+        for issuer in all_issuers:
+            connection.execute(text("""INSERT INTO idx_issuer_universe
+                (symbol,issuer_name,listing_board,source_url,is_active,imported_at)
+                VALUES (:symbol,:issuer_name,:listing_board,:source_url,TRUE,now())
+                ON CONFLICT (symbol) DO UPDATE SET
+                    issuer_name=COALESCE(NULLIF(EXCLUDED.issuer_name,''),idx_issuer_universe.issuer_name),
+                    listing_board=COALESCE(NULLIF(EXCLUDED.listing_board,''),idx_issuer_universe.listing_board),
+                    source_url=COALESCE(EXCLUDED.source_url,idx_issuer_universe.source_url),
+                    is_active=TRUE,imported_at=now()"""), {
+                    **issuer, "source_url": args.source_url,
+                })
 
     if args.universe_only:
         print(f"Master emiten diperbarui: {len(all_symbols)} simbol aktif; sinkronisasi harga dilewati.")
