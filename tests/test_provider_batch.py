@@ -208,3 +208,17 @@ def test_main_normalizes_symbols_before_sync(monkeypatch, tmp_path):
     report = json.loads(report_path.read_text(encoding="utf-8"))
     assert report["universe_count"] == 1
     assert report["selected_count"] == 1
+
+
+def test_main_rejects_malformed_ticker_before_provider_calls(monkeypatch, tmp_path):
+    universe = tmp_path / "universe.csv"
+    universe.write_text("ticker\\nBBCA\\n", encoding="utf-8")
+    monkeypatch.setattr("sys.argv", [
+        "run_provider_batch", str(universe), "--source", "yahoo.finance",
+        "--allow-unofficial-yahoo",
+    ])
+    monkeypatch.setattr(batch, "read_symbols", lambda _path: ["BBCA/INVALID"])
+    monkeypatch.setattr(batch, "run_symbol", lambda *_args: pytest.fail("provider must not be called"))
+    with pytest.raises(SystemExit) as exc:
+        batch.main()
+    assert exc.value.code == 2
