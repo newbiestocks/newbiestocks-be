@@ -42,8 +42,8 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
           pip install python-dotenv
-      - name: Run importer unit tests
-        run: pytest -q tests/test_bei_eod_import.py tests/test_bei_eod_route.py
+      - name: Run BEI EOD and provider batch tests
+        run: pytest -q tests/test_bei_eod_import.py tests/test_bei_eod_route.py tests/test_provider_batch.py
       - name: Dry-run the checked-in official BEI workbook
         run: python -m scripts.market.import_bei_eod_summary "data/import/Ringkasan Saham-20261125.xlsx" --date 2026-11-25 --dry-run
       - name: Validate database migration chain through BEI EOD
