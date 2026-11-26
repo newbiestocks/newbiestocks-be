@@ -22,7 +22,19 @@ def mark_failure():
         connection.execute(text("UPDATE provider_sync SET status='failed' WHERE provider='gdelt'"))
 
 def list_articles(limit, offset):
+    from app.modules.news.intelligence import enrich_headlines
     with get_engine().connect() as connection:
         rows = connection.execute(text("SELECT id,url,title,publisher,language,source_country,provider,source_seen_at,fetched_at FROM news_article ORDER BY source_seen_at DESC,id DESC LIMIT :limit OFFSET :offset"), {'limit': limit, 'offset': offset}).mappings().all()
+        issuers = connection.execute(text("""SELECT u.symbol,u.issuer_name,c.sector_code,c.sector_name
+            FROM idx_issuer_universe u
+            LEFT JOIN LATERAL (
+                SELECT sector_code,sector_name FROM issuer_classification c
+                WHERE c.symbol=u.symbol AND c.classification_system='IDX-IC'
+                  AND c.review_status='approved' AND c.available_at <= now()
+                  AND c.effective_from <= CURRENT_DATE
+                  AND (c.effective_to IS NULL OR c.effective_to >= CURRENT_DATE)
+                ORDER BY c.effective_from DESC,c.reviewed_at DESC,c.id DESC LIMIT 1
+            ) c ON TRUE
+            WHERE u.is_active=TRUE""")).mappings().all()
         sync = connection.execute(text("SELECT provider,last_attempt,last_success,status FROM provider_sync WHERE provider='gdelt'")).mappings().first()
-        return [dict(row) for row in rows], dict(sync) if sync else None
+        return enrich_headlines([dict(row) for row in rows], [dict(row) for row in issuers]), dict(sync) if sync else None
