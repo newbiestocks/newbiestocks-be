@@ -63,3 +63,21 @@ def test_close_price_is_required(tmp_path):
     rows, rejected = parse_file(path, None)
     assert rows == []
     assert rejected and "penutupan wajib" in rejected[0][1]
+
+
+def test_xlsx_skips_cover_sheet_and_reads_market_sheet(tmp_path):
+    openpyxl = pytest.importorskip("openpyxl")
+    path = tmp_path / "bei.xlsx"
+    workbook = openpyxl.Workbook()
+    cover = workbook.active
+    cover.title = "Cover"
+    cover.append(["Ringkasan Saham BEI"])
+    data = workbook.create_sheet("Ringkasan")
+    data.append(["Kode Saham", "Tanggal", "Tertinggi", "Terendah", "Penutupan"])
+    data.append(["BBCA", date(2026, 11, 25), 5200, 5000, 5100])
+    workbook.save(path)
+    rows, rejected = parse_file(path, None)
+    assert rejected == []
+    assert len(rows) == 1
+    assert rows[0]["symbol"] == "BBCA"
+    assert rows[0]["close_price"] == 5100
