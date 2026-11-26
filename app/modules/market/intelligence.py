@@ -329,9 +329,13 @@ def summarize_market_regime(rows, universe_total, signal_date, source):
     }
 
 
-def market_regime(signal_date=None, source="api.co.id"):
+def market_regime(signal_date=None, source=None):
     """Return point-in-time market breadth and sector participation from stored data only."""
     as_of = signal_date or datetime.now(WIB).date()
+    if not source:
+        available = {item["id"] for item in repository.available_sources("prices")}
+        source = next((candidate for candidate in ("api.co.id", "yahoo.finance") if candidate in available),
+            sorted(available)[0] if available else "api.co.id")
     cutoff = signal_point_in_time_cutoff(as_of)
     with get_engine().connect() as connection:
         universe_total = connection.execute(text(
