@@ -54,6 +54,10 @@ def collect_sources(args):
         collection_label = "IDX official issuer universe only (price sync skipped)"
     results.append(run_command(universe_command, collection_label))
 
+    if args.api_symbol:
+        api_command = base + ["scripts.market.sync_market", *args.api_symbol, "--source", "api.co.id", "--incremental", "--max-pages", str(args.api_max_pages)]
+        results.append(run_command(api_command, f"Api.co.id Daily OHLCV ({len(args.api_symbol)} simbol; incremental)"))
+
     if args.gdelt_query:
         results.append(run_command(base + ["scripts.news.sync_news", args.gdelt_query], "GDELT news"))
     for feed in args.feed:
@@ -104,6 +108,8 @@ def main():
     parser.add_argument("--universe-csv", required=True, type=Path, help="CSV universe emiten BEI resmi dan terbaru.")
     parser.add_argument("--source-url", help="URL sumber resmi IDX untuk provenance universe.")
     parser.add_argument("--allow-unofficial-yahoo", action="store_true", help="Opt-in sinkronisasi harga Yahoo hanya untuk riset/penggunaan personal; bukan persetujuan redistribusi multi-user.")
+    parser.add_argument("--api-symbol", action="append", default=[], help="Simbol yang dikoleksi dari Api.co.id Daily secara incremental; ulangi argumen untuk beberapa simbol. Setiap halaman memakai hit API.")
+    parser.add_argument("--api-max-pages", type=int, default=1, help="Batas halaman Api.co.id per simbol pada setiap siklus (1–20; default 1).")
     parser.add_argument("--gdelt-query", default="Indonesia saham", help="Query berita GDELT; string kosong untuk melewati.")
     parser.add_argument("--feed", action="append", default=[], help="RSS/Atom HTTPS yang boleh digunakan; dapat diulang.")
     parser.add_argument("--schedule", action="store_true", help="Jalankan pengumpulan dan publikasi setiap hari pada jadwal WIB.")
@@ -118,6 +124,11 @@ def main():
     if not (0 <= args.collection_hour <= 23 and 0 <= args.hour <= 23
             and 0 <= args.collection_minute <= 59 and 0 <= args.minute <= 59):
         parser.error("Waktu pengumpulan/publikasi tidak valid.")
+    if not 1 <= args.api_max_pages <= 20:
+        parser.error("--api-max-pages harus antara 1 dan 20")
+    args.api_symbol = list(dict.fromkeys(symbol.strip().upper() for symbol in args.api_symbol))
+    if any(not symbol or len(symbol) > 16 or not symbol.replace(".", "").replace("-", "").isalnum() for symbol in args.api_symbol):
+        parser.error("Kode pada --api-symbol tidak valid")
     if (args.collection_hour, args.collection_minute) >= (args.hour, args.minute):
         parser.error("Waktu mulai pengumpulan harus lebih awal daripada target publikasi.")
 
