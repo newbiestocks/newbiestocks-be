@@ -1,0 +1,110 @@
+"""Resilient per-symbol nightly OHLCV sync runner.
+
+This runner never enables a provider or changes recap data. API.co.id remains
+opt-in and must be explicitly enabled for a run. Each ticker is isolated so a
+single provider failure does not prevent later symbols from being attempted.
+"""
+import argparse
+import json
+import subprocess
+import sys
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+
+from scripts.market.sync_free_universe import read_symbols
+
+API_SOURCE = "api.co.id"
+YAHOO_SOURCE = "yahoo.finance"
+
+
+def run_symbol(symbol, source, max_pages, allow_yahoo, retries, retry_delay):
+    command = [
+        sys.executable, "-m", "scripts.market.sync_market", symbol,
+        "--source", source, "--incremental", "--max-pages", str(max_pages),
+    ]
+    if allow_yahoo:
+        command.append("--allow-unofficial-yahoo")
+
+    attempts = []
+    for attempt in range(1, retries + 2):
+        result = subprocess.run(command, text=True, capture_output=True, check=False)
+        attempts.append({
+            "attempt": attempt,
+            "exit_code": result.returncode,
+            "stdout": result.stdout[-4000:],
+            "stderr": result.stderr[-4000:],
+        })
+        if result.returncode == 0:
+            return {"symbol": symbol, "status": "ok", "attempts": attempts}
+        if attempt <= retries:
+            time.sleep(retry_delay * attempt)
+    return {"symbol": symbol, "status": "failed", "attempts": attempts}
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description="Sinkronisasi OHLCV incremental per emiten dengan isolasi kegagalan."
+    )
+    parser.add_argument("universe_file", type=Path, help="CSV/XLSX universe emiten resmi")
+    parser.add_argument("--source", choices=(API_SOURCE, YAHOO_SOURCE), default=API_SOURCE)
+    parser.add_argument("--enable-api-co-id", action="store_true",
+                        help="Persetujuan eksplisit untuk memakai kuota API.co.id pada run ini.")
+    parser.add_argument("--allow-unofficial-yahoo", action="store_true",
+                        help="Opt-in Yahoo untuk riset/personal; bukan sumber resmi atau feed redistribusi.")
+    parser.add_argument("--max-symbols", type=int, default=0,
+                        help="Batasi jumlah ticker untuk uji coba; 0 berarti semua simbol file.")
+    parser.add_argument("--max-pages", type=int, default=1)
+    parser.add_argument("--retries", type=int, default=2)
+    parser.add_argument("--retry-delay-seconds", type=float, default=5.0)
+    parser.add_argument("--pause-seconds", type=float, default=1.0)
+    parser.add_argument("--report", type=Path, default=Path("data/reports/nightly-provider-sync.json"))
+    args = parser.parse_args()
+
+    if not args.universe_file.is_file():
+        parser.error(f"Universe tidak ditemukan: {args.universe_file}")
+    if args.source == API_SOURCE and not args.enable_api_co_id:
+        parser.error("API.co.id tetap nonaktif. Tambahkan --enable-api-co-id hanya setelah menyetujui penggunaan kuota.")
+    if args.source == YAHOO_SOURCE and not args.allow_unofficial_yahoo:
+        parser.error("Yahoo nonaktif secara default; gunakan --allow-unofficial-yahoo setelah meninjau ketentuannya.")
+    if not 1 <= args.max_pages <= 20:
+        parser.error("--max-pages harus 1–20")
+    if args.max_symbols < 0 or args.retries < 0 or args.retry_delay_seconds < 0 or args.pause_seconds < 0:
+        parser.error("Batas simbol, retry, dan jeda tidak boleh negatif")
+
+    symbols = read_symbols(args.universe_file)
+    if args.max_symbols:
+        symbols = symbols[:args.max_symbols]
+    results = []
+    total = len(symbols)
+    print(f"Mulai sync {total} ticker; source={args.source}; retries={args.retries}.", flush=True)
+
+    for index, symbol in enumerate(symbols, start=1):
+        print(f"[{index}/{total}] {symbol}", flush=True)
+        result = run_symbol(
+            symbol, args.source, args.max_pages, args.allow_unofficial_yahoo,
+            args.retries, args.retry_delay_seconds,
+        )
+        results.append(result)
+        print(f"{symbol}: {result['status']}", flush=True)
+        if index < total:
+            time.sleep(args.pause_seconds)
+
+    succeeded = sum(item["status"] == "ok" for item in results)
+    failed = total - succeeded
+    report = {
+        "started_at": datetime.now(timezone.utc).isoformat(),
+        "source": args.source,
+        "total": total,
+        "succeeded": succeeded,
+        "failed": failed,
+        "results": results,
+    }
+    args.report.parent.mkdir(parents=True, exist_ok=True)
+    args.report.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"Selesai: {succeeded}/{total} berhasil; {failed} gagal. Laporan: {args.report}", flush=True)
+    raise SystemExit(1 if failed else 0)
+
+
+if __name__ == "__main__":
+    main()
