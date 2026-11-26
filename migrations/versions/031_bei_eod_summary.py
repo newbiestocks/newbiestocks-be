@@ -34,7 +34,7 @@ def upgrade():
         sa.UniqueConstraint("symbol", "market_date", "source", name="uq_bei_eod_summary_symbol_date_source"),
     )
     op.create_index("ix_bei_eod_summary_date_symbol", "bei_eod_summary", ["market_date", "symbol"])
-    op.create_index("ix_bei_eod_summary_symbol_date", "bei_eod_summary", ["symbol", sa.text("market_date DESC")])
+    op.create_index("ix_bei_eod_summary_symbol_date", "bei_eod_summary", ["symbol", "market_date"])
 
 
 def downgrade():
