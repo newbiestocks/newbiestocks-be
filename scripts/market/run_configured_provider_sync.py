@@ -78,15 +78,21 @@ def main():
             command.extend(["--expected-symbol-count", str(config["expected_symbol_count"])])
 
         print(f"Starting configured provider batch: {provider}, {now:%Y-%m-%d %H:%M %Z}.", flush=True)
-        result = subprocess.run(command, check=False)
-        status = "success" if result.returncode == 0 else "failed"
+        try:
+            result = subprocess.run(command, check=False)
+            exit_code = result.returncode
+            status = "success" if exit_code == 0 else "failed"
+        except OSError as exc:
+            print(f"Unable to launch provider batch: {exc}", file=sys.stderr, flush=True)
+            exit_code = 1
+            status = "failed"
         with engine.begin() as update:
             update.execute(text("""
                 UPDATE system_market_sync_config
                 SET last_run_at=now(), last_run_status=:status
                 WHERE id=1
             """), {"status": status})
-        return result.returncode
+        return exit_code
     finally:
         if locked:
             try:
