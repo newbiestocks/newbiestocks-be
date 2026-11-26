@@ -77,7 +77,7 @@ def reserve_api_co_id_hit(today=None):
 def get_api_co_id_usage(today=None):
     """Read the current month's local usage without making a provider request."""
     settings = get_settings()
-    month = current_usage_month(today or __import__("datetime").datetime.now(WIB).date())
+    month = current_usage_month(today)
     try:
         with get_engine().connect() as connection:
             row = connection.execute(text("""
