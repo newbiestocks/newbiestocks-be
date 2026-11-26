@@ -230,6 +230,9 @@ def market_coverage(signal_date=None):
                 WHERE lp.latest_market_date < :signal_date - INTERVAL '5 days'
             ) AS stale_price_symbols,
             count(DISTINCT ls.symbol) AS signal_covered_symbols,
+            count(DISTINCT ls.symbol) FILTER (WHERE ls.signal='BUY') AS buy_signal_symbols,
+            count(DISTINCT ls.symbol) FILTER (WHERE ls.signal='HOLD') AS hold_signal_symbols,
+            count(DISTINCT ls.symbol) FILTER (WHERE ls.signal='SELL') AS sell_signal_symbols,
             count(DISTINCT ls.symbol) FILTER (WHERE ls.data_status='validated' AND ls.signal <> 'NO SIGNAL') AS valid_signal_symbols,
             count(DISTINCT ls.symbol) FILTER (WHERE ls.signal='NO SIGNAL') AS no_signal_symbols
         FROM idx_issuer_universe u
@@ -257,6 +260,9 @@ def market_coverage(signal_date=None):
         "future_price_symbols": int(totals["future_price_symbols"] or 0),
         "signal_covered_symbols": signal_covered,
         "signal_missing_symbols": max(0, total - signal_covered),
+        "buy_signal_symbols": int(totals["buy_signal_symbols"] or 0),
+        "hold_signal_symbols": int(totals["hold_signal_symbols"] or 0),
+        "sell_signal_symbols": int(totals["sell_signal_symbols"] or 0),
         "valid_signal_symbols": int(totals["valid_signal_symbols"] or 0),
         "no_signal_symbols": int(totals["no_signal_symbols"] or 0),
         "sources": [dict(row) for row in sources],
@@ -315,7 +321,7 @@ def list_signals(signal_date=None, signal=None, limit=50, offset=0, symbol=None)
     with get_engine().connect() as connection:
         rows = connection.execute(text("""WITH ranked AS (
             SELECT symbol,signal_date,target_date,source,market_date,source_timestamp,
-                signal,score,confidence,data_status,rationale,risk_notes,created_at,
+                signal,score,NULL::numeric AS confidence,data_status,rationale,risk_notes,created_at,
                 row_number() OVER (
                     PARTITION BY symbol
                     ORDER BY market_date DESC NULLS LAST,
