@@ -102,15 +102,12 @@ are not deployed to any server**. Before installing:
    commit API keys to the repository or put them in unit files.
 3. Confirm `idx_issuer_universe` is populated and inspect the active symbol
    count. Confirm API.co.id credentials, quota, and terms with the account owner.
-4. Set the desired IANA timezone (default `Asia/Jakarta`) in the global
-   configuration. The systemd timer polls every five minutes and the database
-   setting controls the actual run time. The timer is persistent.
-5. Configure the global schedule, timezone, provider opt-in, and batch limits
-   from the Super Admin market-sync settings page. The systemd timer only polls
-   every five minutes; it does not contain the execution time.
-6. Create `/var/lib/newbiestocks/reports` writable by the service account and
+4. Configure the desired schedule, IANA timezone, provider opt-in, and batch
+   limits from the Super Admin market-sync settings page. The systemd timer
+   polls every five minutes; it does not contain the execution time.
+5. Create `/var/lib/newbiestocks/reports` writable by the service account and
    ensure the lock path is writable. `flock -n` prevents overlapping runs.
-7. First run a five-symbol sample manually and inspect the JSON report. Only
+6. First run a five-symbol sample manually and inspect the JSON report. Only
    then enable the systemd timers. After deployment, inspect failures
 and review logs:
 
