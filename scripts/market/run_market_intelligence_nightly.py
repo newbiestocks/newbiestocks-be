@@ -46,7 +46,13 @@ def collect_sources(args):
     universe_command = base + ["scripts.market.sync_free_universe", str(args.universe_csv)]
     if args.source_url:
         universe_command += ["--source-url", args.source_url]
-    results.append(run_command(universe_command, "IDX universe + Yahoo Finance OHLCV"))
+    if args.allow_unofficial_yahoo:
+        universe_command += ["--allow-unofficial-yahoo"]
+        collection_label = "IDX universe + Yahoo Finance OHLCV (unofficial; research/personal opt-in)"
+    else:
+        universe_command += ["--universe-only"]
+        collection_label = "IDX official issuer universe only (price sync skipped)"
+    results.append(run_command(universe_command, collection_label))
 
     if args.gdelt_query:
         results.append(run_command(base + ["scripts.news.sync_news", args.gdelt_query], "GDELT news"))
@@ -97,6 +103,7 @@ def main():
     parser = argparse.ArgumentParser(description="Pipeline Market Intelligence: pengumpulan setelah sesi dan publikasi malam.")
     parser.add_argument("--universe-csv", required=True, type=Path, help="CSV universe emiten BEI resmi dan terbaru.")
     parser.add_argument("--source-url", help="URL sumber resmi IDX untuk provenance universe.")
+    parser.add_argument("--allow-unofficial-yahoo", action="store_true", help="Opt-in sinkronisasi harga Yahoo hanya untuk riset/penggunaan personal; bukan persetujuan redistribusi multi-user.")
     parser.add_argument("--gdelt-query", default="Indonesia saham", help="Query berita GDELT; string kosong untuk melewati.")
     parser.add_argument("--feed", action="append", default=[], help="RSS/Atom HTTPS yang boleh digunakan; dapat diulang.")
     parser.add_argument("--schedule", action="store_true", help="Jalankan pengumpulan dan publikasi setiap hari pada jadwal WIB.")
