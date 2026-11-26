@@ -761,3 +761,12 @@ runtime and tests.
 - Status provider RSS kini secara default dicatat terpisah per hostname feed dengan ID stabil; operator tetap dapat memberi label provider eksplisit.
 - Menambahkan tes untuk headline bertanggal, tanpa tanggal, tanggal invalid, dan ID provider per host. Tes belum dijalankan.
 - File: `scripts/news/sync_rss.py`, `tests/test_news.py`.
+
+
+## 2026-11-26 — Worker berita RSS berkala
+
+- Worker berita 15-menit kini mendukung feed RSS/Atom HTTPS berulang melalui argumen `--feed`, selain GDELT.
+- Menambahkan fungsi `sync_feed` yang dapat dipakai worker untuk mengambil, memvalidasi, menyimpan headline, dan mencatat status setiap host secara terpisah.
+- Feed tidak diaktifkan otomatis karena daftar URL dan hak penggunaan/redistribusi perlu dikonfirmasi. Worker tetap memakai GDELT bila tidak ada `--feed`.
+- Menambahkan tes workflow RSS tunggal; tes belum dijalankan.
+- File: `scripts/news/news_worker.py`, `scripts/news/sync_rss.py`, `tests/test_news.py`.
