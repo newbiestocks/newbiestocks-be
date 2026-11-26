@@ -153,7 +153,7 @@ def parse_file(path, fallback_date):
         missing_date = next((reason for _, reason in rejected if "--date" in reason), None)
         if missing_date:
             raise ValueError(missing_date)
-        raise ValueError("Tidak ada baris BEI EOD valid pada file")
+        return output, rejected
     return output, rejected
 
 
@@ -173,6 +173,8 @@ def main():
         rows, rejected = parse_file(args.input_file, args.date)
     except (OSError, ValueError, ImportError) as exc:
         parser.error(str(exc))
+    if not rows:
+        parser.error("Tidak ada baris BEI EOD valid; periksa format file dan alasan penolakan.")
     print(f"Valid: {len(rows)} baris; ditolak: {len(rejected)} baris; tanggal: {min(r['market_date'] for r in rows)} s.d. {max(r['market_date'] for r in rows)}")
     for line, reason in rejected[:30]:
         print(f"Baris {line}: {reason}", file=sys.stderr)
