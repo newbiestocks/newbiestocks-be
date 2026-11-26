@@ -83,7 +83,7 @@ python -m scripts.market.run_provider_batch \
 
 Templates are provided in `deploy/systemd/`. They include the provider sync
 service/timer and a separate report-health service/timer. The health check runs
-at 22:00 WIB and fails if the last successful report is older than 25 hours or
+at 22:00 WIB and fails if the latest batch report is older than 25 hours or
 contains failed/inconsistent ticker results. A failed systemd health unit is
 visible to host monitoring via `systemctl is-failed
 newbiestocks-market-sync-health.service`. They are **not enabled by CI and
