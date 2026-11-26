@@ -52,6 +52,51 @@ def incremental_start(last_date, recheck_days=3):
     return last_date - timedelta(days=recheck_days - 1)
 
 
+def load_sync_checkpoint(provider, symbol):
+    """Load a pending opaque cursor and the exact request range it belongs to."""
+    with get_engine().connect() as connection:
+        row = connection.execute(text("""
+            SELECT request_start, request_end, incremental_mode, next_cursor
+            FROM market_sync_checkpoint
+            WHERE provider=:provider AND symbol=:symbol
+        """), {"provider": provider, "symbol": symbol}).mappings().first()
+        return dict(row) if row else None
+
+
+def save_sync_checkpoint(connection, provider, symbol, request_start, request_end, incremental_mode, next_cursor):
+    """Persist the next cursor in the same transaction as the page's OHLCV rows."""
+    if not next_cursor:
+        connection.execute(text("""
+            DELETE FROM market_sync_checkpoint
+            WHERE provider=:provider AND symbol=:symbol
+        """), {"provider": provider, "symbol": symbol})
+        return
+    connection.execute(text("""
+        INSERT INTO market_sync_checkpoint
+            (provider, symbol, request_start, request_end, incremental_mode, next_cursor, updated_at)
+        VALUES
+            (:provider, :symbol, :request_start, :request_end, :incremental_mode, :next_cursor, now())
+        ON CONFLICT (provider, symbol) DO UPDATE SET
+            request_start=EXCLUDED.request_start,
+            request_end=EXCLUDED.request_end,
+            incremental_mode=EXCLUDED.incremental_mode,
+            next_cursor=EXCLUDED.next_cursor,
+            updated_at=now()
+    """), {
+        "provider": provider, "symbol": symbol, "request_start": request_start,
+        "request_end": request_end, "incremental_mode": incremental_mode,
+        "next_cursor": next_cursor,
+    })
+
+
+def clear_sync_checkpoint(provider, symbol):
+    with get_engine().begin() as connection:
+        connection.execute(text("""
+            DELETE FROM market_sync_checkpoint
+            WHERE provider=:provider AND symbol=:symbol
+        """), {"provider": provider, "symbol": symbol})
+
+
 def main():
     parser = argparse.ArgumentParser(description="Ambil OHLCV harian dari provider yang dikonfigurasi.")
     parser.add_argument("symbols", nargs="+", help="Kode saham, contoh BBCA BBRI")
@@ -82,7 +127,29 @@ def main():
     total_snapshots = 0
     for symbol in symbols:
         sync_start = args.start
-        if args.incremental:
+        resume_cursor = None
+        if args.source == SOURCE:
+            try:
+                checkpoint = load_sync_checkpoint(args.source, symbol)
+            except Exception as exc:
+                raise SystemExit(
+                    f"{symbol}: checkpoint pagination belum tersedia. "
+                    "Terapkan migrasi 029_market_sync_checkpoint sebelum sinkronisasi."
+                ) from exc
+            if checkpoint:
+                same_request = (
+                    checkpoint["incremental_mode"] == args.incremental
+                    and checkpoint["request_end"] == args.end
+                    and (args.start is None or checkpoint["request_start"] == args.start)
+                )
+                if same_request:
+                    sync_start = checkpoint["request_start"]
+                    resume_cursor = checkpoint["next_cursor"]
+                    print(f"{symbol}: melanjutkan pagination tersimpan dari cursor (rentang {sync_start or 'default'} sampai {args.end or 'default'}).")
+                else:
+                    clear_sync_checkpoint(args.source, symbol)
+                    print(f"{symbol}: checkpoint lama dihapus karena parameter rentang sinkronisasi berubah.")
+        if args.incremental and resume_cursor is None:
             sync_start = incremental_start(latest_market_date(symbol, args.source), args.recheck_days)
             if sync_start is not None and args.end is not None and sync_start > args.end:
                 print(f"{symbol}: dilewati; histori sudah mencakup sampai {args.end} (tanpa request provider).")
@@ -90,16 +157,26 @@ def main():
         record_provider_sync(args.source, "running")
         try:
             if args.source == SOURCE:
-                bars, pages, has_more, source_as_of = fetch_api_daily(symbol, sync_start, args.end, args.max_pages)
+                bars, pages, next_cursor, source_as_of = fetch_api_daily(
+                    symbol, sync_start, args.end, args.max_pages, cursor=resume_cursor
+                )
             else:
                 bars = fetch_yahoo_daily(symbol, sync_start, args.end)
-                pages, has_more, source_as_of = 1, False, None
+                pages, next_cursor, source_as_of = 1, None, None
         except (ApiCoIdError, YahooFinanceError, ValueError, OSError) as exc:
             record_provider_sync(args.source, "failed")
             raise SystemExit(f"{symbol}: sinkronisasi dihentikan: {exc}") from None
         if not bars:
+            if args.source == SOURCE:
+                with get_engine().begin() as connection:
+                    save_sync_checkpoint(
+                        connection, args.source, symbol, sync_start, args.end,
+                        args.incremental, next_cursor,
+                    )
             record_provider_sync(args.source, "ok", success=True)
             print(f"{symbol}: provider tidak mengembalikan bar pada rentang tersebut ({pages} request).")
+            if next_cursor:
+                print(f"{symbol}: cursor lanjutan tersimpan; jalankan ulang perintah yang sama untuk melanjutkan.")
             continue
 
         try:
@@ -145,6 +222,11 @@ def main():
                         volume=EXCLUDED.volume, source_timestamp=EXCLUDED.source_timestamp,
                         data_status='historical'"""), row)
                 refreshed = refresh_indicator_snapshot(connection, symbol, args.source)
+                if args.source == SOURCE:
+                    save_sync_checkpoint(
+                        connection, args.source, symbol, sync_start, args.end,
+                        args.incremental, next_cursor,
+                    )
         except Exception:
             record_provider_sync(args.source, "failed")
             raise
@@ -152,8 +234,8 @@ def main():
         total_rows += len(prepared)
         total_snapshots += int(bool(refreshed))
         print(f"{symbol}: {len(prepared)} bar OHLCV tersimpan; {pages} request; snapshot {'diperbarui' if refreshed else 'belum cukup data'}.")
-        if has_more:
-            print(f"{symbol}: masih ada halaman lanjutan. Jalankan ulang dengan --max-pages {min(args.max_pages + 1, 20)} jika ingin mengambilnya (setiap halaman memakai hit tambahan).")
+        if next_cursor:
+            print(f"{symbol}: masih ada halaman lanjutan; cursor tersimpan. Jalankan ulang perintah yang sama untuk melanjutkan (setiap halaman memakai hit tambahan).")
 
     mode = f"incremental (recheck {args.recheck_days} hari)" if args.incremental else "rentang penuh/terpilih"
     print(f"Selesai: {total_rows} bar tersimpan/diperbarui; {total_snapshots} snapshot indikator diperbarui; sumber={args.source}; mode={mode}.")
