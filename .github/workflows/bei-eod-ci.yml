@@ -1,0 +1,60 @@
+name: Backend CI
+
+on:
+  push:
+    branches:
+      - feat/bei-eod-summary
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  importer-tests:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: newbiestocks_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d newbiestocks_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      APP_ENV: test
+      TEST_APP_SECRET_KEY: ci-test-secret-key-must-be-at-least-32-characters
+      TEST_DATABASE_URL: postgresql+psycopg://ci:ci@127.0.0.1:5432/newbiestocks_test
+      TEST_CORS_ORIGINS: http://localhost:5173
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install backend dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install python-dotenv
+      - name: Run importer unit tests
+        run: pytest -q tests/test_bei_eod_import.py tests/test_bei_eod_route.py
+      - name: Dry-run the checked-in official BEI workbook
+        run: python -m scripts.market.import_bei_eod_summary "data/import/Ringkasan Saham-20261125.xlsx" --date 2026-11-25 --dry-run
+      - name: Validate database migration chain through BEI EOD
+        run: alembic upgrade 031_bei_eod_summary
+      - name: Import official workbook into disposable CI database
+        run: python -m scripts.market.import_bei_eod_summary "data/import/Ringkasan Saham-20261125.xlsx" --date 2026-11-25
+      - name: Verify imported rows through repository query
+        run: |
+          python - <<'PY'
+          from app.modules.market.bei_eod_repository import list_summaries
+          rows = list_summaries(limit=10)
+          assert rows, "BEI EOD import produced no readable rows"
+          print("BEI EOD rows visible:", len(rows), "sample:", rows[0]["symbol"])
+          PY

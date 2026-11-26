@@ -806,3 +806,23 @@ runtime and tests.
 - Mempertahankan workbook `data/import/Ringkasan Saham-20261125.xlsx` yang diunggah ke `main`.
 - Mempertahankan panduan backend terbaru yang menjalankan `main.py` pada port 8000.
 - Menggabungkan histori perubahan backend dan main dalam satu merge commit; tidak menjalankan migrasi atau sinkronisasi data.
+
+## 2026-11-26 — Public BEI EOD summary foundation
+
+- Menambahkan tabel `bei_eod_summary` terpisah dari `market_close`; ringkasan EOD tidak diperlakukan sebagai OHLC lengkap dan tidak dipakai untuk indikator OHLC.
+- Menambahkan importer operator-driven untuk CSV/XLSX dengan `--dry-run`, validasi kode saham, tanggal, harga, volume, nilai transaksi, frekuensi, serta upsert idempotent.
+- Importer tidak melakukan request/scraping ke situs BEI. File harus diunduh manual dari sumber resmi dan provenance HTTPS dicatat.
+- Menambahkan repository dan endpoint terautentikasi `GET /api/v1/market/bei-eod`.
+- Menambahkan dokumentasi batasan: EOD summary bukan tick-by-tick, bukan feed intraday, dan tidak boleh ditampilkan sebagai realtime/delayed 15 menit.
+- Migration 031 belum dijalankan. Importer, endpoint, migration, dan frontend belum diuji/build; validasi ditunda karena workflow remote tidak menjalankan test tanpa persetujuan eksplisit.
+- Belum ada data aktual yang diimpor. Dashboard akan menampilkan empty state sampai file resmi diimpor.
+
+
+## 2026-11-26 — BEI EOD workbook and CI validation
+
+- Validated the repository workbook `data/import/Ringkasan Saham-20261125.xlsx`; it has 945 issuer rows and the date is supplied explicitly as `2026-11-25` because the workbook column is `Tanggal Perdagangan Terakhir`, not a universal market-date field.
+- Normalized BEI zero high/low sentinels to NULL for rows with no volume, transaction value, and frequency; retained reported nonzero closing values and mapped zero close to NULL only for those no-trade rows.
+- CI importer tests and API route tests: 10 passed.
+- Workbook dry-run: 945 valid, 0 rejected. Disposable PostgreSQL CI migration through `031_bei_eod_summary` succeeded; importer inserted 945 rows and repository read-back succeeded.
+- Frontend production Vite build passed in GitHub Actions after fixing the pre-existing malformed `StockTicker.vue` aria-label template.
+- Production database was not touched. No production import, deployment, or PR merge has been performed.

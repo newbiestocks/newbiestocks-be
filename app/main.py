@@ -12,6 +12,7 @@ from app.db.connection import get_engine  # Koneksi database.
 from app.modules.auth.route import router as auth_router
 from app.modules.favorites.route import router as favorites_router
 from app.modules.market.route import router as market_router, stocks_router
+from app.modules.market.bei_eod_route import router as bei_eod_router
 from app.modules.market.screener import router as screener_router
 from app.modules.market.intelligence_route import router as market_intelligence_router
 from app.modules.portfolio.route import router as portfolio_router
@@ -66,6 +67,7 @@ app.include_router(market_intelligence_router)
 app.include_router(screener_router)
 app.include_router(stocks_router)
 app.include_router(market_router)
+app.include_router(bei_eod_router)
 app.include_router(favorites_router)
 app.include_router(auth_router)  # Daftarkan endpoint sesi.
 
