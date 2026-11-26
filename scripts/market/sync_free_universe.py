@@ -1,7 +1,7 @@
-"""Batch OHLCV sync for an explicitly supplied IDX issuer-universe CSV.
+"""Import an explicitly supplied IDX issuer CSV; Yahoo OHLCV is optional research-only.
 
 The CSV must be obtained from an authorized/public IDX issuer-list source.
-This runner never invents symbols and never silently falls back to a paid API.
+This runner never invents symbols or silently falls back to another provider.
 """
 import argparse
 import csv
@@ -90,7 +90,7 @@ def main():
     if not symbols:
         parser.error("Tidak ada kode saham valid pada file universe.")
 
-    price_mode = "dilewati (universe-only)" if args.universe_only else "yahoo.finance (personal/riset opt-in)"
+    price_mode = "dilewati (universe-only)" if args.universe_only else "yahoo.finance (opt-in diminta)" if args.allow_unofficial_yahoo else "belum dipilih (butuh opt-in)"
     print(f"Universe CSV: {args.csv_file}; {len(all_symbols)} simbol aktif; diproses={len(symbols)}; harga={price_mode}; mode=EOD historis.")
     if args.dry_run:
         print(", ".join(symbols))
