@@ -163,8 +163,13 @@ def test_technical_heuristic_does_not_publish_uncalibrated_confidence(monkeypatc
         "previous_20_high": Decimal("115"),
     }
     requested_price_dates = []
+    requested_price_cutoffs = []
     requested_fundamental_dates = []
-    monkeypatch.setattr(repository, "recent_closes", lambda symbol, source, limit=250, as_of=None: requested_price_dates.append(as_of) or rows)
+    def fake_recent_closes(symbol, source, limit=250, as_of=None, available_by=None):
+        requested_price_dates.append(as_of)
+        requested_price_cutoffs.append(available_by)
+        return rows
+    monkeypatch.setattr(repository, "recent_closes", fake_recent_closes)
     monkeypatch.setattr(repository, "available_sources", lambda category: [])
     monkeypatch.setattr(service, "calculate_indicator_snapshot", lambda data: snapshot)
     monkeypatch.setattr(service, "fundamental_score", lambda symbol, source, as_of: requested_fundamental_dates.append(as_of) or {"scores": []})
@@ -174,5 +179,6 @@ def test_technical_heuristic_does_not_publish_uncalibrated_confidence(monkeypatc
     assert result["score"] == Decimal("100.00")
     assert result["confidence"] is None
     assert requested_price_dates == [market_date]
-    assert requested_fundamental_dates[0].astimezone(ZoneInfo("Asia/Jakarta")).date() == market_date
+    assert requested_price_cutoffs[0].astimezone(ZoneInfo("Asia/Jakarta")).date() == market_date
+    assert requested_fundamental_dates[0] == requested_price_cutoffs[0]
     assert any("bukan probabilitas" in note for note in result["risk_notes"])
