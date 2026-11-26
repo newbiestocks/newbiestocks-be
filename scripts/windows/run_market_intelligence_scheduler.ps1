@@ -27,6 +27,14 @@ $csvPath = (Resolve-Path -LiteralPath $csvPath).Path
 $logDirectory = Join-Path $BackendRoot "logs"
 New-Item -ItemType Directory -Path $logDirectory -Force | Out-Null
 $logFile = Join-Path $logDirectory "market-intelligence-scheduler.log"
+if ((Test-Path -LiteralPath $logFile) -and (Get-Item -LiteralPath $logFile).Length -gt 10MB) {
+    $archive = "$logFile.$(Get-Date -Format yyyyMMdd-HHmmss)"
+    Move-Item -LiteralPath $logFile -Destination $archive
+    Get-ChildItem -LiteralPath $logDirectory -Filter "market-intelligence-scheduler.log.*" |
+        Sort-Object LastWriteTime -Descending |
+        Select-Object -Skip 5 |
+        Remove-Item -Force
+}
 
 $pythonArgs = @(
     "-m",
