@@ -9,5 +9,7 @@ def data_status():
         for name, table in (('market', 'market_close'), ('fundamental', 'stock_fundamental'), ('calendar', 'calendar_event')):
             row = connection.execute(text(f'SELECT fetched_at FROM {table} ORDER BY id DESC LIMIT 1')).mappings().first()
             latest[name] = row['fetched_at'] if row else None
-        sync = connection.execute(text("SELECT status,last_attempt,last_success FROM provider_sync WHERE provider='gdelt'")).mappings().first()
-        return {'latest_import':latest, 'gdelt':dict(sync) if sync else None}
+        sync_rows = connection.execute(text("SELECT provider,status,last_attempt,last_success FROM provider_sync ORDER BY provider")).mappings().all()
+        providers = [dict(row) for row in sync_rows]
+        gdelt = next((item for item in providers if item["provider"] == "gdelt"), None)
+        return {'latest_import':latest, 'gdelt':gdelt, 'providers':providers}
