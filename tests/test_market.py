@@ -52,6 +52,10 @@ def test_import_and_market_permissions(tmp_path):
             market_regime = client.get('/api/v1/market-intelligence/market-regime')
             assert market_regime.status_code == 200
             assert {'regime', 'advancers', 'decliners', 'sectors'} <= market_regime.json()['data'].keys()
+            quota = client.get('/api/v1/market/provider-quota')
+            assert quota.status_code == 200
+            assert {'used', 'limit', 'remaining', 'provider_reported_usage'} <= quota.json()['data'].keys()
+            assert quota.json()['data']['provider_reported_usage'] is False
             coverage = client.get('/api/v1/market-intelligence/coverage')
             assert coverage.status_code == 200
             assert {'universe_total', 'price_covered_symbols', 'fresh_price_symbols', 'sources'} <= coverage.json()['data'].keys()
@@ -64,6 +68,7 @@ def test_import_and_market_permissions(tmp_path):
                 connection.execute(text('DELETE FROM cfg_user_role WHERE user_id=:id'), {'id': user['id']})
             assert client.get('/api/v1/market/overview').status_code == 403
             assert client.get('/api/v1/stocks/BBCA/prices').status_code == 403
+            assert client.get('/api/v1/market/provider-quota').status_code == 403
             assert client.get('/api/v1/market-intelligence/coverage').status_code == 403
             assert client.get('/api/v1/market-intelligence/market-regime').status_code == 403
             assert client.get('/api/v1/system/data-status').status_code == 403
