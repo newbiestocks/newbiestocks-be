@@ -14,7 +14,11 @@ universe used, every ticker, attempt, exit code, and bounded stdout/stderr
 excerpts.
 
 The runner reuses `scripts.market.sync_market`; it does not create synthetic
-prices, change the BEI EOD table, or modify recap schedules/calculations. Each
+prices, change the BEI EOD table, or modify recap schedules/calculations. Before
+any provider call it normalizes ticker symbols, rejects malformed/duplicate
+symbols, and can enforce an operator-verified universe size with
+`--expected-symbol-count N`. This prevents a suddenly truncated or duplicated
+issuer master from silently triggering a partial nightly sync. Each
 ticker has a bounded execution timeout (default 15 minutes); timed-out tickers
 are recorded and retried. The final JSON report is replaced atomically.
 
@@ -53,8 +57,11 @@ python -m scripts.market.run_provider_batch \
   --source api.co.id --enable-api-co-id --max-symbols 5 --retries 1
 ```
 
-Only after confirming API.co.id credentials, terms, and available quota should
-an operator omit `--max-symbols` to process the full active universe. Keep the
+After verifying the active universe count in the database, operators can add
+`--expected-symbol-count N` using that verified count. The runner aborts before
+calling the provider if the count changes. Only after confirming API.co.id
+credentials, terms, and available quota should an operator omit
+`--max-symbols` to process the full active universe. Keep the
 default one-page limit unless quota and provider pagination requirements have
 been reviewed.
 
