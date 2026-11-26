@@ -37,9 +37,9 @@ the provider or trigger a new sync.
 
 - The persisted universe is read-only for this runner; only rows marked
   `is_active = TRUE` are selected.
-- API.co.id is not enabled implicitly. An operator must pass
-  `--enable-api-co-id` for each run after checking provider credentials,
-  current quota, and terms.
+- Scheduled sync is disabled by default. A Super Admin must enable the selected
+  provider in the persistent market-sync settings after verifying credentials,
+  quota, and terms. API.co.id and Yahoo each have separate explicit opt-in flags.
 - Yahoo requires `--allow-unofficial-yahoo` and is intended only for personal
   research; review the provider's terms before use.
 - Each ticker is invoked separately. The runner does not bypass the existing
@@ -154,3 +154,26 @@ authorized, documented automated BEI feed or download integration is
 available. Do not scrape the IDX website or treat API.co.id/Yahoo as a
 replacement for BEI EOD. The BEI EOD table remains read-only to these OHLCV
 provider sync commands.
+
+
+## Editable runtime configuration
+
+Global runtime options are stored in `system_market_sync_config` and are
+managed from the Super Admin page **Pengaturan Sinkronisasi Pasar** through
+`GET/PUT /api/v1/admin/market-sync-config`. Changes are validated, permission
+checked, and recorded in `system_market_sync_config_audit`.
+
+The systemd timer only polls every five minutes. The scheduler reads the
+configured execution time and IANA timezone from PostgreSQL, then starts at
+most one attempt per local calendar date. It reads provider choice, explicit
+provider opt-in, symbol cap, expected universe count, pages, retries, retry
+delay, per-symbol timeout, and inter-symbol pause from the same record. The
+report-health timer polls every 30 minutes; health enablement and stale age are
+also read from the database.
+
+Defaults are deliberately safe: scheduled sync disabled, API.co.id disabled,
+Yahoo disabled, Asia/Jakarta timezone, 18:30 schedule, one page, two retries,
+15-minute per-symbol timeout, and a 25-hour report freshness threshold. Provider
+API keys remain host secrets in `/etc/newbiestocks/market-sync.env`; they are
+never returned by the settings API. After changing schedule or batch settings,
+no code edit, frontend rebuild, or systemd daemon reload is needed.
