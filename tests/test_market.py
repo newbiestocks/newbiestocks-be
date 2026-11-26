@@ -186,3 +186,11 @@ def test_technical_heuristic_does_not_publish_uncalibrated_confidence(monkeypatc
     assert requested_price_cutoffs[0].astimezone(ZoneInfo("Asia/Jakarta")).date() == market_date
     assert requested_fundamental_dates[0] == requested_price_cutoffs[0]
     assert any("bukan probabilitas" in note for note in result["risk_notes"])
+
+def test_direct_yahoo_sync_requires_explicit_research_opt_in(monkeypatch):
+    from scripts.market.sync_market import main
+
+    monkeypatch.setattr(sys, "argv", ["sync_market.py", "BBCA", "--source", "yahoo.finance"])
+    with pytest.raises(SystemExit) as exc:
+        main()
+    assert exc.value.code == 2
