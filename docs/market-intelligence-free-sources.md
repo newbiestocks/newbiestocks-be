@@ -61,7 +61,7 @@ Apply migrations before the first run, then start the orchestrator. It imports t
 .\.venv\Scripts\python.exe -m scripts.market.run_market_intelligence_nightly --universe-csv .\data\idx_issuer_universe.csv --source-url "https://www.idx.co.id/"
 ```
 
-To keep the nightly process running at 20:45 WIB, add `--schedule`. RSS feeds can be supplied with repeated `--feed "https://publisher.example/rss"` arguments. The read-only API is `GET /api/v1/market-intelligence/signals` and `GET /api/v1/market-intelligence/signals/{symbol}`; both require the existing `market.view` permission.
+With `--schedule`, the worker starts the all-universe OHLCV/news collection at 17:00 WIB by default, then publishes the signal snapshot at the 20:45 WIB target. Override the collection window with `--collection-hour` / `--collection-minute`, and the publication target with `--hour` / `--minute`. If the full universe collection runs past 20:45, publication runs immediately after collection completes; the scheduler does not publish early using a partially completed collector. RSS feeds can be supplied with repeated `--feed "https://publisher.example/rss"` arguments. Keep this process under a service manager and monitor its logs; a long-running all-universe sync can exceed the target window. The read-only API is `GET /api/v1/market-intelligence/signals` and `GET /api/v1/market-intelligence/signals/{symbol}`; both require the existing `market.view` permission.
 
 ## Operational constraints
 
