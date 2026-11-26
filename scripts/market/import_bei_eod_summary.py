@@ -142,6 +142,9 @@ def parse_file(path, fallback_date):
         except (ValueError, TypeError) as exc:
             rejected.append((line, str(exc)))
     if not output:
+        missing_date = next((reason for _, reason in rejected if "--date" in reason), None)
+        if missing_date:
+            raise ValueError(missing_date)
         raise ValueError("Tidak ada baris BEI EOD valid pada file")
     return output, rejected
 
