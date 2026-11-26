@@ -31,6 +31,12 @@ def validate_report(report, max_age_minutes, now=None):
         errors.append("results contain an unknown or malformed status")
     if report.get("total") != len(results):
         errors.append("total does not match results length")
+    if "selected_count" in report and report.get("selected_count") != len(results):
+        errors.append("selected_count does not match results length")
+    if "universe_count" in report:
+        universe_count = report.get("universe_count")
+        if not isinstance(universe_count, int) or universe_count < len(results):
+            errors.append("universe_count is invalid or smaller than selected results")
     if report.get("succeeded") != actual_succeeded:
         errors.append("succeeded count does not match results")
     if report.get("failed") != actual_failed:
