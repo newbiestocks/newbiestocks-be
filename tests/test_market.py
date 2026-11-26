@@ -49,12 +49,16 @@ def test_import_and_market_permissions(tmp_path):
             indicator = client.get('/api/v1/stocks/BBCA/indicators', params={'source': source})
             assert indicator.status_code == 200
             assert indicator.json()['data']['averages'] == {'sma_5': '9125.500000', 'sma_20': None, 'sma_50': None, 'sma_200': None}
+            coverage = client.get('/api/v1/market-intelligence/coverage')
+            assert coverage.status_code == 200
+            assert {'universe_total', 'price_covered_symbols', 'fresh_price_symbols', 'sources'} <= coverage.json()['data'].keys()
             assert client.get('/api/v1/stocks/BBCA/prices', params={'start': '2025-01-04', 'end': '2025-01-03'}).status_code == 422
             assert client.get('/api/v1/stocks/BBCA/prices', params={'source': source, 'end': '2025-01-01'}).json()['data'] == []
             with engine.begin() as connection:
                 connection.execute(text('DELETE FROM cfg_user_role WHERE user_id=:id'), {'id': user['id']})
             assert client.get('/api/v1/market/overview').status_code == 403
             assert client.get('/api/v1/stocks/BBCA/prices').status_code == 403
+            assert client.get('/api/v1/market-intelligence/coverage').status_code == 403
     finally:
         with engine.begin() as connection:
             connection.execute(text('DELETE FROM market_close WHERE source=:source'), {'source': source})
