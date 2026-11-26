@@ -27,3 +27,20 @@ python -m scripts.news.news_worker --interval-minutes 15 --query "Indonesia saha
 ```
 
 Contoh di atas hanya contoh konfigurasi operator; feed tidak otomatis diaktifkan oleh aplikasi.
+
+
+## Windows Task Scheduler (source-only)
+
+Worker berita 15-menit dapat didaftarkan pada akun Windows yang menjalankannya. Contoh setelah URL dan hak penggunaan dikonfirmasi:
+
+```powershell
+.\scripts\windows\register_news_worker_task.ps1 -Feed "https://www.cnbcindonesia.com/market/rss/" -Feed "https://www.cnnindonesia.com/ekonomi/rss" -StartNow
+```
+
+Untuk menghentikan dan menghapus task:
+
+```powershell
+.\scripts\windows\unregister_news_worker_task.ps1
+```
+
+Task berjalan saat pengguna Windows login, tidak sebagai Windows Service. Skrip belum dijalankan atau didaftarkan pada komputer pengguna.
