@@ -36,5 +36,7 @@ def list_articles(limit, offset):
                 ORDER BY c.effective_from DESC,c.reviewed_at DESC,c.id DESC LIMIT 1
             ) c ON TRUE
             WHERE u.is_active=TRUE""")).mappings().all()
-        sync = connection.execute(text("SELECT provider,last_attempt,last_success,status FROM provider_sync WHERE provider='gdelt'")).mappings().first()
-        return enrich_headlines([dict(row) for row in rows], [dict(row) for row in issuers]), dict(sync) if sync else None
+        sync_rows = connection.execute(text("SELECT provider,last_attempt,last_success,status FROM provider_sync WHERE provider='gdelt' OR provider LIKE 'rss.%' ORDER BY provider")).mappings().all()
+        sync_statuses = [dict(row) for row in sync_rows]
+        gdelt_status = next((item for item in sync_statuses if item['provider'] == 'gdelt'), None)
+        return enrich_headlines([dict(row) for row in rows], [dict(row) for row in issuers]), gdelt_status, sync_statuses
