@@ -816,3 +816,13 @@ runtime and tests.
 - Menambahkan dokumentasi batasan: EOD summary bukan tick-by-tick, bukan feed intraday, dan tidak boleh ditampilkan sebagai realtime/delayed 15 menit.
 - Migration 031 belum dijalankan. Importer, endpoint, migration, dan frontend belum diuji/build; validasi ditunda karena workflow remote tidak menjalankan test tanpa persetujuan eksplisit.
 - Belum ada data aktual yang diimpor. Dashboard akan menampilkan empty state sampai file resmi diimpor.
+
+
+## 2026-11-26 — BEI EOD workbook and CI validation
+
+- Validated the repository workbook `data/import/Ringkasan Saham-20261125.xlsx`; it has 945 issuer rows and the date is supplied explicitly as `2026-11-25` because the workbook column is `Tanggal Perdagangan Terakhir`, not a universal market-date field.
+- Normalized BEI zero high/low sentinels to NULL for rows with no volume, transaction value, and frequency; retained reported nonzero closing values and mapped zero close to NULL only for those no-trade rows.
+- CI importer tests and API route tests: 10 passed.
+- Workbook dry-run: 945 valid, 0 rejected. Disposable PostgreSQL CI migration through `031_bei_eod_summary` succeeded; importer inserted 945 rows and repository read-back succeeded.
+- Frontend production Vite build passed in GitHub Actions after fixing the pre-existing malformed `StockTicker.vue` aria-label template.
+- Production database was not touched. No production import, deployment, or PR merge has been performed.
