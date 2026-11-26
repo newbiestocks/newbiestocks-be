@@ -12,10 +12,24 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
+from sqlalchemy import text
+
+from app.db.connection import get_engine
 from scripts.market.sync_free_universe import read_symbols
 
 API_SOURCE = "api.co.id"
 YAHOO_SOURCE = "yahoo.finance"
+
+
+def read_active_symbols():
+    """Load the already-imported active issuer universe from PostgreSQL."""
+    with get_engine().connect() as connection:
+        rows = connection.execute(text("""
+            SELECT symbol FROM idx_issuer_universe
+            WHERE is_active = TRUE
+            ORDER BY symbol
+        """)).scalars().all()
+    return list(rows)
 
 
 def run_symbol(symbol, source, max_pages, allow_yahoo, retries, retry_delay):
@@ -55,7 +69,8 @@ def main():
     parser = argparse.ArgumentParser(
         description="Sinkronisasi OHLCV incremental per emiten dengan isolasi kegagalan."
     )
-    parser.add_argument("universe_file", type=Path, help="CSV/XLSX universe emiten resmi")
+    parser.add_argument("universe_file", nargs="?", type=Path,
+                        help="Opsional: CSV/XLSX universe resmi; tanpa file memakai master emiten aktif di database.")
     parser.add_argument("--source", choices=(API_SOURCE, YAHOO_SOURCE), default=API_SOURCE)
     parser.add_argument("--enable-api-co-id", action="store_true",
                         help="Persetujuan eksplisit untuk memakai kuota API.co.id pada run ini.")
@@ -70,7 +85,7 @@ def main():
     parser.add_argument("--report", type=Path, default=Path("data/reports/nightly-provider-sync.json"))
     args = parser.parse_args()
 
-    if not args.universe_file.is_file():
+    if args.universe_file and not args.universe_file.is_file():
         parser.error(f"Universe tidak ditemukan: {args.universe_file}")
     if args.source == API_SOURCE and not args.enable_api_co_id:
         parser.error("API.co.id tetap nonaktif. Tambahkan --enable-api-co-id hanya setelah menyetujui penggunaan kuota.")
@@ -81,13 +96,19 @@ def main():
     if args.max_symbols < 0 or args.retries < 0 or args.retry_delay_seconds < 0 or args.pause_seconds < 0:
         parser.error("Batas simbol, retry, dan jeda tidak boleh negatif")
 
-    symbols = read_symbols(args.universe_file)
+    try:
+        symbols = read_symbols(args.universe_file) if args.universe_file else read_active_symbols()
+    except Exception as exc:
+        parser.error(f"Universe emiten tidak dapat dibaca: {exc}")
+    if not symbols:
+        parser.error("Universe kosong. Impor master emiten resmi terlebih dahulu.")
     if args.max_symbols:
         symbols = symbols[:args.max_symbols]
     results = []
     total = len(symbols)
     started_at = datetime.now(timezone.utc)
-    print(f"Mulai sync {total} ticker; source={args.source}; retries={args.retries}.", flush=True)
+    universe_label = str(args.universe_file) if args.universe_file else "idx_issuer_universe (database)"
+    print(f"Mulai sync {total} ticker dari {universe_label}; source={args.source}; retries={args.retries}.", flush=True)
 
     for index, symbol in enumerate(symbols, start=1):
         print(f"[{index}/{total}] {symbol}", flush=True)
@@ -106,6 +127,7 @@ def main():
         "started_at": started_at.isoformat(),
         "finished_at": datetime.now(timezone.utc).isoformat(),
         "source": args.source,
+        "universe": universe_label,
         "total": total,
         "succeeded": succeeded,
         "failed": failed,
