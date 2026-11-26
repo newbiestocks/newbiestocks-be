@@ -25,7 +25,7 @@ def _serialize(row):
 def get_config():
     with get_engine().connect() as connection:
         row = connection.execute(text(
-            "SELECT " + ", ".join(_FIELDS) + ", updated_by, updated_at "
+            "SELECT " + ", ".join(_FIELDS) + ", updated_by, updated_at, last_run_local_date, last_run_at, last_run_status "
             "FROM system_market_sync_config WHERE id=1"
         )).mappings().first()
     if row is None:
