@@ -50,12 +50,12 @@ def main():
     try:
         report = json.loads(args.report.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
-        parser.exit(1, f"UNHEALTHY: laporan tidak dapat dibaca: {exc}\\n")
+        parser.exit(1, f"UNHEALTHY: laporan tidak dapat dibaca: {exc}\n")
     if not isinstance(report, dict):
-        parser.exit(1, "UNHEALTHY: format laporan harus berupa object JSON\\n")
+        parser.exit(1, "UNHEALTHY: format laporan harus berupa object JSON\n")
     errors = validate_report(report, args.max_age_minutes)
     if errors:
-        parser.exit(1, "UNHEALTHY: " + "; ".join(errors) + "\\n")
+        parser.exit(1, "UNHEALTHY: " + "; ".join(errors) + "\n")
     print(
         f"HEALTHY: {report['succeeded']}/{report['total']} ticker berhasil; "
         f"source={report.get('source', 'unknown')}; finished_at={report['finished_at']}"
