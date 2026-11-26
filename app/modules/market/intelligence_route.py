@@ -40,7 +40,7 @@ def get_symbol_signal(
 @router.get("/market-regime")
 def get_market_regime(
     signal_date: date | None = None,
-    source: str = Query("api.co.id", min_length=1, max_length=100),
+    source: str | None = Query(None, min_length=1, max_length=100),
     newbiestock_session: str | None = Cookie(default=None),
 ):
     """Breadth pasar dan kekuatan sektor dari data tersimpan, tanpa memanggil provider."""
