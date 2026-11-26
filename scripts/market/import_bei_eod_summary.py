@@ -75,7 +75,13 @@ def parse_date(value, fallback):
 def read_rows(path):
     if path.suffix.lower() == ".csv":
         with path.open("r", encoding="utf-8-sig", newline="") as handle:
-            rows = list(csv.reader(handle))
+            sample = handle.read(8192)
+            handle.seek(0)
+            try:
+                dialect = csv.Sniffer().sniff(sample, delimiters=",;\\t|")
+            except csv.Error:
+                dialect = csv.excel
+            rows = list(csv.reader(handle, dialect))
         return rows
     if path.suffix.lower() in (".xlsx", ".xlsm"):
         from openpyxl import load_workbook
@@ -126,6 +132,8 @@ def parse_file(path, fallback_date):
                 "volume", "transaction_value", "frequency",
             )}
             high, low, close = values["high_price"], values["low_price"], values["close_price"]
+            if close is None:
+                raise ValueError("Harga penutupan wajib tersedia")
             if high is not None and low is not None and high < low:
                 raise ValueError("Harga tertinggi lebih kecil dari terendah")
             if close is not None and high is not None and close > high:
@@ -159,8 +167,8 @@ def main():
     if not args.input_file.is_file():
         parser.error("File input tidak ditemukan")
     parsed_url = urlparse(args.source_url)
-    if parsed_url.scheme != "https" or not parsed_url.netloc:
-        parser.error("--source-url harus URL HTTPS")
+    if parsed_url.scheme != "https" or not parsed_url.hostname or not (parsed_url.hostname == "idx.co.id" or parsed_url.hostname.endswith(".idx.co.id")):
+        parser.error("--source-url harus berasal dari domain resmi idx.co.id")
     try:
         rows, rejected = parse_file(args.input_file, args.date)
     except (OSError, ValueError, ImportError) as exc:
