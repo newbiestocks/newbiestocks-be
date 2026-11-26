@@ -4,6 +4,8 @@ param(
     [string]$UniverseCsv,
     [string]$TaskName = "NewbieStocks-Market-Intelligence",
     [string[]]$Feed = @(),
+    [string[]]$ApiSymbol = @(),
+    [ValidateRange(1, 20)] [int]$ApiMaxPages = 1,
     [switch]$StartNow
 )
 
@@ -35,6 +37,41 @@ $actionParts = @(
     "-BackendRoot", ('"' + $backendRoot + '"'),
     "-UniverseCsv", ('"' + $csvPath + '"')
 )
+if ($ApiSymbol.Count -gt 0) {
+    $actionParts += @("-ApiSymbol")
+    foreach ($symbol in $ApiSymbol) {
+        if ($symbol -notmatch '^[A-Za-z0-9.^-]{1,16}
+    $actionParts += "-Feed"
+    foreach ($feedUrl in $Feed) {
+        $parsedFeed = $null
+        if (-not [Uri]::TryCreate($feedUrl, [UriKind]::Absolute, [ref]$parsedFeed) -or $parsedFeed.Scheme -ne "https") {
+            throw "RSS/Atom feed harus menggunakan URL HTTPS: $feedUrl"
+        }
+        $actionParts += ('"' + $feedUrl + '"')
+    }
+}
+$actionArguments = $actionParts -join " "
+
+$action = New-ScheduledTaskAction -Execute $powerShell -Argument $actionArguments -WorkingDirectory $backendRoot
+$trigger = New-ScheduledTaskTrigger -AtLogOn -User $identity
+$principal = New-ScheduledTaskPrincipal -UserId $identity -LogonType Interactive -RunLevel Limited
+$settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -RestartCount 3 -RestartInterval (New-TimeSpan -Minutes 5) -ExecutionTimeLimit ([TimeSpan]::Zero) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -MultipleInstances IgnoreNew
+
+Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Description "NewbieStocks Market Intelligence scheduler (17:00 collection, 20:45 WIB publication)." -Force | Out-Null
+Write-Host "Task terdaftar: $TaskName"
+Write-Host "Pemicu: saat akun Windows ini login. Task berjalan selama sesi login."
+Write-Host "Log: $(Join-Path $backendRoot 'logs\market-intelligence-scheduler.log')"
+Write-Host "Catatan: Yahoo Finance tidak diaktifkan. Tanpa sumber harga yang diizinkan, emiten tanpa data akan tetap NO SIGNAL."
+
+if ($StartNow) {
+    Start-ScheduledTask -TaskName $TaskName
+    Write-Host "Task dimulai. Periksa log untuk status proses."
+}
+) { throw "Kode saham Api.co.id tidak valid: $symbol" }
+        $actionParts += ('"' + $symbol.ToUpperInvariant() + '"')
+    }
+    $actionParts += @("-ApiMaxPages", [string]$ApiMaxPages)
+}
 if ($Feed.Count -gt 0) {
     $actionParts += "-Feed"
     foreach ($feedUrl in $Feed) {
