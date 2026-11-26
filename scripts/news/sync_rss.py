@@ -10,6 +10,7 @@ from urllib.parse import urlsplit
 import httpx
 from defusedxml import ElementTree
 from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
 
 from app.db.connection import get_engine
 
@@ -157,7 +158,7 @@ def main():
             total_valid += valid
             total_inserted += inserted
             print(f"{url} [{provider}]: {inserted} artikel baru; {valid} valid.")
-        except (httpx.HTTPError, ValueError, OSError, ElementTree.ParseError) as exc:
+        except (httpx.HTTPError, ValueError, OSError, ElementTree.ParseError, SQLAlchemyError) as exc:
             failures.append(url)
             print(f"{url}: gagal ({type(exc).__name__}).", file=sys.stderr)
     print(f"Selesai: {total_inserted} artikel baru dari {total_valid} headline valid; feed gagal={len(failures)}.")
