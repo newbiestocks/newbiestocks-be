@@ -798,4 +798,11 @@ runtime and tests.
 - Memperbaiki runbook agar pemeriksaan pasca-migrasi mengharapkan revision `029_market_sync_checkpoint`, bukan revision 027.
 - Memperbaiki dokumentasi batas kuota agar memakai nama environment yang benar, misalnya `DEVELOPMENT_API_CO_ID_MONTHLY_HIT_LIMIT`, sesuai loader konfigurasi yang memakai prefix environment.
 - Mendokumentasikan bahwa kalender saat ini adalah impor event manual, bukan kalender sesi resmi IDX; data makro/regulasi otomatis, aksi korporasi, harga seluruh emiten, dan ML produksi tetap bergantung pada sumber berizin, data aktual, atau validasi yang belum dilakukan.
-- Branch backend tetap terpisah dari `main`; tidak ada merge, PR, migrasi database, test, build, lint, training, atau backtest yang dijalankan dalam pekerjaan ini.
+- Pada saat catatan audit ini dibuat, branch backend masih terpisah dari `main`; migrasi database, test, build, lint, training, dan backtest belum dijalankan.
+
+
+## 2026-11-26 — Rekonsiliasi branch main sebelum merge
+
+- Mempertahankan workbook `data/import/Ringkasan Saham-20261125.xlsx` yang diunggah ke `main`.
+- Mempertahankan panduan backend terbaru yang menjalankan `main.py` pada port 8000.
+- Menggabungkan histori perubahan backend dan main dalam satu merge commit; tidak menjalankan migrasi atau sinkronisasi data.
