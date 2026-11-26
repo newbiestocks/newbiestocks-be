@@ -788,3 +788,14 @@ runtime and tests.
 - Semua skrip scheduler bersifat source-only. Tidak ada task yang didaftarkan atau dijalankan pada komputer pengguna.
 - File: `scripts/windows/register_market_intelligence_task.ps1`, `scripts/windows/run_market_intelligence_scheduler.ps1`, `scripts/windows/register_news_worker_task.ps1`, `scripts/windows/run_news_worker.ps1`, `scripts/windows/unregister_news_worker_task.ps1`, `docs/news-source-catalog.md`.
 - PowerShell belum dieksekusi atau diuji.
+
+
+## 2026-11-26 — Audit akhir source code: kuota, pagination, kalender, dan dokumentasi
+
+- Memperketat resume checkpoint pagination agar cursor hanya digunakan kembali ketika mode sinkronisasi, rentang tanggal, status penggunaan `--from`, dan nilai `--recheck-days` sama dengan permintaan sebelumnya. Migration `029_market_sync_checkpoint` menyimpan nilai overlap.
+- Memperbaiki importer kalender: validasi seluruh CSV dilakukan sebelum transaksi, kolom wajib/asing diperiksa, URL provenance dibatasi HTTP(S), timestamp wajib memiliki zona waktu, duplikasi dalam file dilewati, batas 10.000 peristiwa, dan opsi `--dry-run` tidak membuka koneksi database.
+- Memperbaiki path script pada tes importer kalender dan menambahkan pemeriksaan bahwa dry-run tidak menulis data. Tes tidak dijalankan sesuai instruksi penundaan verifikasi.
+- Memperbaiki runbook agar pemeriksaan pasca-migrasi mengharapkan revision `029_market_sync_checkpoint`, bukan revision 027.
+- Memperbaiki dokumentasi batas kuota agar memakai nama environment yang benar, misalnya `DEVELOPMENT_API_CO_ID_MONTHLY_HIT_LIMIT`, sesuai loader konfigurasi yang memakai prefix environment.
+- Mendokumentasikan bahwa kalender saat ini adalah impor event manual, bukan kalender sesi resmi IDX; data makro/regulasi otomatis, aksi korporasi, harga seluruh emiten, dan ML produksi tetap bergantung pada sumber berizin, data aktual, atau validasi yang belum dilakukan.
+- Branch backend tetap terpisah dari `main`; tidak ada merge, PR, migrasi database, test, build, lint, training, atau backtest yang dijalankan dalam pekerjaan ini.
