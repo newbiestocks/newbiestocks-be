@@ -65,7 +65,7 @@ def run_symbol(symbol, source, max_pages, allow_yahoo, retries, retry_delay, tim
                 "exit_code": None,
                 "timed_out": True,
                 "stdout": stdout[-4000:],
-                "stderr": (stderr + f"\\nTimeout after {timeout_seconds} seconds")[-4000:],
+                "stderr": (stderr + f"\nTimeout after {timeout_seconds} seconds")[-4000:],
             })
         except OSError as exc:
             attempts.append({
