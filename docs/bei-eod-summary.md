@@ -19,3 +19,29 @@ Available fields are stored independently: high, low, close, change value, volum
 - Dashboard must label this data `BEI EOD` and show market date and fetched_at/freshness.
 - Existing recap schedules and calculations are out of scope and must remain unchanged.
 - Do not describe this dataset as realtime or 15-minute delayed.
+
+## Operator workflow
+
+1. Download the official BEI ringkasan saham file manually and keep the original file unchanged for audit.
+2. Validate the file first; this command must not write to PostgreSQL:
+
+```bash
+python -m scripts.market.import_bei_eod_summary "data/import/Ringkasan Saham-YYYYMMDD.xlsx" --dry-run
+```
+
+3. Review the valid/rejected row counts and sample rejected-row reasons. Do not proceed if the workbook headers or market date are not recognized.
+4. Apply database migrations from the backend repository root:
+
+```bash
+alembic upgrade head
+```
+
+5. Import only after a successful dry-run and migration:
+
+```bash
+python -m scripts.market.import_bei_eod_summary "data/import/Ringkasan Saham-YYYYMMDD.xlsx"
+```
+
+If the workbook has no trade-date column, pass the date explicitly with `--date YYYY-MM-DD`. The importer accepts CSV, XLSX, and XLSM; CSV delimiters comma, semicolon, tab, and pipe are detected. It requires a close price, validates high/low/close consistency, and only accepts source URLs on the official `idx.co.id` domain.
+
+Never run the write import against production until the operator has reviewed the source file and dry-run output. The migration and import are intentionally separate operations.
