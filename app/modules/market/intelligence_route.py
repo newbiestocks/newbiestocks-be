@@ -37,6 +37,17 @@ def get_symbol_signal(
         raise HTTPException(404, "Sinyal belum tersedia untuk simbol dan tanggal tersebut")
     return {"data": selected}
 
+@router.get("/market-regime")
+def get_market_regime(
+    signal_date: date | None = None,
+    source: str = Query("api.co.id", min_length=1, max_length=100),
+    newbiestock_session: str | None = Cookie(default=None),
+):
+    """Breadth pasar dan kekuatan sektor dari data tersimpan, tanpa memanggil provider."""
+    service.authorize(newbiestock_session)
+    return {"data": intelligence.market_regime(signal_date, source)}
+
+
 @router.get("/coverage")
 def get_market_coverage(
     signal_date: date | None = None,
