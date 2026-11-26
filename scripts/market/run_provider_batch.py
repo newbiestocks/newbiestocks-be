@@ -6,6 +6,7 @@ single provider failure does not prevent later symbols from being attempted.
 """
 import argparse
 import json
+import re
 import subprocess
 import sys
 import time
@@ -92,6 +93,8 @@ def main():
                         help="Opt-in Yahoo untuk riset/personal; bukan sumber resmi atau feed redistribusi.")
     parser.add_argument("--max-symbols", type=int, default=0,
                         help="Batasi jumlah ticker untuk uji coba; 0 berarti semua simbol file.")
+    parser.add_argument("--expected-symbol-count", type=int,
+                        help="Jumlah emiten aktif yang diharapkan; hentikan proses jika universe berubah.")
     parser.add_argument("--max-pages", type=int, default=1)
     parser.add_argument("--retries", type=int, default=2)
     parser.add_argument("--retry-delay-seconds", type=float, default=5.0)
@@ -111,6 +114,8 @@ def main():
         parser.error("--max-pages harus 1–20")
     if args.max_symbols < 0 or args.retries < 0 or args.retry_delay_seconds < 0 or args.pause_seconds < 0 or args.symbol_timeout_seconds <= 0:
         parser.error("Batas simbol, retry, dan jeda tidak boleh negatif")
+    if args.expected_symbol_count is not None and args.expected_symbol_count <= 0:
+        parser.error("--expected-symbol-count harus lebih besar dari nol")
 
     try:
         symbols = read_symbols(args.universe_file) if args.universe_file else read_active_symbols()
@@ -118,6 +123,18 @@ def main():
         parser.error(f"Universe emiten tidak dapat dibaca: {exc}")
     if not symbols:
         parser.error("Universe kosong. Impor master emiten resmi terlebih dahulu.")
+    universe_count = len(symbols)
+    if args.expected_symbol_count is not None and universe_count != args.expected_symbol_count:
+        parser.error(
+            f"Jumlah universe berubah: ditemukan {universe_count}, "
+            f"diharapkan {args.expected_symbol_count}. Periksa master emiten sebelum sync."
+        )
+    normalized_symbols = [str(symbol).strip().upper() for symbol in symbols]
+    if any(not re.fullmatch(r"[A-Z0-9.-]{1,20}", symbol) for symbol in normalized_symbols):
+        parser.error("Universe berisi kode emiten kosong atau berformat tidak valid.")
+    if len(set(normalized_symbols)) != len(normalized_symbols):
+        parser.error("Universe berisi kode emiten duplikat; perbaiki master sebelum sync.")
+    symbols = normalized_symbols
     if args.max_symbols:
         symbols = symbols[:args.max_symbols]
     results = []
@@ -144,6 +161,9 @@ def main():
         "finished_at": datetime.now(timezone.utc).isoformat(),
         "source": args.source,
         "universe": universe_label,
+        "universe_count": universe_count,
+        "selected_count": total,
+        "expected_symbol_count": args.expected_symbol_count,
         "total": total,
         "succeeded": succeeded,
         "failed": failed,
