@@ -125,21 +125,22 @@ def test_screener_filters_without_fabricating_missing_indicators():
             conn.execute(text('DELETE FROM market_close WHERE source=:source'), {'source':source})
             conn.execute(text('DELETE FROM mst_user WHERE email=:email'), {'email':email})
 
-def test_read_official_issuer_csv_imports_name_and_listing_board(tmp_path):
+def test_read_official_issuer_csv_imports_all_available_master_fields(tmp_path):
+    from datetime import date
     from scripts.market.sync_free_universe import read_issuers
 
     csv_path = tmp_path / "idx-universe.csv"
     csv_path.write_text(
-        "Kode,Nama Perusahaan,Papan Pencatatan\\n"
-        "BBCA,Bank Central Asia Tbk,Utama\\n"
-        "BBRI,Bank Rakyat Indonesia Tbk,Utama\\n"
-        "BBCA,,\\n",
+        "Kode,Nama Perusahaan,Tanggal Pencatatan,Saham,Papan Pencatatan\\n"
+        "BBCA,Bank Central Asia Tbk,31 Mei 2000,24.655.010.000,Utama\\n"
+        "BBRI,Bank Rakyat Indonesia Tbk,10 Nov 2003,151.559.999.999,Utama\\n"
+        "BBCA,,,,\\n",
         encoding="utf-8",
     )
     issuers = read_issuers(csv_path)
     assert issuers == [
-        {"symbol": "BBCA", "issuer_name": "Bank Central Asia Tbk", "listing_board": "Utama"},
-        {"symbol": "BBRI", "issuer_name": "Bank Rakyat Indonesia Tbk", "listing_board": "Utama"},
+        {"symbol": "BBCA", "issuer_name": "Bank Central Asia Tbk", "listing_board": "Utama", "listing_date": date(2000, 5, 31), "listed_shares": 24655010000},
+        {"symbol": "BBRI", "issuer_name": "Bank Rakyat Indonesia Tbk", "listing_board": "Utama", "listing_date": date(2003, 11, 10), "listed_shares": 151559999999},
     ]
 
 
