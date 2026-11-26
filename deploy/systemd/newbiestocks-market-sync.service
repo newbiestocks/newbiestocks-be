@@ -9,8 +9,8 @@ User=newbiestocks
 Group=newbiestocks
 WorkingDirectory=/opt/newbiestocks/newbiestocks-be
 EnvironmentFile=/etc/newbiestocks/market-sync.env
-# API.co.id is explicitly enabled here; deploy only after credentials, quota,
-# provider terms, and the active issuer universe have been verified.
+# Provider, schedule, and batch options are loaded from the persisted global
+# configuration; credentials remain in the host-only environment file.
 ExecStart=/usr/bin/flock -n /run/lock/newbiestocks-market-sync.lock /opt/newbiestocks/newbiestocks-be/.venv/bin/python -m scripts.market.run_configured_provider_sync
 TimeoutStartSec=6h
 NoNewPrivileges=true
