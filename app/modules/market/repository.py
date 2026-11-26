@@ -5,7 +5,7 @@ from app.db.connection import get_engine
 
 def latest(limit, offset):
     with get_engine().connect() as connection:
-        rows = connection.execute(text("""SELECT symbol, market_date, close_price, source, source_timestamp, fetched_at, data_status FROM (SELECT *, row_number() OVER (PARTITION BY symbol, source ORDER BY market_date DESC, id DESC) AS rn FROM market_close) latest WHERE rn=1 ORDER BY symbol, source LIMIT :limit OFFSET :offset"""), {"limit": limit, "offset": offset}).mappings().all()
+        rows = connection.execute(text("""SELECT symbol, market_date, close_price, volume, source, source_timestamp, fetched_at, data_status FROM (SELECT *, row_number() OVER (PARTITION BY symbol, source ORDER BY market_date DESC, id DESC) AS rn FROM market_close) latest WHERE rn=1 ORDER BY volume DESC NULLS LAST, symbol, source LIMIT :limit OFFSET :offset"""), {"limit": limit, "offset": offset}).mappings().all()
         return [{**dict(row), "close_price": str(row["close_price"])} for row in rows]
 
 
