@@ -56,7 +56,8 @@ def update_market_sync_config(
     nullable_fields = {"expected_symbol_count"}
     invalid_nulls = [key for key, value in changes.items() if value is None and key not in nullable_fields]
     if invalid_nulls:
-        raise HTTPException(422, f"Field tidak boleh kosong: {\", \".join(invalid_nulls)}")
+        detail = ", ".join(invalid_nulls)
+        raise HTTPException(422, f"Field tidak boleh kosong: {detail}")
     if "schedule_time" in changes and changes["schedule_time"] is not None:
         changes["schedule_time"] = changes["schedule_time"]
     return {"data": repository.update_config(actor, changes)}
