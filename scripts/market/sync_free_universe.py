@@ -72,7 +72,8 @@ def main():
     if not symbols:
         parser.error("Tidak ada kode saham valid pada file universe.")
 
-    print(f"Universe CSV: {args.csv_file}; {len(all_symbols)} simbol aktif; diproses={len(symbols)}; provider=yahoo.finance; mode=EOD historis.")
+    price_mode = "dilewati (universe-only)" if args.universe_only else "yahoo.finance (personal/riset opt-in)"
+    print(f"Universe CSV: {args.csv_file}; {len(all_symbols)} simbol aktif; diproses={len(symbols)}; harga={price_mode}; mode=EOD historis.")
     if args.dry_run:
         print(", ".join(symbols))
         return
