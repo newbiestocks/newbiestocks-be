@@ -898,3 +898,11 @@ runtime and tests.
 - File diubah: `.github/workflows/bei-eod-ci.yml` dan `docs/DEVELOPMENT_LOG.md`. Tidak ada perubahan schema, database lokal/production, provider, atau scheduler.
 - Hasil test belum tersedia pada saat perubahan ini dicatat; harus menunggu GitHub Actions untuk commit ini. Frontend CI saat ini tetap menjalankan instalasi dependensi dan production build saja; belum ada runner test komponen/browser di repository, sehingga interaksi UI trailing stop belum tervalidasi otomatis.
 - Berikutnya: periksa hasil Backend CI, lalu tentukan strategi test frontend tanpa menambah dependency atau mengubah lockfile secara tidak terverifikasi.
+
+
+## 2026-11-26 — Redaksi diagnostik provider dan regresi backend penuh
+
+- Audit menemukan runner batch menyimpan potongan mentah stdout/stderr subprocess provider ke laporan JSON, bertentangan dengan perlindungan diagnostik yang sudah ada.
+- Mengubah laporan agar hanya menyimpan diagnostik allowlist dari `provider_diagnostic`: output mentah tidak disimpan, kode HTTP yang berguna untuk diagnosis tetap dipertahankan. Berlaku untuk proses normal, timeout, dan kegagalan peluncuran subprocess.
+- Memperluas Backend CI agar menjalankan seluruh `pytest -q` setelah `alembic upgrade head`, sehingga cakupan tidak terbatas pada importer dan trailing stop.
+- Validasi perubahan menunggu GitHub Actions pada commit ini. Tidak menjalankan provider, tidak memakai API key/kuota, dan tidak mengaktifkan scheduler.

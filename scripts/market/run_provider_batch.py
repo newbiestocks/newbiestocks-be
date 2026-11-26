@@ -16,6 +16,7 @@ from pathlib import Path
 from sqlalchemy import text
 
 from app.db.connection import get_engine
+from app.core.redaction import provider_diagnostic
 from scripts.market.sync_free_universe import read_symbols
 
 API_SOURCE = "api.co.id"
@@ -48,8 +49,8 @@ def run_symbol(symbol, source, max_pages, allow_yahoo, retries, retry_delay, tim
             attempt_result = {
                 "attempt": attempt,
                 "exit_code": result.returncode,
-                "stdout": result.stdout[-4000:],
-                "stderr": result.stderr[-4000:],
+                "stdout": provider_diagnostic(result.stdout),
+                "stderr": provider_diagnostic(result.stderr),
             }
             attempts.append(attempt_result)
             if result.returncode == 0:
@@ -65,15 +66,15 @@ def run_symbol(symbol, source, max_pages, allow_yahoo, retries, retry_delay, tim
                 "attempt": attempt,
                 "exit_code": None,
                 "timed_out": True,
-                "stdout": stdout[-4000:],
-                "stderr": (stderr + f"\nTimeout after {timeout_seconds} seconds")[-4000:],
+                "stdout": provider_diagnostic(stdout),
+                "stderr": provider_diagnostic(stderr + f"\nTimeout after {timeout_seconds} seconds"),
             })
         except OSError as exc:
             attempts.append({
                 "attempt": attempt,
                 "exit_code": None,
                 "stdout": "",
-                "stderr": str(exc)[-4000:],
+                "stderr": provider_diagnostic(str(exc)),
             })
         if attempt <= retries:
             time.sleep(retry_delay * attempt)
