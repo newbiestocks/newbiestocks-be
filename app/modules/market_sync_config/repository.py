@@ -54,10 +54,10 @@ def update_config(actor_id, changes):
             raise HTTPException(503, "Konfigurasi sinkronisasi belum diinisialisasi")
         merged = dict(previous)
         merged.update(changes)
-        if merged["provider"] == "api.co.id" and not merged["api_co_id_enabled"]:
-            merged["enabled"] = False
-        if merged["provider"] == "yahoo.finance" and not merged["yahoo_enabled"]:
-            merged["enabled"] = False
+        if merged["enabled"] and merged["provider"] == "api.co.id" and not merged["api_co_id_enabled"]:
+            raise HTTPException(422, "Aktifkan persetujuan API.co.id sebelum mengaktifkan sinkronisasi.")
+        if merged["enabled"] and merged["provider"] == "yahoo.finance" and not merged["yahoo_enabled"]:
+            raise HTTPException(422, "Aktifkan opt-in Yahoo sebelum mengaktifkan sinkronisasi.")
         assignments = ", ".join(f"{key}=:{key}" for key in _FIELDS if key in changes or key == "enabled")
         params = {key: merged[key] for key in _FIELDS}
         params["actor_id"] = actor_id
