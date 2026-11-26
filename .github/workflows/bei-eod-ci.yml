@@ -1,9 +1,6 @@
 name: Backend CI
 
 on:
-  push:
-    branches:
-      - feat/bei-eod-summary
   pull_request:
 
 permissions:
@@ -30,3 +27,5 @@ jobs:
           pip install python-dotenv
       - name: Run importer unit tests
         run: pytest -q tests/test_bei_eod_import.py
+      - name: Dry-run the checked-in official BEI workbook
+        run: python -m scripts.market.import_bei_eod_summary "data/import/Ringkasan Saham-20261125.xlsx" --dry-run
