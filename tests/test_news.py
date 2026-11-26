@@ -92,3 +92,21 @@ def test_news_issuer_ticker_matching_uses_token_boundaries():
     from app.modules.news.intelligence import tag_issuers
     issuers = [{"symbol": "A", "issuer_name": "Alpha Example Corporation"}]
     assert tag_issuers("AA shares rise", issuers) == []
+
+def test_news_context_aggregates_unique_headlines_per_issuer_and_preserves_missing():
+    from app.modules.news.intelligence import aggregate_issuer_sentiment
+
+    articles = [
+        {"title": "BBCA laba meningkat", "sentiment": "positive", "sentiment_score": 0.5,
+         "issuer_tags": [{"symbol": "BBCA"}]},
+        {"title": "  bbca   LABA meningkat ", "sentiment": "positive", "sentiment_score": 0.5,
+         "issuer_tags": [{"symbol": "BBCA"}]},
+        {"title": "BBCA saham anjlok", "sentiment": "negative", "sentiment_score": -0.5,
+         "issuer_tags": [{"symbol": "BBCA"}]},
+    ]
+    result = aggregate_issuer_sentiment(articles, {"BBCA", "BBRI"})
+    assert result["BBCA"]["article_count"] == 2
+    assert result["BBCA"]["positive_count"] == 1
+    assert result["BBCA"]["negative_count"] == 1
+    assert result["BBCA"]["sentiment_score"] == 0
+    assert "BBRI" not in result
