@@ -49,6 +49,9 @@ def test_import_and_market_permissions(tmp_path):
             indicator = client.get('/api/v1/stocks/BBCA/indicators', params={'source': source})
             assert indicator.status_code == 200
             assert indicator.json()['data']['averages'] == {'sma_5': '9125.500000', 'sma_20': None, 'sma_50': None, 'sma_200': None}
+            market_regime = client.get('/api/v1/market-intelligence/market-regime')
+            assert market_regime.status_code == 200
+            assert {'regime', 'advancers', 'decliners', 'sectors'} <= market_regime.json()['data'].keys()
             coverage = client.get('/api/v1/market-intelligence/coverage')
             assert coverage.status_code == 200
             assert {'universe_total', 'price_covered_symbols', 'fresh_price_symbols', 'sources'} <= coverage.json()['data'].keys()
@@ -62,6 +65,7 @@ def test_import_and_market_permissions(tmp_path):
             assert client.get('/api/v1/market/overview').status_code == 403
             assert client.get('/api/v1/stocks/BBCA/prices').status_code == 403
             assert client.get('/api/v1/market-intelligence/coverage').status_code == 403
+            assert client.get('/api/v1/market-intelligence/market-regime').status_code == 403
             assert client.get('/api/v1/system/data-status').status_code == 403
     finally:
         with engine.begin() as connection:
