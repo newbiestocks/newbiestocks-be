@@ -73,34 +73,6 @@ def load_market_news_contexts(symbols, as_of, lookback_days=7):
             WHERE u.is_active=TRUE AND u.symbol=ANY(:symbols)"""),
             {"as_of": as_of, "end_at": end_at, "symbols": list(selected)}).mappings().all()
     enriched = enrich_headlines([dict(row) for row in articles], [dict(row) for row in issuers])
-    buckets = {}
-    seen_titles = set()
-    for article in enriched:
-        normalized_title = " ".join(str(article.get("title") or "").casefold().split())
-        score = article.get("sentiment_score")
-        if score is None:
-            continue
-        for tag in article.get("issuer_tags", []):
-            symbol = tag.get("symbol")
-            if symbol not in selected:
-                continue
-            dedupe_key = (symbol, normalized_title)
-            if dedupe_key in seen_titles:
-                continue
-            seen_titles.add(dedupe_key)
-            bucket = buckets.setdefault(symbol, {"scores": [], "positive": 0, "negative": 0, "neutral": 0})
-            bucket["scores"].append(float(score))
-            if article.get("sentiment") in bucket:
-                bucket[article["sentiment"]] += 1
-    return {
-        symbol: {
-            "article_count": len(bucket["scores"]),
-            "sentiment_score": sum(bucket["scores"]) / len(bucket["scores"]),
-            "positive_count": bucket["positive"],
-            "negative_count": bucket["negative"],
-            "neutral_count": bucket["neutral"],
-            "lookback_days": lookback_days,
-        }
-        for symbol, bucket in buckets.items() if bucket["scores"]
-    }
+    from app.modules.news.intelligence import aggregate_issuer_sentiment
+    return aggregate_issuer_sentiment(enriched, selected, lookback_days)
 
