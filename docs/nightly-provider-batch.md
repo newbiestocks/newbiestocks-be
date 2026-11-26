@@ -3,17 +3,26 @@
 ## Purpose
 
 `scripts.market.run_provider_batch` runs incremental OHLCV sync one ticker at a
-time. This isolates provider failures: a failed ticker is retried and recorded,
-then the runner continues with the next ticker. A JSON report records every
-ticker, attempt, exit code, and bounded stdout/stderr excerpts.
+time. By default it reads the already-imported active issuer universe from
+`idx_issuer_universe` in PostgreSQL, so a nightly run does not require an
+operator to provide a CSV/XLSX file each time. An optional current official
+CSV/XLSX file can override the database universe for a controlled import run.
+
+The runner isolates provider failures: a failed ticker is retried and recorded,
+then the runner continues with the next ticker. A JSON report records the
+universe used, every ticker, attempt, exit code, and bounded stdout/stderr
+excerpts.
 
 The runner reuses `scripts.market.sync_market`; it does not create synthetic
 prices, change the BEI EOD table, or modify recap schedules/calculations.
 
 ## Safety defaults
 
-- API.co.id is not enabled by this runner implicitly. An operator must pass
-  `--enable-api-co-id` for each run after checking the provider's current quota.
+- The persisted universe is read-only for this runner; only rows marked
+  `is_active = TRUE` are selected.
+- API.co.id is not enabled implicitly. An operator must pass
+  `--enable-api-co-id` for each run after checking provider credentials,
+  current quota, and terms.
 - Yahoo requires `--allow-unofficial-yahoo` and is intended only for personal
   research; review the provider's terms before use.
 - Each ticker is invoked separately. The runner does not bypass the existing
@@ -22,24 +31,31 @@ prices, change the BEI EOD table, or modify recap schedules/calculations.
 - The report is operational evidence, not proof that every issuer traded or
   that a provider returned a fresh bar for the current session.
 
-## Dry, limited validation
+## Limited validation
 
-Use an authorized and current issuer-universe file. Start with a small sample:
+Start with a small sample against the database-backed universe:
 
 ```bash
-python -m scripts.market.run_provider_batch data/import/idx-issuer-universe.csv \
+python -m scripts.market.run_provider_batch \
   --source api.co.id --enable-api-co-id --max-symbols 5 --retries 1
 ```
 
 Only after confirming API.co.id credentials, terms, and available quota should
-an operator omit `--max-symbols` to process the entire file. Keep the default
-one-page limit unless quota and provider pagination requirements have been
-reviewed.
+an operator omit `--max-symbols` to process the full active universe. Keep the
+default one-page limit unless quota and provider pagination requirements have
+been reviewed.
+
+An explicit official file may be supplied as the first positional argument:
+
+```bash
+python -m scripts.market.run_provider_batch data/import/idx-issuer-universe.csv \
+  --source api.co.id --enable-api-co-id --max-symbols 5
+```
 
 Yahoo research-only example:
 
 ```bash
-python -m scripts.market.run_provider_batch data/import/idx-issuer-universe.csv \
+python -m scripts.market.run_provider_batch \
   --source yahoo.finance --allow-unofficial-yahoo --max-symbols 5
 ```
 
@@ -47,10 +63,10 @@ python -m scripts.market.run_provider_batch data/import/idx-issuer-universe.csv 
 
 Run this command from the backend environment using the host's existing
 scheduler (systemd timer, cron, or Windows Task Scheduler) after the market
-session. Do not schedule it in GitHub Actions against production databases.
-Ensure only one batch run is active at a time; the existing per-provider worker
-lock remains relevant to the legacy worker, while deployment-level single
-instance scheduling is still required for this batch runner.
+session. The database-backed universe removes the need to pass an issuer file
+to every scheduled run. Do not schedule it in GitHub Actions against production
+databases. Ensure only one batch run is active at a time; deployment-level
+single-instance scheduling is required for this runner.
 
 ## Remaining external dependency
 
