@@ -42,6 +42,6 @@ jobs:
       - name: Run importer unit tests
         run: pytest -q tests/test_bei_eod_import.py
       - name: Dry-run the checked-in official BEI workbook
-        run: python -m scripts.market.import_bei_eod_summary "data/import/Ringkasan Saham-20261125.xlsx" --dry-run
+        run: python -m scripts.market.import_bei_eod_summary "data/import/Ringkasan Saham-20261125.xlsx" --date 2026-11-25 --dry-run
       - name: Validate database migration chain through BEI EOD
         run: alembic upgrade 031_bei_eod_summary
