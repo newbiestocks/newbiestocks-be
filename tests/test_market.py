@@ -116,3 +116,55 @@ def test_screener_filters_without_fabricating_missing_indicators():
         with engine.begin() as conn:
             conn.execute(text('DELETE FROM market_close WHERE source=:source'), {'source':source})
             conn.execute(text('DELETE FROM mst_user WHERE email=:email'), {'email':email})
+
+def test_read_official_issuer_csv_imports_name_and_listing_board(tmp_path):
+    from scripts.market.sync_free_universe import read_issuers
+
+    csv_path = tmp_path / "idx-universe.csv"
+    csv_path.write_text(
+        "Kode,Nama Perusahaan,Papan Pencatatan\\n"
+        "BBCA,Bank Central Asia Tbk,Utama\\n"
+        "BBRI,Bank Rakyat Indonesia Tbk,Utama\\n"
+        "BBCA,,\\n",
+        encoding="utf-8",
+    )
+    issuers = read_issuers(csv_path)
+    assert issuers == [
+        {"symbol": "BBCA", "issuer_name": "Bank Central Asia Tbk", "listing_board": "Utama"},
+        {"symbol": "BBRI", "issuer_name": "Bank Rakyat Indonesia Tbk", "listing_board": "Utama"},
+    ]
+
+
+def test_technical_heuristic_does_not_publish_uncalibrated_confidence(monkeypatch):
+    from datetime import date, datetime, timezone
+    from decimal import Decimal
+    from zoneinfo import ZoneInfo
+    from app.modules.market import intelligence, repository, service
+
+    market_date = datetime.now(ZoneInfo("Asia/Jakarta")).date()
+    rows = [{
+        "symbol": "BBCA",
+        "source": "test-source",
+        "market_date": market_date,
+        "close_price": Decimal("120"),
+        "source_timestamp": datetime.now(timezone.utc),
+    } for _ in range(60)]
+    snapshot = {
+        "close_price": Decimal("120"),
+        "sma_20": Decimal("110"),
+        "sma_50": Decimal("100"),
+        "rsi_14": Decimal("60"),
+        "macd_histogram": Decimal("1"),
+        "volume_ratio_20": Decimal("1.3"),
+        "previous_20_high": Decimal("115"),
+    }
+    monkeypatch.setattr(repository, "recent_closes", lambda symbol, source, limit=250: rows)
+    monkeypatch.setattr(repository, "available_sources", lambda category: [])
+    monkeypatch.setattr(service, "calculate_indicator_snapshot", lambda data: snapshot)
+    monkeypatch.setattr(service, "fundamental_score", lambda symbol, source, as_of: {"scores": []})
+
+    result = intelligence.evaluate_symbol("BBCA", "test-source", market_date)
+    assert result["signal"] == "BUY"
+    assert result["score"] == Decimal("100.00")
+    assert result["confidence"] is None
+    assert any("bukan probabilitas" in note for note in result["risk_notes"])
