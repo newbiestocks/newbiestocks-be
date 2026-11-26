@@ -37,6 +37,9 @@ def validate_report(report, max_age_minutes, now=None):
         universe_count = report.get("universe_count")
         if not isinstance(universe_count, int) or universe_count < len(results):
             errors.append("universe_count is invalid or smaller than selected results")
+        expected_count = report.get("expected_symbol_count")
+        if expected_count is not None and universe_count != expected_count:
+            errors.append("universe_count does not match expected_symbol_count")
     if report.get("succeeded") != actual_succeeded:
         errors.append("succeeded count does not match results")
     if report.get("failed") != actual_failed:
