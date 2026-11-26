@@ -54,7 +54,9 @@ def calculate_trading_plan(rows, entry_price, peak_price=None):
         if stop <= 0:
             raise ValueError("Risiko ATR terlalu besar dibanding entry; rencana tidak dapat dihitung.")
         trailing_distance = atr * Decimal("2")
-        trailing_stop = max(stop, peak - trailing_distance)
+        activation_price = entry + risk_per_share
+        # Trailing only becomes active after price reaches the activation level.
+        trailing_stop = max(stop, peak - trailing_distance) if peak >= activation_price else stop
         quant = lambda value: value.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
         return {
             "entry_price": quant(entry),
@@ -69,11 +71,11 @@ def calculate_trading_plan(rows, entry_price, peak_price=None):
             },
             "trailing_stop": {
                 "initial": quant(stop),
-                "activation_price": quant(entry + risk_per_share),
+                "activation_price": quant(activation_price),
                 "distance": quant(trailing_distance),
                 "current": quant(trailing_stop),
                 "reference_peak": quant(peak),
-                "formula": "max(stop_loss, peak_price - 2 x ATR14)",
+                "formula": "stop_loss until activation; then max(stop_loss, peak_price - 2 x ATR14)",
             },
             "method": "atr14_two_times_with_three_percent_minimum_v1",
             "market_date": rows[0].get("market_date") if rows else None,
