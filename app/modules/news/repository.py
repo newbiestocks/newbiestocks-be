@@ -51,7 +51,7 @@ def load_market_news_contexts(symbols, as_of, lookback_days=7):
         return {}
     days = max(1, min(int(lookback_days), 30))
     wib = ZoneInfo("Asia/Jakarta")
-    start_at = datetime.combine(as_of - timedelta(days=days), time.min, tzinfo=wib).astimezone(timezone.utc)
+    start_at = datetime.combine(as_of - timedelta(days=days - 1), time.min, tzinfo=wib).astimezone(timezone.utc)
     end_at = datetime.combine(as_of + timedelta(days=1), time.min, tzinfo=wib).astimezone(timezone.utc)
     with get_engine().connect() as connection:
         articles = connection.execute(text("""SELECT id,url,title,publisher,language,source_country,provider,
