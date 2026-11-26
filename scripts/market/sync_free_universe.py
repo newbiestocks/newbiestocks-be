@@ -124,7 +124,7 @@ def main():
 
     succeeded, failed = 0, []
     for index, symbol in enumerate(symbols, start=1):
-        command = [sys.executable, "-m", "scripts.market.sync_market", symbol, "--source", "yahoo.finance"]
+        command = [sys.executable, "-m", "scripts.market.sync_market", symbol, "--source", "yahoo.finance", "--allow-unofficial-yahoo"]
         start_date = args.start
         if not start_date:
             with get_engine().connect() as connection:
