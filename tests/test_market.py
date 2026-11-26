@@ -421,6 +421,35 @@ def test_api_co_id_quota_month_uses_calendar_month_boundary():
     assert current_usage_month(date(2026, 12, 1)) == date(2026, 12, 1)
 
 
+def test_market_sync_checkpoint_matches_all_resume_options():
+    from datetime import date
+    from scripts.market.sync_market import checkpoint_matches
+
+    explicit = {
+        "incremental_mode": False,
+        "request_start": date(2026, 11, 1),
+        "request_end": date(2026, 11, 25),
+        "explicit_start_mode": True,
+        "recheck_days": None,
+    }
+    assert checkpoint_matches(explicit, False, date(2026, 11, 1), date(2026, 11, 25), 3)
+    assert not checkpoint_matches(explicit, False, None, date(2026, 11, 25), 3)
+    assert not checkpoint_matches(explicit, False, date(2026, 11, 2), date(2026, 11, 25), 3)
+    assert not checkpoint_matches(explicit, False, date(2026, 11, 1), date(2026, 11, 24), 3)
+
+    incremental = {
+        "incremental_mode": True,
+        "request_start": date(2026, 11, 23),
+        "request_end": date(2026, 11, 25),
+        "explicit_start_mode": False,
+        "recheck_days": 3,
+    }
+    assert checkpoint_matches(incremental, True, None, date(2026, 11, 25), 3)
+    assert not checkpoint_matches(incremental, True, None, date(2026, 11, 25), 5)
+    assert not checkpoint_matches(incremental, True, None, date(2026, 11, 26), 3)
+    assert not checkpoint_matches(incremental, False, None, date(2026, 11, 25), 3)
+
+
 def test_api_co_id_daily_pagination_resumes_from_saved_cursor(monkeypatch):
     from types import SimpleNamespace
     from app.modules.market.providers import api_co_id
