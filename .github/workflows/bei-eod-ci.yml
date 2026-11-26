@@ -39,6 +39,18 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
           pip install python-dotenv
+      - name: Inspect official workbook headers and sample rows
+        run: |
+          python - <<'PY'
+          from openpyxl import load_workbook
+          workbook = load_workbook("data/import/Ringkasan Saham-20261125.xlsx", read_only=True, data_only=True)
+          for sheet in workbook.worksheets:
+              print("WORKSHEET:", sheet.title)
+              for index, row in enumerate(sheet.iter_rows(min_row=1, max_row=12, values_only=True), start=1):
+                  if any(value is not None for value in row):
+                      print(index, row)
+          workbook.close()
+          PY
       - name: Run importer unit tests
         run: pytest -q tests/test_bei_eod_import.py tests/test_bei_eod_route.py
       - name: Dry-run the checked-in official BEI workbook
