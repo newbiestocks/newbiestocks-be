@@ -61,7 +61,7 @@ def load_market_news_contexts(symbols, as_of, lookback_days=7):
             LEFT JOIN LATERAL (
                 SELECT sector_code,sector_name FROM issuer_classification c
                 WHERE c.symbol=u.symbol AND c.classification_system='IDX-IC'
-                  AND c.review_status='approved' AND c.available_at <= now()
+                  AND c.review_status='approved' AND c.available_at < (:as_of + INTERVAL '1 day')
                   AND c.effective_from <= :as_of
                   AND (c.effective_to IS NULL OR c.effective_to >= :as_of)
                 ORDER BY c.effective_from DESC,c.reviewed_at DESC,c.id DESC LIMIT 1
@@ -70,7 +70,9 @@ def load_market_news_contexts(symbols, as_of, lookback_days=7):
             {"as_of": as_of, "symbols": list(selected)}).mappings().all()
     enriched = enrich_headlines([dict(row) for row in articles], [dict(row) for row in issuers])
     buckets = {}
+    seen_titles = set()
     for article in enriched:
+        normalized_title = " ".join(str(article.get("title") or "").casefold().split())
         score = article.get("sentiment_score")
         if score is None:
             continue
@@ -78,6 +80,10 @@ def load_market_news_contexts(symbols, as_of, lookback_days=7):
             symbol = tag.get("symbol")
             if symbol not in selected:
                 continue
+            dedupe_key = (symbol, normalized_title)
+            if dedupe_key in seen_titles:
+                continue
+            seen_titles.add(dedupe_key)
             bucket = buckets.setdefault(symbol, {"scores": [], "positive": 0, "negative": 0, "neutral": 0})
             bucket["scores"].append(float(score))
             if article.get("sentiment") in bucket:
