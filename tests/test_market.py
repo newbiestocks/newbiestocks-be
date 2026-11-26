@@ -262,3 +262,35 @@ def test_market_news_score_blend_uses_ten_percent_and_does_not_impute_missing_ne
         Decimal("80"), {"article_count": 1, "sentiment_score": 0.0}
     )
     assert neutral == Decimal("77.00")
+
+
+def test_atr_trading_plan_returns_consistent_risk_and_reward_levels():
+    from datetime import date
+    from decimal import Decimal
+    from app.modules.market.risk_management import calculate_atr, calculate_trading_plan
+
+    rows = []
+    for index in range(15):
+        rows.append({
+            "market_date": date(2026, 11, 26 - index),
+            "high_price": Decimal("105"),
+            "low_price": Decimal("95"),
+            "close_price": Decimal("100"),
+        })
+    atr = calculate_atr(rows)
+    assert atr == Decimal("10")
+    plan = calculate_trading_plan(rows, "100", "125")
+    assert plan["stop_loss"] == Decimal("80.00")
+    assert plan["take_profit"]["tp_1"] == Decimal("130.00")
+    assert plan["take_profit"]["tp_2"] == Decimal("140.00")
+    assert plan["take_profit"]["tp_3"] == Decimal("160.00")
+    assert plan["trailing_stop"]["current"] == Decimal("105.00")
+    assert plan["trailing_stop"]["activation_price"] == Decimal("120.00")
+
+
+def test_atr_trading_plan_rejects_invalid_entry_and_insufficient_history():
+    from app.modules.market.risk_management import calculate_trading_plan
+
+    assert calculate_trading_plan([], "100") is None
+    with pytest.raises(ValueError):
+        calculate_trading_plan([], "0")
