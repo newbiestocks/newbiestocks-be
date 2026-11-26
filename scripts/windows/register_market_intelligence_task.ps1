@@ -26,10 +26,21 @@ if (-not (Test-Path -LiteralPath $python -PathType Leaf)) {
     throw "Python virtual environment tidak ditemukan: $python"
 }
 
+foreach ($symbol in $ApiSymbol) {
+    if ($symbol -notmatch '^[A-Za-z0-9.^-]{1,16}$') {
+        throw "Kode saham Api.co.id tidak valid: $symbol"
+    }
+}
+foreach ($feedUrl in $Feed) {
+    $parsedFeed = $null
+    if (-not [Uri]::TryCreate($feedUrl, [UriKind]::Absolute, [ref]$parsedFeed) -or $parsedFeed.Scheme -ne "https") {
+        throw "RSS/Atom feed harus menggunakan URL HTTPS: $feedUrl"
+    }
+}
+
 $runner = Join-Path $PSScriptRoot "run_market_intelligence_scheduler.ps1"
 $powerShell = Join-Path $env:SystemRoot "System32\WindowsPowerShell\v1.0\powershell.exe"
 $identity = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
-
 $actionParts = @(
     "-NoProfile",
     "-ExecutionPolicy", "Bypass",
@@ -38,36 +49,8 @@ $actionParts = @(
     "-UniverseCsv", ('"' + $csvPath + '"')
 )
 if ($ApiSymbol.Count -gt 0) {
-    $actionParts += @("-ApiSymbol")
+    $actionParts += "-ApiSymbol"
     foreach ($symbol in $ApiSymbol) {
-        if ($symbol -notmatch '^[A-Za-z0-9.^-]{1,16}
-    $actionParts += "-Feed"
-    foreach ($feedUrl in $Feed) {
-        $parsedFeed = $null
-        if (-not [Uri]::TryCreate($feedUrl, [UriKind]::Absolute, [ref]$parsedFeed) -or $parsedFeed.Scheme -ne "https") {
-            throw "RSS/Atom feed harus menggunakan URL HTTPS: $feedUrl"
-        }
-        $actionParts += ('"' + $feedUrl + '"')
-    }
-}
-$actionArguments = $actionParts -join " "
-
-$action = New-ScheduledTaskAction -Execute $powerShell -Argument $actionArguments -WorkingDirectory $backendRoot
-$trigger = New-ScheduledTaskTrigger -AtLogOn -User $identity
-$principal = New-ScheduledTaskPrincipal -UserId $identity -LogonType Interactive -RunLevel Limited
-$settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -RestartCount 3 -RestartInterval (New-TimeSpan -Minutes 5) -ExecutionTimeLimit ([TimeSpan]::Zero) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -MultipleInstances IgnoreNew
-
-Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Description "NewbieStocks Market Intelligence scheduler (17:00 collection, 20:45 WIB publication)." -Force | Out-Null
-Write-Host "Task terdaftar: $TaskName"
-Write-Host "Pemicu: saat akun Windows ini login. Task berjalan selama sesi login."
-Write-Host "Log: $(Join-Path $backendRoot 'logs\market-intelligence-scheduler.log')"
-Write-Host "Catatan: Yahoo Finance tidak diaktifkan. Tanpa sumber harga yang diizinkan, emiten tanpa data akan tetap NO SIGNAL."
-
-if ($StartNow) {
-    Start-ScheduledTask -TaskName $TaskName
-    Write-Host "Task dimulai. Periksa log untuk status proses."
-}
-) { throw "Kode saham Api.co.id tidak valid: $symbol" }
         $actionParts += ('"' + $symbol.ToUpperInvariant() + '"')
     }
     $actionParts += @("-ApiMaxPages", [string]$ApiMaxPages)
@@ -75,25 +58,21 @@ if ($StartNow) {
 if ($Feed.Count -gt 0) {
     $actionParts += "-Feed"
     foreach ($feedUrl in $Feed) {
-        $parsedFeed = $null
-        if (-not [Uri]::TryCreate($feedUrl, [UriKind]::Absolute, [ref]$parsedFeed) -or $parsedFeed.Scheme -ne "https") {
-            throw "RSS/Atom feed harus menggunakan URL HTTPS: $feedUrl"
-        }
         $actionParts += ('"' + $feedUrl + '"')
     }
 }
-$actionArguments = $actionParts -join " "
 
-$action = New-ScheduledTaskAction -Execute $powerShell -Argument $actionArguments -WorkingDirectory $backendRoot
+$action = New-ScheduledTaskAction -Execute $powerShell -Argument ($actionParts -join " ") -WorkingDirectory $backendRoot
 $trigger = New-ScheduledTaskTrigger -AtLogOn -User $identity
 $principal = New-ScheduledTaskPrincipal -UserId $identity -LogonType Interactive -RunLevel Limited
 $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -RestartCount 3 -RestartInterval (New-TimeSpan -Minutes 5) -ExecutionTimeLimit ([TimeSpan]::Zero) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -MultipleInstances IgnoreNew
 
-Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Description "NewbieStocks Market Intelligence scheduler (17:00 collection, 20:45 WIB publication)." -Force | Out-Null
+Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Description "NewbieStocks Market Intelligence (pengumpulan setelah sesi, publikasi 20:45 WIB)." -Force | Out-Null
 Write-Host "Task terdaftar: $TaskName"
 Write-Host "Pemicu: saat akun Windows ini login. Task berjalan selama sesi login."
 Write-Host "Log: $(Join-Path $backendRoot 'logs\market-intelligence-scheduler.log')"
-Write-Host "Catatan: Yahoo Finance tidak diaktifkan. Tanpa sumber harga yang diizinkan, emiten tanpa data akan tetap NO SIGNAL."
+Write-Host "Api.co.id: $($ApiSymbol.Count) simbol dikonfigurasi; tanpa simbol, tidak ada request harga Api.co.id."
+Write-Host "RSS: $($Feed.Count) feed dikonfigurasi. Pastikan hak penggunaan/redistribusi sudah ditinjau."
 
 if ($StartNow) {
     Start-ScheduledTask -TaskName $TaskName
