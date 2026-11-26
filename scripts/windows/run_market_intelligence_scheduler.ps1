@@ -3,7 +3,8 @@ param(
     [Parameter(Mandatory = $true)]
     [string]$BackendRoot,
     [Parameter(Mandatory = $true)]
-    [string]$UniverseCsv
+    [string]$UniverseCsv,
+    [string[]]$Feed = @()
 )
 
 $ErrorActionPreference = "Stop"
@@ -43,6 +44,13 @@ $pythonArgs = @(
     "--source-url", "https://www.idx.co.id/id/data-pasar/data-saham/daftar-saham",
     "--schedule"
 )
+foreach ($feedUrl in $Feed) {
+    $parsedFeed = $null
+    if (-not [Uri]::TryCreate($feedUrl, [UriKind]::Absolute, [ref]$parsedFeed) -or $parsedFeed.Scheme -ne "https") {
+        throw "RSS/Atom feed harus menggunakan URL HTTPS: $feedUrl"
+    }
+    $pythonArgs += @("--feed", $feedUrl)
+}
 
 "[$(Get-Date -Format o)] Starting NewbieStocks Market Intelligence scheduler." | Out-File -FilePath $logFile -Append -Encoding utf8
 & $python @pythonArgs *>> $logFile
