@@ -3,6 +3,7 @@ param(
     [Parameter(Mandatory = $true)]
     [string]$UniverseCsv,
     [string]$TaskName = "NewbieStocks-Market-Intelligence",
+    [string[]]$Feed = @(),
     [switch]$StartNow
 )
 
@@ -27,13 +28,21 @@ $runner = Join-Path $PSScriptRoot "run_market_intelligence_scheduler.ps1"
 $powerShell = Join-Path $env:SystemRoot "System32\WindowsPowerShell\v1.0\powershell.exe"
 $identity = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
 
-$actionArguments = @(
+$actionParts = @(
     "-NoProfile",
     "-ExecutionPolicy", "Bypass",
     "-File", ('"' + $runner + '"'),
     "-BackendRoot", ('"' + $backendRoot + '"'),
     "-UniverseCsv", ('"' + $csvPath + '"')
-) -join " "
+)
+foreach ($feedUrl in $Feed) {
+    $parsedFeed = $null
+    if (-not [Uri]::TryCreate($feedUrl, [UriKind]::Absolute, [ref]$parsedFeed) -or $parsedFeed.Scheme -ne "https") {
+        throw "RSS/Atom feed harus menggunakan URL HTTPS: $feedUrl"
+    }
+    $actionParts += @("-Feed", ('"' + $feedUrl + '"'))
+}
+$actionArguments = $actionParts -join " "
 
 $action = New-ScheduledTaskAction -Execute $powerShell -Argument $actionArguments -WorkingDirectory $backendRoot
 $trigger = New-ScheduledTaskTrigger -AtLogOn -User $identity
