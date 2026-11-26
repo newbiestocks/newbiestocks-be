@@ -169,10 +169,11 @@ def evaluate_symbol(symbol: str, source: str, signal_date: date | None = None):
     else:
         signal = "HOLD"
 
-    confidence = min(Decimal("95"), Decimal("55") + min(Decimal("25"), Decimal(len(rows)) / Decimal("8")) + (Decimal("10") if snapshot.get("previous_20_high") is not None else Decimal("0")))
     if len(rows) < 200:
         risks.append("Riwayat belum mencapai 200 sesi; SMA200 tidak digunakan sebagai konfirmasi.")
     risks.extend([
+        "Skor 0–100 adalah skor heuristik teknikal, bukan probabilitas keberhasilan atau confidence model.",
+        "Confidence/probabilitas belum diterbitkan karena belum ada model terkalibrasi dan evaluasi out-of-sample.",
         "Sinyal berbasis OHLCV historis satu sumber; bukan jaminan hasil atau perintah transaksi.",
         "Sentimen berita, kondisi indeks/makro, likuiditas, dan aksi korporasi belum menjadi komponen skor.",
     ])
@@ -180,7 +181,7 @@ def evaluate_symbol(symbol: str, source: str, signal_date: date | None = None):
         "symbol": symbol, "signal_date": as_of, "target_date": None, "source": source,
         "market_date": market_date, "source_timestamp": source_timestamp,
         "signal": signal, "score": score.quantize(Decimal("0.01")),
-        "confidence": confidence.quantize(Decimal("0.01")), "data_status": "validated",
+        "confidence": None, "data_status": "validated",
         "rationale": rationale, "risk_notes": risks,
     }
 
@@ -196,18 +197,65 @@ def _no_signal(symbol, source, signal_date, market_date, source_timestamp, reaso
     }
 
 
-def publish_daily(symbols=None, sources=None, signal_date=None):
-    """Persist one immutable daily decision per symbol and source."""
+def market_coverage(signal_date=None):
+    """Return factual issuer-universe, stored-price, and published-signal coverage."""
     as_of = signal_date or datetime.now(WIB).date()
-    default_source = sources[0] if sources else "yahoo.finance"
     with get_engine().connect() as connection:
-        pairs = connection.execute(text("""SELECT u.symbol, COALESCE(mc.source,:default_source) AS source
+        totals = connection.execute(text("""SELECT
+            (SELECT count(*) FROM idx_issuer_universe WHERE is_active=TRUE) AS universe_total,
+            count(DISTINCT mc.symbol) AS price_covered_symbols,
+            count(DISTINCT ms.symbol) AS signal_covered_symbols,
+            count(DISTINCT ms.symbol) FILTER (WHERE ms.data_status='validated' AND ms.signal <> 'NO SIGNAL') AS valid_signal_symbols,
+            count(DISTINCT ms.symbol) FILTER (WHERE ms.signal='NO SIGNAL') AS no_signal_symbols
             FROM idx_issuer_universe u
-            LEFT JOIN (SELECT DISTINCT symbol,source FROM market_close) mc ON mc.symbol=u.symbol
+            LEFT JOIN market_close mc ON mc.symbol=u.symbol
+            LEFT JOIN market_signal ms ON ms.symbol=u.symbol AND ms.signal_date=:signal_date
+            WHERE u.is_active=TRUE"""), {"signal_date": as_of}).mappings().one()
+        sources = connection.execute(text("""SELECT mc.source,
+            count(DISTINCT mc.symbol) AS covered_symbols,
+            max(mc.market_date) AS latest_market_date,
+            max(mc.fetched_at) AS latest_fetched_at
+            FROM market_close mc
+            JOIN idx_issuer_universe u ON u.symbol=mc.symbol AND u.is_active=TRUE
+            GROUP BY mc.source
+            ORDER BY mc.source""")).mappings().all()
+    total = int(totals["universe_total"] or 0)
+    price_covered = int(totals["price_covered_symbols"] or 0)
+    signal_covered = int(totals["signal_covered_symbols"] or 0)
+    return {
+        "signal_date": as_of,
+        "universe_total": total,
+        "price_covered_symbols": price_covered,
+        "price_missing_symbols": max(0, total - price_covered),
+        "signal_covered_symbols": signal_covered,
+        "signal_missing_symbols": max(0, total - signal_covered),
+        "valid_signal_symbols": int(totals["valid_signal_symbols"] or 0),
+        "no_signal_symbols": int(totals["no_signal_symbols"] or 0),
+        "sources": [dict(row) for row in sources],
+    }
+
+
+def publish_daily(symbols=None, sources=None, signal_date=None):
+    """Persist one daily decision per active issuer using its freshest eligible source."""
+    as_of = signal_date or datetime.now(WIB).date()
+    default_source = sources[0] if sources else "api.co.id"
+    with get_engine().connect() as connection:
+        pairs = connection.execute(text("""SELECT u.symbol,
+            COALESCE((
+                SELECT mc.source
+                FROM market_close mc
+                WHERE mc.symbol=u.symbol
+                  AND (CAST(:sources AS text[]) IS NULL OR mc.source=ANY(:sources))
+                GROUP BY mc.source
+                ORDER BY max(mc.market_date) DESC,
+                    CASE mc.source WHEN 'api.co.id' THEN 1 WHEN 'yahoo.finance' THEN 2 ELSE 3 END,
+                    mc.source
+                LIMIT 1
+            ), :default_source) AS source
+            FROM idx_issuer_universe u
             WHERE u.is_active=TRUE
               AND (CAST(:symbols AS text[]) IS NULL OR u.symbol=ANY(:symbols))
-              AND (CAST(:sources AS text[]) IS NULL OR mc.source=ANY(:sources) OR mc.source IS NULL)
-            ORDER BY u.symbol, source"""), {
+            ORDER BY u.symbol"""), {
                 "default_source": default_source,
                 "symbols": list(symbols) if symbols else None,
                 "sources": list(sources) if sources else None,
@@ -237,12 +285,24 @@ def publish_daily(symbols=None, sources=None, signal_date=None):
 def list_signals(signal_date=None, signal=None, limit=50, offset=0, symbol=None):
     as_of = signal_date or datetime.now(WIB).date()
     with get_engine().connect() as connection:
-        rows = connection.execute(text("""SELECT symbol,signal_date,target_date,source,market_date,source_timestamp,
+        rows = connection.execute(text("""WITH ranked AS (
+            SELECT symbol,signal_date,target_date,source,market_date,source_timestamp,
+                signal,score,confidence,data_status,rationale,risk_notes,created_at,
+                row_number() OVER (
+                    PARTITION BY symbol
+                    ORDER BY market_date DESC NULLS LAST,
+                        CASE source WHEN 'api.co.id' THEN 1 WHEN 'yahoo.finance' THEN 2 ELSE 3 END,
+                        created_at DESC
+                ) AS source_rank
+            FROM market_signal
+            WHERE signal_date=:signal_date
+              AND (CAST(:signal AS text) IS NULL OR signal=:signal)
+              AND (CAST(:symbol AS text) IS NULL OR symbol=:symbol)
+        )
+        SELECT symbol,signal_date,target_date,source,market_date,source_timestamp,
             signal,score,confidence,data_status,rationale,risk_notes,created_at
-            FROM market_signal WHERE signal_date=:signal_date
-            AND (CAST(:signal AS text) IS NULL OR signal=:signal)
-            AND (CAST(:symbol AS text) IS NULL OR symbol=:symbol)
-            ORDER BY CASE signal WHEN 'BUY' THEN 1 WHEN 'HOLD' THEN 2 WHEN 'SELL' THEN 3 ELSE 4 END,
-            score DESC NULLS LAST,symbol,source LIMIT :limit OFFSET :offset"""),
+        FROM ranked WHERE source_rank=1
+        ORDER BY CASE signal WHEN 'BUY' THEN 1 WHEN 'HOLD' THEN 2 WHEN 'SELL' THEN 3 ELSE 4 END,
+            score DESC NULLS LAST,symbol LIMIT :limit OFFSET :offset"""),
             {"signal_date": as_of, "signal": signal, "symbol": symbol, "limit": limit, "offset": offset}).mappings().all()
         return [dict(row) for row in rows]
