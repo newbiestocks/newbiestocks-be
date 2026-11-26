@@ -26,6 +26,18 @@ def decimal_value(value, field):
     return result
 
 
+
+def record_provider_sync(provider, status, success=False):
+    with get_engine().begin() as connection:
+        connection.execute(text("""INSERT INTO provider_sync(provider,last_attempt,last_success,status)
+            VALUES (:provider,now(),CASE WHEN :success THEN now() ELSE NULL END,:status)
+            ON CONFLICT(provider) DO UPDATE SET
+                last_attempt=CASE WHEN :status='running' THEN now() ELSE provider_sync.last_attempt END,
+                last_success=CASE WHEN :success THEN now() ELSE provider_sync.last_success END,
+                status=:status"""), {
+            "provider": provider, "status": status, "success": success,
+        })
+
 def main():
     parser = argparse.ArgumentParser(description="Ambil OHLCV harian dari sumber gratis yang dipilih.")
     parser.add_argument("symbols", nargs="+", help="Kode saham, contoh BBCA BBRI")
@@ -45,6 +57,7 @@ def main():
 
     total_rows = 0
     total_snapshots = 0
+    record_provider_sync(args.source, "running")
     for symbol in symbols:
         try:
             if args.source == SOURCE:
@@ -53,8 +66,10 @@ def main():
                 bars = fetch_yahoo_daily(symbol, args.start, args.end)
                 pages, has_more, source_as_of = 1, False, None
         except (ApiCoIdError, YahooFinanceError, ValueError, OSError) as exc:
+            record_provider_sync(args.source, "failed")
             raise SystemExit(f"{symbol}: sinkronisasi dihentikan: {exc}") from None
         if not bars:
+            record_provider_sync(args.source, "ok", success=True)
             print(f"{symbol}: provider tidak mengembalikan bar pada rentang tersebut ({pages} request).")
             continue
 
@@ -84,19 +99,25 @@ def main():
                     "source_timestamp": provider_timestamp or datetime.combine(market_date, time.min, tzinfo=WIB),
                 })
             except (KeyError, ValueError, InvalidOperation) as exc:
+                record_provider_sync(args.source, "failed")
                 raise SystemExit(f"{symbol}: bar provider tidak valid: {exc}") from None
 
-        with get_engine().begin() as connection:
-            for row in prepared:
-                connection.execute(text("""INSERT INTO market_close
-                    (symbol,market_date,open_price,high_price,low_price,close_price,volume,source,source_timestamp,data_status)
-                    VALUES (:symbol,:market_date,:open_price,:high_price,:low_price,:close_price,:volume,:source,:source_timestamp,'historical')
-                    ON CONFLICT (symbol,market_date,source) DO UPDATE SET
-                    open_price=EXCLUDED.open_price, high_price=EXCLUDED.high_price,
-                    low_price=EXCLUDED.low_price, close_price=EXCLUDED.close_price,
-                    volume=EXCLUDED.volume, source_timestamp=EXCLUDED.source_timestamp,
-                    data_status='historical'"""), row)
-            refreshed = refresh_indicator_snapshot(connection, symbol, args.source)
+        try:
+            with get_engine().begin() as connection:
+                for row in prepared:
+                    connection.execute(text("""INSERT INTO market_close
+                        (symbol,market_date,open_price,high_price,low_price,close_price,volume,source,source_timestamp,data_status)
+                        VALUES (:symbol,:market_date,:open_price,:high_price,:low_price,:close_price,:volume,:source,:source_timestamp,'historical')
+                        ON CONFLICT (symbol,market_date,source) DO UPDATE SET
+                        open_price=EXCLUDED.open_price, high_price=EXCLUDED.high_price,
+                        low_price=EXCLUDED.low_price, close_price=EXCLUDED.close_price,
+                        volume=EXCLUDED.volume, source_timestamp=EXCLUDED.source_timestamp,
+                        data_status='historical'"""), row)
+                refreshed = refresh_indicator_snapshot(connection, symbol, args.source)
+        except Exception:
+            record_provider_sync(args.source, "failed")
+            raise
+        record_provider_sync(args.source, "ok", success=True)
         total_rows += len(prepared)
         total_snapshots += int(bool(refreshed))
         print(f"{symbol}: {len(prepared)} bar OHLCV tersimpan; {pages} request; snapshot {'diperbarui' if refreshed else 'belum cukup data'}.")
