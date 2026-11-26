@@ -46,3 +46,20 @@ def test_invalid_price_range_is_rejected(tmp_path):
     rows, rejected = parse_file(path, None)
     assert rows == []
     assert rejected and "lebih kecil" in rejected[0][1]
+
+
+def test_parse_semicolon_csv_and_negative_change(tmp_path):
+    path = tmp_path / "bei.csv"
+    path.write_text("Kode Saham;Tanggal;Tertinggi;Terendah;Penutupan;Perubahan\nBBCA;25/11/2026;5200;5000;5100;-125\n", encoding="utf-8")
+    rows, rejected = parse_file(path, None)
+    assert rejected == []
+    assert len(rows) == 1
+    assert rows[0]["change_value"] == -125
+
+
+def test_close_price_is_required(tmp_path):
+    path = tmp_path / "bei.csv"
+    path.write_text("Kode Saham,Tanggal,Tertinggi,Terendah\nBBCA,2026-11-25,5200,5000\n", encoding="utf-8")
+    rows, rejected = parse_file(path, None)
+    assert rows == []
+    assert rejected and "penutupan wajib" in rejected[0][1]
