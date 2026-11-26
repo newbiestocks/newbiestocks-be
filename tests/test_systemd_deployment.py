@@ -29,7 +29,7 @@ def test_service_template_has_safe_single_instance_provider_command():
     assert service["Type"] == "oneshot"
     assert service["EnvironmentFile"] == "/etc/newbiestocks/market-sync.env"
     assert "/usr/bin/flock -n /run/lock/newbiestocks-market-sync.lock" in service["ExecStart"]
-    assert "--enable-api-co-id" in service["ExecStart"]
+    assert "scripts.market.run_configured_provider_sync" in service["ExecStart"]
     assert service["NoNewPrivileges"] == "true"
     assert service["ProtectSystem"] == "strict"
     assert service["ProtectHome"] == "true"
