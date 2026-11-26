@@ -65,7 +65,7 @@ def update_config(actor_id, changes):
             f"UPDATE system_market_sync_config SET {assignments}, updated_by=:actor_id, updated_at=now() WHERE id=1"
         ), params)
         after = connection.execute(text(
-            "SELECT " + ", ".join(_FIELDS) + " FROM system_market_sync_config WHERE id=1"
+            "SELECT " + ", ".join(_FIELDS) + ", updated_by, updated_at, last_run_local_date, last_run_at, last_run_status FROM system_market_sync_config WHERE id=1"
         )).mappings().one()
         before_json = {k: (v.isoformat() if hasattr(v, "isoformat") else v) for k, v in dict(previous).items()}
         after_json = {k: (v.isoformat() if hasattr(v, "isoformat") else v) for k, v in dict(after).items()}
