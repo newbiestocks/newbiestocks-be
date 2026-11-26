@@ -241,6 +241,28 @@ def test_nightly_collector_wires_selected_api_symbols_incrementally(monkeypatch)
     assert api_command[api_command.index("scripts.market.sync_market") + 1:][:2] == ["BBCA", "BBRI"]
     assert "--incremental" in api_command and "--max-pages" in api_command
 
+def test_market_signal_cutoff_uses_publication_time_and_never_future_data():
+    from datetime import date, datetime
+    from zoneinfo import ZoneInfo
+    from app.modules.market.intelligence import signal_point_in_time_cutoff
+
+    wib = ZoneInfo("Asia/Jakarta")
+    prior_day = signal_point_in_time_cutoff(
+        date(2026, 11, 25), datetime(2026, 11, 26, 10, 0, tzinfo=wib)
+    )
+    assert prior_day.astimezone(wib).strftime("%Y-%m-%d %H:%M") == "2026-11-25 20:45"
+
+    same_day_before_publish = signal_point_in_time_cutoff(
+        date(2026, 11, 26), datetime(2026, 11, 26, 20, 30, tzinfo=wib)
+    )
+    assert same_day_before_publish.astimezone(wib).strftime("%Y-%m-%d %H:%M") == "2026-11-26 20:30"
+
+    same_day_after_publish = signal_point_in_time_cutoff(
+        date(2026, 11, 26), datetime(2026, 11, 26, 21, 0, tzinfo=wib)
+    )
+    assert same_day_after_publish.astimezone(wib).strftime("%Y-%m-%d %H:%M") == "2026-11-26 20:45"
+
+
 def test_market_news_score_blend_uses_ten_percent_and_does_not_impute_missing_news():
     from decimal import Decimal
     from app.modules.market.intelligence import blend_news_score
