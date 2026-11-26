@@ -9,6 +9,20 @@ permissions:
 jobs:
   importer-tests:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: newbiestocks_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d newbiestocks_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     env:
       APP_ENV: test
       TEST_APP_SECRET_KEY: ci-test-secret-key-must-be-at-least-32-characters
@@ -29,3 +43,5 @@ jobs:
         run: pytest -q tests/test_bei_eod_import.py
       - name: Dry-run the checked-in official BEI workbook
         run: python -m scripts.market.import_bei_eod_summary "data/import/Ringkasan Saham-20261125.xlsx" --dry-run
+      - name: Validate database migration chain through BEI EOD
+        run: alembic upgrade 031_bei_eod_summary
