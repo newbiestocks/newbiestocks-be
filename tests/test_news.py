@@ -152,3 +152,22 @@ def test_news_context_aggregates_unique_headlines_per_issuer_and_preserves_missi
     assert result["BBCA"]["negative_count"] == 1
     assert result["BBCA"]["sentiment_score"] == 0
     assert "BBRI" not in result
+
+
+def test_rss_feed_skips_headlines_without_trustworthy_publication_time():
+    from sync_rss import parse_feed, provider_for_feed
+
+    payload = b"""<rss><channel>
+      <item><title>Headline with date</title><link>https://news.example.com/story/1</link><pubDate>Wed, 02 Oct 2002 13:00:00 GMT</pubDate></item>
+      <item><title>Headline without date</title><link>https://news.example.com/story/2</link></item>
+      <item><title>Headline with invalid date</title><link>https://news.example.com/story/3</link><pubDate>not-a-date</pubDate></item>
+    </channel></rss>"""
+    articles = parse_feed(payload, "rss.test")
+
+    assert len(articles) == 1
+    assert articles[0]["title"] == "Headline with date"
+    assert articles[0]["source_seen_at"] == datetime(2002, 10, 2, 13, 0, tzinfo=timezone.utc)
+    assert parse_feed(b"<rss><channel><item><title>Undated</title><link>https://news.example.com/x</link></item></channel></rss>", "rss.test") == []
+    first = provider_for_feed("https://news.example.com/feed.xml")
+    second = provider_for_feed("https://market.example.org/rss")
+    assert first != second and len(first) <= 40 and len(second) <= 40
