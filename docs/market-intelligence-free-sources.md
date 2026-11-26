@@ -11,7 +11,7 @@
 
 | Data | Primary | Secondary / supporting | Notes |
 |---|---|---|---|
-| Daily OHLCV | Authorized manual imports or a provider whose terms explicitly permit the intended multi-user use | Api.co.id only after confirming active plan, quota, coverage, and redistribution rights | Yahoo is unofficial and restricted to explicit personal/research opt-in; not the default multi-user ingestion source. |
+| Daily OHLCV | Authorized manual imports or a provider whose terms explicitly permit the intended multi-user use | Api.co.id Daily endpoint (API key; Free tier has 500 hits/month) | Yahoo is unofficial and restricted to explicit personal/research opt-in; not the default multi-user ingestion source. Api.co.id Free quota is not enough for a full 944-symbol pass. |
 | Issuer universe and disclosures | Public IDX issuer directory, announcements and reports | Issuer investor-relations sites | Use the official downloadable/public list as the universe input. Respect IDX and issuer website terms and rate limits. |
 | News | Existing GDELT DOC collector | Public publisher RSS/Atom feeds via `scripts.news.sync_rss` | Store headline, publisher, URL and timestamp only; do not republish article bodies without permission. |
 | Macro / regulation | Bank Indonesia and OJK public publications | Official government releases | Public pages/documents, not assumed stable APIs. |
