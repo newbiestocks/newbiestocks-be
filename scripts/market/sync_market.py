@@ -227,7 +227,7 @@ def main():
                 if args.source == SOURCE:
                     save_sync_checkpoint(
                         connection, args.source, symbol, sync_start, args.end,
-                        args.incremental, next_cursor,
+                        args.incremental, args.start is not None, next_cursor,
                     )
         except Exception:
             record_provider_sync(args.source, "failed")
