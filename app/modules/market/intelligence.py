@@ -218,6 +218,8 @@ def market_coverage(signal_date=None):
         )
         SELECT
             count(DISTINCT u.symbol) AS universe_total,
+            max(u.imported_at) AS universe_imported_at,
+            max(u.source_url) AS universe_source_url,
             count(DISTINCT lp.symbol) AS price_covered_symbols,
             count(DISTINCT lp.symbol) FILTER (
                 WHERE lp.latest_market_date <= :signal_date
@@ -253,6 +255,8 @@ def market_coverage(signal_date=None):
     return {
         "signal_date": as_of,
         "universe_total": total,
+        "universe_imported_at": totals["universe_imported_at"],
+        "universe_source_url": totals["universe_source_url"],
         "price_covered_symbols": price_covered,
         "price_missing_symbols": max(0, total - price_covered),
         "fresh_price_symbols": int(totals["fresh_price_symbols"] or 0),
