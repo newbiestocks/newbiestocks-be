@@ -195,3 +195,14 @@ def test_direct_yahoo_sync_requires_explicit_research_opt_in(monkeypatch):
     with pytest.raises(SystemExit) as exc:
         main()
     assert exc.value.code == 2
+
+
+def test_incremental_sync_start_rechecks_recent_days_without_restarting_full_history():
+    from datetime import date
+    from scripts.market.sync_market import incremental_start
+
+    latest = date(2026, 11, 25)
+    assert incremental_start(None, 3) is None
+    assert incremental_start(latest, 3) == date(2026, 11, 23)
+    assert incremental_start(latest, 1) == latest
+    assert incremental_start(latest, 0) == date(2026, 11, 26)
