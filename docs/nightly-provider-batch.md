@@ -66,9 +66,9 @@ are not deployed to any server**. Before installing:
 
 1. Set the service account, checkout path, virtualenv path, report directory,
    and PostgreSQL connectivity to match the target host.
-2. Create `/etc/newbiestocks/market-sync.env` with restrictive permissions
-   (for example mode `0600`) and place provider credentials there. Never commit
-   API keys to the repository or put them in unit files.
+2. Create `/etc/newbiestocks/market-sync.env`, set its owner to the service account
+   (`newbiestocks:newbiestocks`) and restrict it to mode `0600`. Place provider
+   credentials there. Never commit API keys to the repository or put them in unit files.
 3. Confirm `idx_issuer_universe` is populated and inspect the active symbol
    count. Confirm API.co.id credentials, quota, and terms with the account owner.
 4. Confirm the host timezone is `Asia/Jakarta`; the timer is scheduled for
