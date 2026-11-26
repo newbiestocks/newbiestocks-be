@@ -28,15 +28,24 @@ def run_symbol(symbol, source, max_pages, allow_yahoo, retries, retry_delay):
 
     attempts = []
     for attempt in range(1, retries + 2):
-        result = subprocess.run(command, text=True, capture_output=True, check=False)
-        attempts.append({
-            "attempt": attempt,
-            "exit_code": result.returncode,
-            "stdout": result.stdout[-4000:],
-            "stderr": result.stderr[-4000:],
-        })
-        if result.returncode == 0:
-            return {"symbol": symbol, "status": "ok", "attempts": attempts}
+        try:
+            result = subprocess.run(command, text=True, capture_output=True, check=False)
+            attempt_result = {
+                "attempt": attempt,
+                "exit_code": result.returncode,
+                "stdout": result.stdout[-4000:],
+                "stderr": result.stderr[-4000:],
+            }
+            attempts.append(attempt_result)
+            if result.returncode == 0:
+                return {"symbol": symbol, "status": "ok", "attempts": attempts}
+        except OSError as exc:
+            attempts.append({
+                "attempt": attempt,
+                "exit_code": None,
+                "stdout": "",
+                "stderr": str(exc)[-4000:],
+            })
         if attempt <= retries:
             time.sleep(retry_delay * attempt)
     return {"symbol": symbol, "status": "failed", "attempts": attempts}
@@ -77,6 +86,7 @@ def main():
         symbols = symbols[:args.max_symbols]
     results = []
     total = len(symbols)
+    started_at = datetime.now(timezone.utc)
     print(f"Mulai sync {total} ticker; source={args.source}; retries={args.retries}.", flush=True)
 
     for index, symbol in enumerate(symbols, start=1):
@@ -93,7 +103,8 @@ def main():
     succeeded = sum(item["status"] == "ok" for item in results)
     failed = total - succeeded
     report = {
-        "started_at": datetime.now(timezone.utc).isoformat(),
+        "started_at": started_at.isoformat(),
+        "finished_at": datetime.now(timezone.utc).isoformat(),
         "source": args.source,
         "total": total,
         "succeeded": succeeded,
