@@ -63,7 +63,20 @@ def load_sync_checkpoint(provider, symbol):
         return dict(row) if row else None
 
 
-def save_sync_checkpoint(connection, provider, symbol, request_start, request_end, incremental_mode, explicit_start_mode, next_cursor):
+def checkpoint_matches(checkpoint, incremental_mode, request_start, request_end, recheck_days):
+    """Resume only when the saved request options match the current CLI options."""
+    if not checkpoint:
+        return False
+    return (
+        checkpoint["incremental_mode"] == incremental_mode
+        and checkpoint["request_end"] == request_end
+        and checkpoint["explicit_start_mode"] == (request_start is not None)
+        and (request_start is None or checkpoint["request_start"] == request_start)
+        and checkpoint.get("recheck_days") == (recheck_days if incremental_mode else None)
+    )
+
+
+def save_sync_checkpoint(connection, provider, symbol, request_start, request_end, incremental_mode, explicit_start_mode, recheck_days, next_cursor):
     """Persist the next cursor in the same transaction as the page's OHLCV rows."""
     if not next_cursor:
         connection.execute(text("""
@@ -73,19 +86,21 @@ def save_sync_checkpoint(connection, provider, symbol, request_start, request_en
         return
     connection.execute(text("""
         INSERT INTO market_sync_checkpoint
-            (provider, symbol, request_start, request_end, incremental_mode, explicit_start_mode, next_cursor, updated_at)
+            (provider, symbol, request_start, request_end, incremental_mode, explicit_start_mode, recheck_days, next_cursor, updated_at)
         VALUES
-            (:provider, :symbol, :request_start, :request_end, :incremental_mode, :explicit_start_mode, :next_cursor, now())
+            (:provider, :symbol, :request_start, :request_end, :incremental_mode, :explicit_start_mode, :recheck_days, :next_cursor, now())
         ON CONFLICT (provider, symbol) DO UPDATE SET
             request_start=EXCLUDED.request_start,
             request_end=EXCLUDED.request_end,
             incremental_mode=EXCLUDED.incremental_mode,
             explicit_start_mode=EXCLUDED.explicit_start_mode,
+            recheck_days=EXCLUDED.recheck_days,
             next_cursor=EXCLUDED.next_cursor,
             updated_at=now()
     """), {
         "provider": provider, "symbol": symbol, "request_start": request_start,
         "request_end": request_end, "incremental_mode": incremental_mode, "explicit_start_mode": explicit_start_mode,
+        "recheck_days": recheck_days if incremental_mode else None,
         "next_cursor": next_cursor,
     })
 
@@ -138,11 +153,8 @@ def main():
                     "Terapkan migrasi 029_market_sync_checkpoint sebelum sinkronisasi."
                 ) from exc
             if checkpoint:
-                same_request = (
-                    checkpoint["incremental_mode"] == args.incremental
-                    and checkpoint["request_end"] == args.end
-                    and checkpoint["explicit_start_mode"] == (args.start is not None)
-                    and (args.start is None or checkpoint["request_start"] == args.start)
+                same_request = checkpoint_matches(
+                    checkpoint, args.incremental, args.start, args.end, args.recheck_days
                 )
                 if same_request:
                     sync_start = checkpoint["request_start"]
@@ -173,7 +185,7 @@ def main():
                 with get_engine().begin() as connection:
                     save_sync_checkpoint(
                         connection, args.source, symbol, sync_start, args.end,
-                        args.incremental, args.start is not None, next_cursor,
+                        args.incremental, args.start is not None, args.recheck_days if args.incremental else None, next_cursor,
                     )
             record_provider_sync(args.source, "ok", success=True)
             print(f"{symbol}: provider tidak mengembalikan bar pada rentang tersebut ({pages} request).")
