@@ -37,6 +37,16 @@ The CSV must contain one of these symbol headers: `symbol`, `ticker`, `kode_emit
 
 For personal research only, after reviewing Yahoo Finance terms and accepting the limitations, an operator may explicitly opt in to the unofficial price adapter with `--allow-unofficial-yahoo --limit 10`. The batch runner requires this explicit flag; without it, price collection is rejected. The flag does not grant redistribution or commercial rights and must not be enabled for a multi-user deployment without separate approval. A limited run is not evidence of full IDX coverage.
 
+## Api.co.id daily OHLCV sync (quota-controlled operator run)
+
+The direct Api.co.id adapter is available for a deliberately selected symbol subset. Store the API key in the backend `.env` as `DEVELOPMENT_IDX_API_KEY`; never put it in a command line, source file, or chat. For an existing symbol, use incremental mode so the start date is derived from the latest stored session and the last three calendar days are rechecked to capture provider corrections:
+
+```powershell
+.\\.venv\\Scripts\\python.exe -m scripts.market.sync_market BBCA BBRI --source api.co.id --incremental --max-pages 1
+```
+
+On a symbol with no stored history, incremental mode performs the provider's normal initial-history request. `--recheck-days 0` starts strictly after the latest stored date; values 1–30 re-fetch an overlap window and upsert corrected candles. If `--to` is earlier than the calculated start, the symbol is skipped without a provider request. The default remains the existing full/default provider range unless `--incremental` is explicitly supplied. `--max-pages` caps requests per symbol; each page is a separate provider hit. The adapter does not persist pagination cursors between runs, so a first-time historical backfill that reports more pages needs an explicit operator decision about additional page requests and quota. The Free quota is not sufficient for all 944 IDX symbols in one pass; keep the subset within the account's remaining monthly quota and confirm that the provider's terms permit the intended use.
+
 ## News RSS ingestion
 
 ```powershell
