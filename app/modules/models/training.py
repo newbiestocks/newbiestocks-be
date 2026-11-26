@@ -111,6 +111,9 @@ def _evaluate(artifact, train, test):
     baseline_accuracy = sum(int(row["label"] == majority) for row in test) / len(test)
     precision = tp / (tp + fp) if tp + fp else None
     recall = tp / (tp + fn) if tp + fn else None
+    specificity = tn / (tn + fp) if tn + fp else None
+    balanced_accuracy = (recall + specificity) / 2 if recall is not None and specificity is not None else None
+    f1 = (2 * precision * recall / (precision + recall)) if precision is not None and recall is not None and precision + recall else None
     return {
         "test_samples": len(test),
         "accuracy": round(accuracy, 6),
@@ -118,6 +121,9 @@ def _evaluate(artifact, train, test):
         "majority_baseline_accuracy": round(baseline_accuracy, 6),
         "precision_positive": round(precision, 6) if precision is not None else None,
         "recall_positive": round(recall, 6) if recall is not None else None,
+        "specificity_negative": round(specificity, 6) if specificity is not None else None,
+        "balanced_accuracy": round(balanced_accuracy, 6) if balanced_accuracy is not None else None,
+        "f1_positive": round(f1, 6) if f1 is not None else None,
         "confusion_matrix": {"true_positive": tp, "true_negative": tn, "false_positive": fp, "false_negative": fn},
         "calibration": "not_calibrated",
     }
@@ -164,6 +170,7 @@ def walk_forward_validate(samples):
         weighted_baseline = sum(fold["majority_baseline_accuracy"] * fold["test_samples"] for fold in evaluated) / total
     else:
         weighted_accuracy = weighted_brier = weighted_baseline = None
+    beats_baseline = bool(evaluated) and weighted_accuracy is not None and weighted_baseline is not None and weighted_accuracy > weighted_baseline
     return {
         "method": "expanding_window_with_horizon_purge",
         "fold_count": len(folds),
@@ -172,8 +179,9 @@ def walk_forward_validate(samples):
         "weighted_accuracy": round(weighted_accuracy, 6) if weighted_accuracy is not None else None,
         "weighted_brier_uncalibrated": round(weighted_brier, 6) if weighted_brier is not None else None,
         "weighted_majority_baseline_accuracy": round(weighted_baseline, 6) if weighted_baseline is not None else None,
+        "beats_majority_baseline": beats_baseline,
         "folds": folds,
-        "status": "review_only" if len(evaluated) >= 2 else "insufficient_walk_forward_evidence",
+        "status": "research_review_only" if len(evaluated) >= 2 and beats_baseline else "no_demonstrated_edge" if len(evaluated) >= 2 else "insufficient_walk_forward_evidence",
     }
 
 
