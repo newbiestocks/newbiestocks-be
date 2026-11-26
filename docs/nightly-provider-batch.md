@@ -59,14 +59,45 @@ python -m scripts.market.run_provider_batch \
   --source yahoo.finance --allow-unofficial-yahoo --max-symbols 5
 ```
 
+## Linux systemd deployment template
+
+Templates are provided in `deploy/systemd/`. They are **not enabled by CI and
+are not deployed to any server**. Before installing:
+
+1. Set the service account, checkout path, virtualenv path, report directory,
+   and PostgreSQL connectivity to match the target host.
+2. Create `/etc/newbiestocks/market-sync.env` with restrictive permissions
+   (for example mode `0600`) and place provider credentials there. Never commit
+   API keys to the repository or put them in unit files.
+3. Confirm `idx_issuer_universe` is populated and inspect the active symbol
+   count. Confirm API.co.id credentials, quota, and terms with the account owner.
+4. Confirm the host timezone is `Asia/Jakarta`; the timer is scheduled for
+   18:30 local time. The timer is persistent and may catch up after downtime.
+5. Create the report directory writable by the service account and ensure the
+   lock path is writable. `flock -n` prevents overlapping runs on this host.
+6. First run the five-symbol command manually and inspect the JSON report.
+   Only then install and enable the timer.
+
+Example installation after adapting the unit files:
+
+```bash
+sudo install -m 0644 deploy/systemd/newbiestocks-market-sync.service /etc/systemd/system/
+sudo install -m 0644 deploy/systemd/newbiestocks-market-sync.timer /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now newbiestocks-market-sync.timer
+systemctl list-timers newbiestocks-market-sync.timer
+journalctl -u newbiestocks-market-sync.service
+```
+
+Do not enable the timer until the prerequisites above are satisfied. GitHub CI
+must never run this job against production databases.
+
 ## Scheduling
 
-Run this command from the backend environment using the host's existing
-scheduler (systemd timer, cron, or Windows Task Scheduler) after the market
-session. The database-backed universe removes the need to pass an issuer file
-to every scheduled run. Do not schedule it in GitHub Actions against production
-databases. Ensure only one batch run is active at a time; deployment-level
-single-instance scheduling is required for this runner.
+Run the batch runner after the market session. The database-backed universe
+removes the need to pass an issuer file to every scheduled run. Ensure only one
+batch run is active at a time; the supplied systemd template uses a non-blocking
+host lock. Do not schedule it in GitHub Actions against production databases.
 
 ## Remaining external dependency
 
