@@ -296,12 +296,18 @@ def publish_daily(symbols=None, sources=None, signal_date=None):
     """Persist one daily decision per active issuer using its freshest eligible source."""
     as_of = signal_date or datetime.now(WIB).date()
     default_source = sources[0] if sources else "api.co.id"
+    point_in_time_cutoff = datetime.combine(
+        as_of, datetime.max.time(), tzinfo=WIB
+    ).astimezone(timezone.utc)
     with get_engine().connect() as connection:
         pairs = connection.execute(text("""SELECT u.symbol,
             COALESCE((
                 SELECT mc.source
                 FROM market_close mc
                 WHERE mc.symbol=u.symbol
+                  AND mc.market_date <= :as_of
+                  AND mc.source_timestamp <= :available_by
+                  AND mc.fetched_at <= :available_by
                   AND (CAST(:sources AS text[]) IS NULL OR mc.source=ANY(:sources))
                 GROUP BY mc.source
                 ORDER BY max(mc.market_date) DESC,
@@ -316,6 +322,8 @@ def publish_daily(symbols=None, sources=None, signal_date=None):
                 "default_source": default_source,
                 "symbols": list(symbols) if symbols else None,
                 "sources": list(sources) if sources else None,
+                "as_of": as_of,
+                "available_by": point_in_time_cutoff,
             }).all()
 
     from app.modules.news.repository import load_market_news_contexts
