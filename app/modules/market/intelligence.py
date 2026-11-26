@@ -23,7 +23,7 @@ def evaluate_symbol(symbol: str, source: str, signal_date: date | None = None):
     """Evaluate one symbol/source without mixing provider observations."""
     now = datetime.now(WIB)
     as_of = signal_date or now.date()
-    rows = repository.recent_closes(symbol, source, limit=250)
+    rows = repository.recent_closes(symbol, source, limit=250, as_of=as_of)
     if not rows:
         return _no_signal(symbol, source, as_of, None, None, "Tidak ada data OHLCV tersimpan.")
 
@@ -40,7 +40,7 @@ def evaluate_symbol(symbol: str, source: str, signal_date: date | None = None):
 
     # Reconcile same-session closes across providers without averaging prices.
     for other_source in [item["id"] for item in repository.available_sources("prices") if item["id"] != source]:
-        other_rows = repository.recent_closes(symbol, other_source, limit=1)
+        other_rows = repository.recent_closes(symbol, other_source, limit=1, as_of=as_of)
         if not other_rows or other_rows[0]["market_date"] != market_date:
             continue
         other_close = _number(other_rows[0]["close_price"])
@@ -137,7 +137,8 @@ def evaluate_symbol(symbol: str, source: str, signal_date: date | None = None):
 
     # Optional fundamental confirmation: only consume already-reported, point-in-time ratios.
     # Missing fundamentals do not get imputed and do not block an otherwise valid technical read.
-    fundamental = service.fundamental_score(symbol, None, datetime.now(timezone.utc))
+    fundamental_as_of = datetime.combine(as_of, datetime.max.time(), tzinfo=WIB).astimezone(timezone.utc)
+    fundamental = service.fundamental_score(symbol, None, fundamental_as_of)
     fundamental_rows = [
         item for item in fundamental.get("scores", [])
         if item.get("score") is not None and item.get("status") in ("partial", "calculated")
