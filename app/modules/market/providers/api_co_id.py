@@ -40,7 +40,7 @@ def parse_daily_payload(payload):
     return page_rows, cursor, source_as_of
 
 
-def fetch_daily(symbol: str, start: date | None = None, end: date | None = None, max_pages: int = 1, before_request=None):
+def fetch_daily(symbol: str, start: date | None = None, end: date | None = None, max_pages: int = 1, before_request=None, cursor: str | None = None):
     if not re.fullmatch(r"[A-Z0-9.^-]{1,16}", symbol):
         raise ValueError("Kode saham tidak valid")
     settings = get_settings()
@@ -62,7 +62,9 @@ def fetch_daily(symbol: str, start: date | None = None, end: date | None = None,
 
     rows = []
     pages = 0
-    next_cursor = None
+    next_cursor = cursor
+    if next_cursor is not None and (not isinstance(next_cursor, str) or not next_cursor.strip()):
+        raise ValueError("cursor awal pagination tidak valid")
     source_as_of = None
     requested_cursors = set()
     with httpx.Client(timeout=httpx.Timeout(20.0, connect=10.0), follow_redirects=False) as client:
@@ -102,4 +104,4 @@ def fetch_daily(symbol: str, start: date | None = None, end: date | None = None,
             if not next_cursor:
                 break
 
-    return rows, pages, bool(next_cursor), source_as_of
+    return rows, pages, next_cursor, source_as_of
