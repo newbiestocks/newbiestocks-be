@@ -185,6 +185,29 @@ def walk_forward_validate(samples):
     }
 
 
+def deployment_gate(walk_forward):
+    """Explicitly block research baselines from production until evidence is complete."""
+    evaluated_folds = int(walk_forward.get("evaluated_fold_count") or 0)
+    beats_baseline = walk_forward.get("beats_majority_baseline") is True
+    checks = {
+        "minimum_walk_forward_folds": evaluated_folds >= 2,
+        "beats_majority_baseline": beats_baseline,
+        "probability_calibrated": False,
+        "transaction_costs_and_slippage_evaluated": False,
+        "cross_symbol_validation": False,
+        "market_regime_validation": False,
+        "production_monitoring_established": False,
+    }
+    reasons = [name for name, passed in checks.items() if not passed]
+    return {
+        "eligible": False,
+        "status": "blocked_research_only",
+        "checks": checks,
+        "blocking_reasons": reasons,
+        "note": "Baseline logistic ini hanya untuk riset. Tidak dapat dipromosikan menjadi model sinyal produksi dari evaluasi satu simbol tanpa kalibrasi dan validasi biaya.",
+    }
+
+
 def fit(rows, cutoff):
     samples = make_samples(rows, cutoff)
     if len(samples) < 100:
@@ -199,6 +222,7 @@ def fit(rows, cutoff):
         raise ValueError("Train dan test masing-masing membutuhkan dua kelas label")
     artifact = _fit_logistic(train)
     holdout = _evaluate(artifact, train, test)
+    walk_forward = walk_forward_validate(samples)
     evaluation = {
         "train_samples": len(train),
         "test_samples": len(test),
@@ -209,7 +233,8 @@ def fit(rows, cutoff):
         "test_end": test[-1]["date"],
         "test_last_label_date": test[-1]["label_date"],
         **holdout,
-        "walk_forward": walk_forward_validate(samples),
+        "walk_forward": walk_forward,
+        "deployment_gate": deployment_gate(walk_forward),
         "validation": "single_time_holdout_with_purge_plus_expanding_walk_forward",
         "deployment": "research_only",
         "limitations": "Label kenaikan lima observasi tanpa fee; satu simbol/sumber; probabilitas belum dikalibrasi; belum ada validasi lintas emiten, regime, atau biaya eksekusi. Tidak untuk rekomendasi.",
