@@ -672,3 +672,8 @@ runtime and tests.
 
 - Memperbaiki kurung kurawal yang hilang pada URL performa portofolio yang menyebabkan Vite gagal memproses JavaScript.
 - Test otomatis tidak dijalankan sesuai aturan proyek; pemeriksaan dilakukan melalui respons modul Vite.
+
+## 2026-11-26 — Panduan port backend
+
+- Memperbarui perintah backend pada panduan kode agar memakai launcher dan port 8000; referensi lama dalam log dipertahankan sebagai riwayat.
+- Test otomatis tidak dijalankan; tidak ada perubahan kode aplikasi.

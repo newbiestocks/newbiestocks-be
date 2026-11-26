@@ -16,7 +16,7 @@ Dokumen ini menjelaskan alur utama dan lokasi kode. Untuk spesifikasi awal, baca
 
 Database aplikasi lokal adalah `newbie_stocks`; `newbiestock_dev` adalah nama role PostgreSQL yang digunakan untuk mengaksesnya. `APP_ENV` memilih kelompok konfigurasi dalam `.env`. Nilai `TEST_DATABASE_URL` dikosongkan sesuai permintaan. Jangan mengarahkan test ke database aplikasi; pengujian database hanya boleh diaktifkan kembali dengan database terisolasi yang memang boleh dibuang.
 
-Backend berjalan dari folder `newbiestocks-be` dengan `.\.venv\Scripts\python.exe -m uvicorn app.main:app --port 8011`. Frontend development dijalankan dari `newbiestocks-fe` dengan `npm.cmd run dev`. Lihat README untuk pengaturan dan perintah lengkap.
+Backend berjalan dari folder `newbiestocks-be` dengan `.\.venv\Scripts\python.exe main.py` pada port 8000. Frontend development dijalankan dari `newbiestocks-fe` dengan `npm.cmd run dev`. Lihat README untuk pengaturan dan perintah lengkap.
 
 ## Login dan hak akses
 
