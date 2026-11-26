@@ -10,8 +10,9 @@ CSV/XLSX file can override the database universe for a controlled import run.
 
 The runner isolates provider failures: a failed ticker is retried and recorded,
 then the runner continues with the next ticker. A JSON report records the
-universe used, every ticker, attempt, exit code, and bounded stdout/stderr
-excerpts.
+universe used, every ticker, attempt, exit code, timeout and sanitized
+diagnostic metadata. Raw subprocess stdout/stderr are withheld, because
+provider output can contain credentials even when they are not labelled.
 
 The runner reuses `scripts.market.sync_market`; it does not create synthetic
 prices, change the BEI EOD table, or modify recap schedules/calculations. Before
@@ -45,6 +46,10 @@ the provider or trigger a new sync.
 - Each ticker is invoked separately. The runner does not bypass the existing
   API.co.id quota meter or pagination checkpoint.
 - A non-zero exit is returned if any ticker remains failed after retries.
+- The runner takes a PostgreSQL session advisory lock before invoking any
+  provider, so another instance using the same database fails closed. The
+  systemd `flock` additionally protects against overlapping runs on one host.
+  Direct use of other scripts is not covered by the batch runner's lock.
 - The report is operational evidence, not proof that every issuer traded or
   that a provider returned a fresh bar for the current session.
 
@@ -84,7 +89,10 @@ python -m scripts.market.run_provider_batch \
 Templates are provided in `deploy/systemd/`. They include the provider sync
 service/timer and a separate report-health service/timer. The health check runs
 at 22:00 WIB and fails if the latest batch report is older than 25 hours or
-contains failed/inconsistent ticker results. A failed systemd health unit is
+contains failed/inconsistent ticker results. The health unit takes the same
+nonblocking host lock as the batch and also checks the PostgreSQL batch lock.
+If either is held, it exits successfully without examining an old report; this
+means **check deferred**, not healthy or fresh. A failed systemd health unit is
 visible to host monitoring via `systemctl is-failed
 newbiestocks-market-sync-health.service`. They are **not enabled by CI and
 are not deployed to any server**. Before installing:
@@ -117,6 +125,29 @@ journalctl -u newbiestocks-market-sync.service -u newbiestocks-market-sync-healt
 
 A health-check failure should be investigated before treating the nightly data
 as current.
+
+The batch unit can run until its six-hour timeout, while the health timer runs
+at 22:00, only 3.5 hours after its nominal 18:30 start. A deferred health check
+will not itself retry after the batch ends. Monitor the batch unit's exit state
+and rerun the read-only report checker after completion; do not treat a zero
+exit caused by lock contention as evidence that the data is current. A timeout
+or crash may leave the previous complete report in place: inspect its timestamp
+and the service failure before rerunning. With 900 seconds per attempt and two
+retries, one symbol can consume 45 minutes plus retry delays. The six-hour
+limit therefore cannot guarantee completion even for five symbols. Per-symbol
+pagination checkpoints can resume compatible requests; there is no global
+batch checkpoint. A controlled rerun uses the same lock and may revisit symbols;
+check provider permission, terms, quota and report before rerunning. Never
+enable a timer solely because this template passed a static test.
+
+On timeout or restart, first confirm the service has stopped and the database
+session lock has been released. Review the previous report's timestamp and the
+service journal, then, after authorization and quota review, rerun a bounded
+sample. The final report is replaced only after all selected symbols finish;
+an interrupted run does not create a partial final report. Missing a recent
+report is not evidence of successful collection. The health check's deferred
+exit has the same status as success in systemd, so operators must inspect the
+batch unit separately; the static template has not been tested on a live host.
 
 Example installation after adapting the unit files:
 

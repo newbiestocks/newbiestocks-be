@@ -1,6 +1,7 @@
 """Validate freshness and completeness of a nightly provider batch report."""
 import argparse
 import json
+from contextlib import nullcontext
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -53,9 +54,21 @@ def main():
     parser = argparse.ArgumentParser(description="Periksa freshness dan hasil nightly provider sync.")
     parser.add_argument("--report", type=Path, required=True)
     parser.add_argument("--max-age-minutes", type=int, default=180)
+    parser.add_argument("--respect-batch-lock", action="store_true", help="Tunda pemeriksaan saat batch database masih berjalan")
     args = parser.parse_args()
     if args.max_age_minutes <= 0:
         parser.error("--max-age-minutes harus lebih besar dari nol")
+    from scripts.market.run_provider_batch import BatchAlreadyRunning, batch_lock
+    try:
+        with batch_lock() if args.respect_batch_lock else nullcontext():
+            check_report(args, parser)
+    except BatchAlreadyRunning:
+        print("IN PROGRESS: batch provider masih berjalan; pemeriksaan report ditunda.")
+    except Exception as exc:
+        parser.exit(1, f"UNHEALTHY: pemeriksaan gagal ({type(exc).__name__}); detail disembunyikan.\n")
+
+
+def check_report(args, parser):
     try:
         report = json.loads(args.report.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:

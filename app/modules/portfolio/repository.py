@@ -79,6 +79,8 @@ def trade(user_id, portfolio_id, payload):
         if new_cash >= LIMIT or new_cost >= LIMIT: raise HTTPException(422, "Saldo melebihi kapasitas")
         connection.execute(text("UPDATE portfolio SET cash=:cash WHERE id=:pid"), {"cash": new_cash, "pid": portfolio_id})
         connection.execute(text("INSERT INTO portfolio_position(portfolio_id, symbol, quantity, cost_basis) VALUES (:pid,:symbol,:qty,:cost) ON CONFLICT (portfolio_id,symbol) DO UPDATE SET quantity=EXCLUDED.quantity, cost_basis=EXCLUDED.cost_basis"), {"pid": portfolio_id, "symbol": payload.symbol, "qty": new_qty, "cost": new_cost})
+        from app.modules.market.position_trailing import reset_for_new_position
+        reset_for_new_position(connection, 'portfolio', portfolio_id, payload.symbol, quantity, new_qty)
         row = connection.execute(text("INSERT INTO portfolio_transaction(portfolio_id, request_id, symbol, side, quantity, price, fee, gross, realized_pnl) VALUES (:pid,:rid,:symbol,:side,:qty,:price,:fee,:gross,:pnl) RETURNING id"), {"pid": portfolio_id, "rid": str(payload.request_id), "symbol": payload.symbol, "side": payload.side, "qty": payload.quantity, "price": payload.price, "fee": fee, "gross": gross, "pnl": pnl}).mappings().one()
         # Notifikasi dicatat dalam transaksi database yang sama dengan pencatatan.
         message = f"Transaksi {payload.side} {payload.quantity} saham {payload.symbol} berhasil dicatat."
@@ -164,6 +166,8 @@ def reverse_transaction(user_id, portfolio_id, transaction_id, payload):
         if new_cash >= LIMIT or new_cost >= LIMIT: raise HTTPException(422, "Saldo melebihi kapasitas")
         connection.execute(text("UPDATE portfolio SET cash=:cash WHERE id=:pid"), {"cash": new_cash, "pid": portfolio_id})
         connection.execute(text("UPDATE portfolio_position SET quantity=:qty, cost_basis=:cost WHERE portfolio_id=:pid AND symbol=:symbol"), {"qty": new_qty, "cost": new_cost, "pid": portfolio_id, "symbol": target['symbol']})
+        from app.modules.market.position_trailing import reset_for_new_position
+        reset_for_new_position(connection, 'portfolio', portfolio_id, target['symbol'], qty, new_qty)
         row = connection.execute(text("INSERT INTO portfolio_transaction(portfolio_id, request_id, symbol, side, quantity, price, fee, gross, realized_pnl, reversal_of, reversal_reason) VALUES (:pid,:rid,:symbol,:side,:qty,:price,:fee,:gross,:pnl,:tid,:reason) RETURNING id"), {"pid": portfolio_id, "rid": str(payload.request_id), "symbol": target['symbol'], "side": reverse_side, "qty": target['quantity'], "price": target['price'], "fee": fee, "gross": gross, "pnl": pnl, "tid": transaction_id, "reason": payload.reason}).mappings().one()
         _audit(connection, portfolio_id, user_id, 'reverse_transaction', {"transaction_id": transaction_id, "reversal_id": row['id'], "symbol": target['symbol'], "side": target['side'], "quantity": target['quantity'], "reason": payload.reason, "before": {"cash": cash, "quantity": qty, "cost_basis": cost}, "after": {"cash": new_cash, "quantity": new_qty, "cost_basis": new_cost}})
         _notify(connection, user_id, 'portfolio_reversal', f"Transaksi {target['side']} {target['quantity']} saham {target['symbol']} dibatalkan.")

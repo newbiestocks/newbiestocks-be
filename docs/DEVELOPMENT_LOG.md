@@ -826,3 +826,67 @@ runtime and tests.
 - Workbook dry-run: 945 valid, 0 rejected. Disposable PostgreSQL CI migration through `031_bei_eod_summary` succeeded; importer inserted 945 rows and repository read-back succeeded.
 - Frontend production Vite build passed in GitHub Actions after fixing the pre-existing malformed `StockTicker.vue` aria-label template.
 - Production database was not touched. No production import, deployment, or PR merge has been performed.
+
+## 2026-11-26 — Audit validasi lanjutan
+
+- Audit read-only coverage BEI EOD dan OHLCV, workbook, provider dan template scheduler; hasil serta tugas yang masih terblokir tercatat dalam docs/VALIDATION_REPORT.md.
+- Backend pytest: 68 lulus, 19 dilewati; provider mock: 17 lulus; frontend npm.cmd run build berhasil. Tidak ada import, perubahan data, aktivasi scheduler atau request provider.
+
+## 2026-11-26 ? Lanjutan acceptance
+
+- Membandingkan empat tabel dengan backup pra-import tanpa restore; seluruh baris tabel tersebut identik. Endpoint EOD diuji dengan auth mock dan data aktual.
+- Menambah tujuh tes edge risiko dan signal; pytest 75 lulus, 19 dilewati. Mengubah warna HOLD menjadi netral dan build frontend berhasil. Uji visual/login tetap terhalang; rincian ada di VALIDATION_REPORT.md.
+
+## 2026-11-26 ? Penyelesaian audit formula
+
+- Menambah test batas skor, warm-up indikator, volume nol, gap ATR, pembatas sizing dan timezone backtest. Regresi backend 88 lulus, 19 dilewati. Checklist diperiksa 10/10 dengan blocker eksternal terdokumentasi; belum siap produksi.
+
+## 2026-11-26 ? Tindak lanjut trailing dan keamanan provider
+
+- Backup diverifikasi dan migration 032 diterapkan pada development setelah uji di database test terpisah. State trailing advisory per posisi dan histori siklus ditambahkan; UI dan cakupan lifecycle masih memerlukan validasi.
+- Fraksi harga berdasar previous tersedia dan redaksi sebagian jalur provider ditambahkan. Test terfokus 34 lulus; suite database test 115 lulus, 5 gagal; build frontend berhasil. Scheduler belum diubah atau diaktifkan.
+
+## 2026-11-26 ? Trailing posisi, scheduler, dan dashboard BEI
+
+- State dan histori trailing advisory untuk paper dan portofolio, migrasi additive 032/033 setelah backup, fraksi BEI berbasis close sebelumnya, redaksi output provider, advisory lock batch, dan penundaan health check.
+- Dashboard menampilkan EOD BEI per 50 saham saat digeser; grafik dua titik menggunakan close sebelumnya dan close EOD, tanpa provider atau data sintetis.
+- Regresi database test 127 lulus dengan 3 warning; test frontend 4 lulus dan build berhasil. Pengujian visual dan scheduler produksi belum dilakukan; OHLCV 944 simbol masih belum tersedia.
+
+## 2026-11-26 ? Pencarian saham dari BEI
+
+- Menambahkan pencarian master emiten BEI dan menjadikan BEI EOD sumber awal menu Data Saham; histori provider tetap terpisah dan eksplisit. Frontend fallback memakai EOD bila server belum memuat endpoint master.
+- Menguji TLKM pada database development dengan auth mock, 129 test backend lulus, 6 test frontend lulus dan build berhasil. Server aktif belum memuat endpoint baru; tidak ada provider atau restart server dijalankan.
+
+## 2026-11-26 — Pencarian dashboard dan tabel saham
+
+- Menambahkan pencarian kode lengkap BEI EOD pada kartu dashboard tanpa memuat seluruh halaman data, serta tombol kembali ke daftar yang digeser.
+- Mengubah Data Saham menjadi tabel EOD berpaginasi dengan pencarian emiten. Kolom Open ditandai tidak tersedia karena tidak tersimpan pada dataset EOD; tidak ada harga yang diperkirakan.
+- Menghapus tautan Keamanan Akun duplikat dari sidebar; tautan menu profil tetap ada. Test frontend 7 lulus dan build berhasil; pengujian visual belum dilakukan.
+
+## 2026-11-26 — Pagination dan satuan tabel saham
+
+- Menambahkan pagination bernomor untuk tabel BEI EOD dengan 20 baris per halaman dan satu baris tambahan untuk mendeteksi halaman berikutnya; pencarian tetap menggunakan kode saham.
+- Memperjelas satuan harga dan nilai transaksi dalam rupiah, volume dalam saham, dan frekuensi dalam kali. Test frontend 8 lulus dan build berhasil; pemeriksaan visual belum dilakukan.
+
+## 2026-11-26 — Card Data Saham lebih ringkas
+
+- Menggabungkan judul dan tabel Data Saham dalam satu card dengan padding ringkas. Build frontend berhasil; pemeriksaan visual belum dijalankan.
+
+## 2026-11-26 — Padding Data Saham
+
+- Memperkecil padding card, baris tabel, serta jarak pencarian dan pagination Data Saham. Build frontend berhasil; pemeriksaan visual belum dijalankan.
+
+## 2026-11-26 — Jarak luar dan radius Data Saham
+
+- Mengembalikan ruang di dalam card, memperkecil jarak antara card dan tepi area konten Data Saham, serta mengurangi radius sudut card. Build frontend berhasil; tampilan belum diperiksa secara visual.
+
+## 2026-11-26 — Layout menu dan pagination Data Saham
+
+- Menyatukan judul dan konten menu dalam card bersama, merapatkan jarak area konten, serta menghapus footer utama dan sidebar. Nama aplikasi pada title/header menjadi Newbie Stocks; logo putih berlatar biru untuk kedua tema.
+- Data Saham menampilkan 10 baris per halaman dari 100 baris yang dimuat per kelompok; perpindahan di dalam kelompok menggunakan cache. Area halaman dibatasi tinggi layar dan tabel memakai scroll internal bila diperlukan.
+- Test frontend 8 lulus dan build berhasil. Pemeriksaan visual berbagai ukuran layar belum dilakukan karena browser headless lingkungan tidak berjalan.
+
+## 2026-11-26 — Detail saham BEI
+
+- Setiap baris Data Saham dapat dibuka untuk melihat detail ringkasan EOD, termasuk harga, volume, nilai transaksi, frekuensi, waktu impor, dan tautan sumber BEI; nilai yang tidak tersedia tetap ditandai kosong.
+- Menghapus keterangan Open dari halaman sesuai permintaan. Build frontend dan 8 test frontend berhasil; pemeriksaan interaksi visual belum dilakukan.

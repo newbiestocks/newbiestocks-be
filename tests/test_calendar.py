@@ -21,7 +21,7 @@ def test_calendar_import_is_atomic_and_scoped(tmp_path):
     csv_file = tmp_path / 'calendar.csv'
     header = 'title,region,scheduled_at,importance,source,source_url\n'
     valid = f'Rapat contoh,Indonesia,2025-01-02T10:00:00+07:00,high,Sumber contoh,{url}\n'
-    command = [sys.executable,'scripts/importers/import_calendar.py',str(csv_file)]
+    command = [sys.executable,'-m','scripts.importers.import_calendar',str(csv_file)]
     env = {**os.environ,'APP_ENV':'test'}
     cwd = Path(__file__).resolve().parents[1]
     try:

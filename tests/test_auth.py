@@ -1,6 +1,5 @@
 """Uji sesi dengan data sementara hanya pada database test."""
 import os
-import hashlib
 import secrets
 import pytest
 from fastapi.testclient import TestClient
@@ -11,7 +10,8 @@ def reset_test_client_limit():
     # Isolasi rate limit klien simulasi agar tes dapat diulang.
     if os.environ.get("APP_ENV") == "test":
         from app.db.connection import get_engine
-        key = hashlib.sha256(b"testclient").hexdigest()
+        from app.modules.auth.service import _attempt_hash
+        key = _attempt_hash("client:testclient")
         with get_engine().begin() as connection:
             connection.execute(text("DELETE FROM auth_attempt WHERE client_hash=:key"), {"key": key})
     yield

@@ -85,6 +85,8 @@ def order(uid, account_id, p):
         if new_cash >= LIMIT or new_cost >= LIMIT or new_risk >= LIMIT: raise HTTPException(422, 'Saldo atau risiko melebihi kapasitas')
         connection.execute(text("UPDATE paper_account SET cash=:cash WHERE id=:id"), {'cash': new_cash, 'id': account_id})
         connection.execute(text("INSERT INTO paper_position(account_id,symbol,quantity,cost_basis,stop_price,risk_at_stop) VALUES (:id,:symbol,:qty,:cost,:stop,:risk) ON CONFLICT(account_id,symbol) DO UPDATE SET quantity=EXCLUDED.quantity,cost_basis=EXCLUDED.cost_basis,stop_price=EXCLUDED.stop_price,risk_at_stop=EXCLUDED.risk_at_stop"), {'id': account_id, 'symbol': p.symbol, 'qty': new_qty, 'cost': new_cost, 'stop': new_stop, 'risk': new_risk})
+        from app.modules.market.position_trailing import reset_for_new_position
+        reset_for_new_position(connection, 'paper', account_id, p.symbol, qty, new_qty)
         row = connection.execute(text("INSERT INTO paper_order(account_id,request_id,symbol,side,quantity,reference_price,stop_price,liquid_shares,fill_price,fee,realized_pnl) VALUES (:id,:rid,:symbol,:side,:qty,:ref,:stop,:liquid,:fill,:fee,:pnl) RETURNING id"), {'id': account_id, 'rid': str(p.request_id), 'symbol': p.symbol, 'side': p.side, 'qty': p.quantity, 'ref': p.reference_price, 'stop': p.stop_price, 'liquid': p.liquid_shares, 'fill': fill, 'fee': fee, 'pnl': pnl}).mappings().one()
         connection.execute(text("INSERT INTO notification(user_id,kind,message) SELECT :uid,'paper_order',:message WHERE EXISTS (SELECT 1 FROM notification_setting WHERE user_id=:uid AND in_app_enabled)"), {'uid': uid, 'message': f"Simulasi {p.side} {p.quantity} saham {p.symbol} berhasil dicatat."})
         return {'id': row['id'], 'replayed': False}

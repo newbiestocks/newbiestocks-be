@@ -16,8 +16,8 @@ class ApiCoIdError(RuntimeError):
 def parse_daily_payload(payload):
     """Validate the Api.co.id Daily page envelope before consuming its rows."""
     if not isinstance(payload, dict) or payload.get("is_success") is not True:
-        message = payload.get("message", "Response provider tidak sukses") if isinstance(payload, dict) else "Response provider tidak valid"
-        raise ApiCoIdError(str(message)[:300])
+        # Provider-controlled messages may contain credentials or request URLs.
+        raise ApiCoIdError("Response provider tidak sukses atau tidak valid.")
     wrapper = payload.get("data")
     if not isinstance(wrapper, dict):
         raise ApiCoIdError("Envelope data Daily bukan object.")
@@ -77,8 +77,8 @@ def fetch_daily(symbol: str, start: date | None = None, end: date | None = None,
             try:
                 # Reserve atomically before each outbound page request; fail closed.
                 (before_request or reserve_api_co_id_hit)()
-            except ApiCoIdQuotaExceeded as exc:
-                raise ApiCoIdError(str(exc)) from None
+            except ApiCoIdQuotaExceeded:
+                raise ApiCoIdError("Kuota Api.co.id tidak tersedia; request tidak dikirim.") from None
             try:
                 response = client.get(url, headers=headers, params=params)
             except httpx.HTTPError as exc:

@@ -15,6 +15,18 @@ def symbols(limit, offset):
         return list(rows)
 
 
+def issuers(limit, offset, query=None):
+    """Search the imported active BEI issuer master, not provider price coverage."""
+    with get_engine().connect() as connection:
+        rows = connection.execute(text("""SELECT symbol, issuer_name, listing_board, source_url, imported_at
+            FROM idx_issuer_universe
+            WHERE is_active=TRUE AND (CAST(:query AS text) IS NULL
+                OR strpos(symbol,:query)>0 OR strpos(upper(coalesce(issuer_name,'')),:query)>0)
+            ORDER BY symbol LIMIT :limit OFFSET :offset"""),
+            {'query': query, 'limit': limit, 'offset': offset}).mappings().all()
+        return [dict(row) for row in rows]
+
+
 def history(symbol, start, end, source, limit, offset):
     with get_engine().connect() as connection:
         rows = connection.execute(text("SELECT symbol, market_date, close_price, source, source_timestamp, fetched_at, data_status FROM market_close WHERE symbol=:symbol AND (CAST(:start AS date) IS NULL OR market_date >= :start) AND (CAST(:end AS date) IS NULL OR market_date <= :end) AND (CAST(:source AS text) IS NULL OR source = :source) ORDER BY market_date DESC, source, id DESC LIMIT :limit OFFSET :offset"), {"symbol": symbol, "start": start, "end": end, "source": source, "limit": limit, "offset": offset}).mappings().all()

@@ -1,5 +1,6 @@
 """Perhitungan rencana risiko berbasis ATR; bukan rekomendasi atau eksekusi order."""
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP, localcontext
+from .tick import ceil_tick, floor_tick, tick_size
 
 
 def _decimal(value, label):
@@ -50,13 +51,16 @@ def calculate_trading_plan(rows, entry_price, peak_price=None):
             raise ValueError("Peak price tidak boleh lebih rendah dari entry price.")
         # A minimum 3% buffer avoids an unrealistically tight stop when ATR is tiny.
         risk_per_share = max(atr * Decimal("2"), entry * Decimal("0.03"))
+        previous = _decimal(rows[0].get("close_price"), "Previous close")
         stop = entry - risk_per_share
         if stop <= 0:
             raise ValueError("Risiko ATR terlalu besar dibanding entry; rencana tidak dapat dihitung.")
+        stop = floor_tick(stop, previous)
+        risk_per_share = entry - stop
         trailing_distance = atr * Decimal("2")
-        activation_price = entry + risk_per_share
+        activation_price = ceil_tick(entry + risk_per_share, previous)
         # Trailing only becomes active after price reaches the activation level.
-        trailing_stop = max(stop, peak - trailing_distance) if peak >= activation_price else stop
+        trailing_stop = max(stop, floor_tick(peak - trailing_distance, previous)) if peak >= activation_price else stop
         quant = lambda value: value.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
         return {
             "entry_price": quant(entry),
@@ -65,19 +69,20 @@ def calculate_trading_plan(rows, entry_price, peak_price=None):
             "risk_percent": quant(risk_per_share / entry * Decimal("100")),
             "stop_loss": quant(stop),
             "take_profit": {
-                "tp_1": quant(entry + risk_per_share * Decimal("1.5")),
-                "tp_2": quant(entry + risk_per_share * Decimal("2")),
-                "tp_3": quant(entry + risk_per_share * Decimal("3")),
+                "tp_1": floor_tick(entry + risk_per_share * Decimal("1.5"), previous),
+                "tp_2": floor_tick(entry + risk_per_share * Decimal("2"), previous),
+                "tp_3": floor_tick(entry + risk_per_share * Decimal("3"), previous),
             },
             "trailing_stop": {
                 "initial": quant(stop),
-                "activation_price": quant(activation_price),
+                "activation_price": activation_price,
                 "distance": quant(trailing_distance),
                 "current": quant(trailing_stop),
                 "reference_peak": quant(peak),
                 "formula": "stop_loss until activation; then max(stop_loss, peak_price - 2 x ATR14)",
             },
-            "method": "atr14_two_times_with_three_percent_minimum_v1",
+            "method": "atr14_two_times_with_three_percent_minimum_v2_tick",
+            "tick_size": tick_size(previous),
             "market_date": rows[0].get("market_date") if rows else None,
-            "disclaimer": "Simulasi level risiko berbasis histori OHLC; belum memperhitungkan gap, biaya, slippage, likuiditas, corporate action, atau batas auto-reject. Bukan perintah transaksi.",
+            "disclaimer": "Simulasi berbasis histori OHLC. Fraksi memakai close historis terakhir sebagai perkiraan previous; verifikasi previous sesi aktual. Belum memperhitungkan gap, biaya, slippage, likuiditas, corporate action, atau auto-reject. Bukan perintah transaksi.",
         }

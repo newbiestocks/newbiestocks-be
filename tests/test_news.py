@@ -1,4 +1,4 @@
-﻿"""Uji adapter GDELT dan akses berita tanpa jaringan eksternal."""
+"""Uji adapter GDELT dan akses berita tanpa jaringan eksternal."""
 import os
 import secrets
 from datetime import datetime, timedelta, timezone
@@ -56,7 +56,7 @@ def test_news_requires_permission_and_reads_cache(monkeypatch):
             connection.execute(text('DELETE FROM mst_user WHERE email=:email'), {'email': email})
 
 def test_sync_failure_does_not_store_or_clear_existing_data(monkeypatch):
-    import sync_news
+    from scripts.news import sync_news
     called = []
     monkeypatch.setattr(sync_news.repository, 'claim_sync', lambda: True)
     monkeypatch.setattr(sync_news.repository, 'store_articles', lambda rows: called.append('store'))
@@ -155,7 +155,7 @@ def test_news_context_aggregates_unique_headlines_per_issuer_and_preserves_missi
 
 
 def test_rss_feed_skips_headlines_without_trustworthy_publication_time():
-    from sync_rss import parse_feed, provider_for_feed
+    from scripts.news.sync_rss import parse_feed, provider_for_feed
 
     payload = b"""<rss><channel>
       <item><title>Headline with date</title><link>https://news.example.com/story/1</link><pubDate>Wed, 02 Oct 2002 13:00:00 GMT</pubDate></item>

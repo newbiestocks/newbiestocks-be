@@ -22,15 +22,15 @@ def test_fundamental_import_versions_and_point_in_time(tmp_path):
     header = 'symbol,fiscal_period,metric,value,unit,source,source_url,available_at\n'
     first = f'BBCA,2023-12-31,revenue,1000,IDR,{source},{url},2024-04-01T10:00:00+07:00\n'
     revised = f'BBCA,2023-12-31,revenue,1200,IDR,{source},{url},2025-04-01T10:00:00+07:00\n'
-    command = [sys.executable,'import_fundamentals.py',str(csv_file)]
+    command = [sys.executable,'-m','scripts.importers.import_fundamentals',str(csv_file)]
     env = {**os.environ,'APP_ENV':'test'}; cwd = Path(__file__).resolve().parents[1]
     try:
         csv_file.write_text(header+first+'BBCA,2023-12-31,unknown,1,IDR,x,https://example.invalid,2024-01-01T00:00:00Z\n',encoding='utf-8')
         assert subprocess.run(command,cwd=cwd,env=env,capture_output=True).returncode != 0
         with engine.connect() as conn: assert conn.execute(text('SELECT count(*) FROM stock_fundamental WHERE source=:source'), {'source':source}).scalar_one() == 0
         csv_file.write_text(header+first+revised,encoding='utf-8')
-        assert '2 observasi ditambahkan' in subprocess.run(command,cwd=cwd,env=env,capture_output=True,text=True,check=True).stdout
-        assert '2 duplikat dilewati' in subprocess.run(command,cwd=cwd,env=env,capture_output=True,text=True,check=True).stdout
+        assert '2 observasi baru; 0 sudah tercatat' in subprocess.run(command,cwd=cwd,env=env,capture_output=True,text=True,check=True).stdout
+        assert '0 observasi baru; 2 sudah tercatat' in subprocess.run(command,cwd=cwd,env=env,capture_output=True,text=True,check=True).stdout
         repository.create_user(email,'test-only'); user=repository.find_user(email)
         repository.create_session(hash_token(token),user['id'],datetime.now(timezone.utc)+timedelta(hours=1))
         with TestClient(app) as client:

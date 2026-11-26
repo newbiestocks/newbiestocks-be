@@ -10,16 +10,35 @@ import re
 import subprocess
 import sys
 import time
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
 from sqlalchemy import text
 
 from app.db.connection import get_engine
+from app.core.redaction import provider_diagnostic
 from scripts.market.sync_free_universe import read_symbols
 
 API_SOURCE = "api.co.id"
 YAHOO_SOURCE = "yahoo.finance"
+
+
+class BatchAlreadyRunning(RuntimeError):
+    pass
+
+
+@contextmanager
+def batch_lock():
+    """Keep one batch per database across hosts and manual invocations."""
+    with get_engine().connect().execution_options(isolation_level="AUTOCOMMIT") as connection:
+        acquired = connection.execute(text("SELECT pg_try_advisory_lock(hashtextextended('newbiestocks-provider-batch', 0))")).scalar_one()
+        if not acquired:
+            raise BatchAlreadyRunning('Batch provider lain masih berjalan.')
+        try:
+            yield
+        finally:
+            connection.execute(text("SELECT pg_advisory_unlock(hashtextextended('newbiestocks-provider-batch', 0))"))
 
 
 def read_active_symbols():
@@ -48,8 +67,8 @@ def run_symbol(symbol, source, max_pages, allow_yahoo, retries, retry_delay, tim
             attempt_result = {
                 "attempt": attempt,
                 "exit_code": result.returncode,
-                "stdout": result.stdout[-4000:],
-                "stderr": result.stderr[-4000:],
+                "stdout": provider_diagnostic(result.stdout) if result.stdout else "",
+                "stderr": provider_diagnostic(result.stderr) if result.stderr else "",
             }
             attempts.append(attempt_result)
             if result.returncode == 0:
@@ -65,15 +84,15 @@ def run_symbol(symbol, source, max_pages, allow_yahoo, retries, retry_delay, tim
                 "attempt": attempt,
                 "exit_code": None,
                 "timed_out": True,
-                "stdout": stdout[-4000:],
-                "stderr": (stderr + f"\nTimeout after {timeout_seconds} seconds")[-4000:],
+                "stdout": provider_diagnostic(stdout) if stdout else "",
+                "stderr": (provider_diagnostic(stderr) + "\n" if stderr else "") + f"Timeout after {timeout_seconds} seconds",
             })
         except OSError as exc:
             attempts.append({
                 "attempt": attempt,
                 "exit_code": None,
                 "stdout": "",
-                "stderr": str(exc)[-4000:],
+                "stderr": f"Subprocess failed ({type(exc).__name__}); details withheld",
             })
         if attempt <= retries:
             time.sleep(retry_delay * attempt)
@@ -120,7 +139,7 @@ def main():
     try:
         symbols = read_symbols(args.universe_file) if args.universe_file else read_active_symbols()
     except Exception as exc:
-        parser.error(f"Universe emiten tidak dapat dibaca: {exc}")
+        parser.error(f"Universe emiten tidak dapat dibaca ({type(exc).__name__}); detail disembunyikan.")
     if not symbols:
         parser.error("Universe kosong. Impor master emiten resmi terlebih dahulu.")
     universe_count = len(symbols)
@@ -137,6 +156,14 @@ def main():
     symbols = normalized_symbols
     if args.max_symbols:
         symbols = symbols[:args.max_symbols]
+    try:
+        with batch_lock():
+            run_batch(args, symbols, universe_count)
+    except Exception as exc:
+        parser.exit(1, f"Batch tidak dapat dijalankan ({type(exc).__name__}); detail disembunyikan.\n")
+
+
+def run_batch(args, symbols, universe_count):
     results = []
     total = len(symbols)
     started_at = datetime.now(timezone.utc)

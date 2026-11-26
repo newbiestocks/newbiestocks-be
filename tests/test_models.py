@@ -82,7 +82,7 @@ def test_training_cli_persists_auditable_research_model():
         with db.begin() as conn:
             for row in sample_rows():
                 conn.execute(text("INSERT INTO market_close(symbol,market_date,close_price,source,source_timestamp,fetched_at,data_status) VALUES ('BBCA',:day,:price,:source,:stamp,:fetched,'historical')"), {'day':row['market_date'],'price':row['close_price'],'source':source,'stamp':row['source_timestamp'],'fetched':row['fetched_at']})
-        command = [sys.executable,'train_model.py','--symbol','BBCA','--source',source,'--version',version,'--cutoff','2026-01-01T00:00:00Z']
+        command = [sys.executable,'-m','scripts.research.train_model','--symbol','BBCA','--source',source,'--version',version,'--cutoff','2026-01-01T00:00:00Z']
         result = subprocess.run(command,cwd=Path(__file__).resolve().parents[1],env={**os.environ,'APP_ENV':'test'},capture_output=True,text=True)
         assert result.returncode == 0, result.stderr
         duplicate = subprocess.run(command,cwd=Path(__file__).resolve().parents[1],env={**os.environ,'APP_ENV':'test'},capture_output=True,text=True)

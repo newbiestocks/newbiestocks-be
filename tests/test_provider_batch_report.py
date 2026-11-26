@@ -51,6 +51,21 @@ def test_report_fails_when_selected_count_does_not_match_results():
     assert any("selected_count" in error for error in validate_report(report, 180, now=now))
 
 
+def test_health_check_defers_if_database_batch_is_running(monkeypatch, capsys, tmp_path):
+    from contextlib import contextmanager
+    from scripts.market import check_provider_batch_report as checker, run_provider_batch as batch
+
+    @contextmanager
+    def busy():
+        raise batch.BatchAlreadyRunning('sensitive detail')
+        yield
+
+    monkeypatch.setattr(batch, 'batch_lock', busy)
+    monkeypatch.setattr('sys.argv', ['checker', '--report', str(tmp_path / 'missing.json'), '--respect-batch-lock'])
+    checker.main()
+    assert 'IN PROGRESS' in capsys.readouterr().out
+
+
 def test_report_fails_when_universe_count_is_smaller_than_selected():
     now = datetime(2026, 11, 26, 10, 0, tzinfo=timezone.utc)
     report = make_report(now)

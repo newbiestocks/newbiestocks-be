@@ -8,6 +8,7 @@ from sqlalchemy import text
 
 from app.db.connection import get_engine
 from app.modules.market.providers.api_co_id import ApiCoIdError, fetch_daily as fetch_api_daily
+from app.core.redaction import provider_diagnostic, suppress_untrusted_provider_logs
 from app.modules.market.providers.yahoo_finance import YahooFinanceError, fetch_daily as fetch_yahoo_daily
 from app.modules.market.repository import refresh_indicator_snapshot
 from app.modules.market.quota import ApiCoIdQuotaExceeded, get_api_co_id_usage
@@ -170,16 +171,17 @@ def main():
                 continue
         record_provider_sync(args.source, "running")
         try:
-            if args.source == SOURCE:
-                bars, pages, next_cursor, source_as_of = fetch_api_daily(
-                    symbol, sync_start, args.end, args.max_pages, cursor=resume_cursor
-                )
-            else:
-                bars = fetch_yahoo_daily(symbol, sync_start, args.end)
-                pages, next_cursor, source_as_of = 1, None, None
+            with suppress_untrusted_provider_logs():
+                if args.source == SOURCE:
+                    bars, pages, next_cursor, source_as_of = fetch_api_daily(
+                        symbol, sync_start, args.end, args.max_pages, cursor=resume_cursor
+                    )
+                else:
+                    bars = fetch_yahoo_daily(symbol, sync_start, args.end)
+                    pages, next_cursor, source_as_of = 1, None, None
         except (ApiCoIdError, YahooFinanceError, ValueError, OSError) as exc:
             record_provider_sync(args.source, "failed")
-            raise SystemExit(f"{symbol}: sinkronisasi dihentikan: {exc}") from None
+            raise SystemExit(f"{symbol}: sinkronisasi dihentikan ({type(exc).__name__}): {provider_diagnostic(exc)}") from None
         if not bars:
             if args.source == SOURCE:
                 with get_engine().begin() as connection:
@@ -258,8 +260,11 @@ def main():
             usage = get_api_co_id_usage()
             print(f"Kuota Api.co.id {usage['usage_month']}: {usage['used']}/{usage['limit']} hit; tersisa {usage['remaining']}. (Meter lokal, bukan angka pemakaian resmi provider.)")
         except ApiCoIdQuotaExceeded as exc:
-            print(f"Status kuota belum dapat dibaca: {exc}")
+            print(f"Status kuota belum dapat dibaca ({type(exc).__name__}): {provider_diagnostic(exc)}")
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Exception as exc:
+        raise SystemExit(f"Sinkronisasi gagal ({type(exc).__name__}); detail disembunyikan.") from None

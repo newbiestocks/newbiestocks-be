@@ -24,7 +24,7 @@ def test_import_and_market_permissions(tmp_path):
     env = {**os.environ, 'APP_ENV': 'test'}
     engine = get_engine()
     try:
-        command = [sys.executable, 'import_market.py', str(csv_path)]
+        command = [sys.executable, '-m', 'scripts.market.import_market', str(csv_path)]
         first = subprocess.run(command, cwd=Path(__file__).resolve().parents[1], env=env, capture_output=True, text=True, check=True)
         assert '1 baris ditambahkan' in first.stdout
         second = subprocess.run(command, cwd=Path(__file__).resolve().parents[1], env=env, capture_output=True, text=True, check=True)
@@ -115,7 +115,11 @@ def test_screener_filters_without_fabricating_missing_indicators():
                 conn.execute(text("INSERT INTO market_close(symbol,market_date,close_price,source,source_timestamp) VALUES ('BBCA',:day,:price,:source,now())"), {'day':day,'price':100+index,'source':source})
                 if index < 5:
                     conn.execute(text("INSERT INTO market_close(symbol,market_date,close_price,source,source_timestamp) VALUES ('BBRI',:day,:price,:source,now())"), {'day':day,'price':100+index,'source':source})
-        payload = {'source':source,'trend':'above','min_rsi':'90','max_rsi':'100'}
+        from app.modules.market.repository import refresh_indicator_snapshot
+        with engine.begin() as conn:
+            refresh_indicator_snapshot(conn, 'BBCA', source)
+            refresh_indicator_snapshot(conn, 'BBRI', source)
+        payload = {'source':source,'strategy':'custom','custom':{'min_rsi':'90','max_rsi':'100'}}
         with TestClient(app) as client:
             assert client.post('/api/v1/screener/run', headers=headers, json=payload).status_code == 401
             client.cookies.set('newbiestock_session', token)
@@ -124,13 +128,14 @@ def test_screener_filters_without_fabricating_missing_indicators():
             assert response.status_code == 200
             data = response.json()
             assert [item['symbol'] for item in data['data']] == ['BBCA']
-            assert data['meta']['insufficient'] == 1 and data['data'][0]['rsi_14'] == '100.000000'
-            assert client.post('/api/v1/screener/run', headers=headers, json={**payload,'min_rsi':'99','max_rsi':'10'}).status_code == 422
+            assert data['meta']['processed'] == 2 and data['data'][0]['rsi_14'] == '100.000000'
+            assert client.post('/api/v1/screener/run', headers=headers, json={**payload,'custom':{'min_rsi':'99','max_rsi':'10'}}).status_code == 422
             with engine.begin() as conn:
                 conn.execute(text('DELETE FROM cfg_user_role WHERE user_id=:id'), {'id':user['id']})
             assert client.post('/api/v1/screener/run', headers=headers, json=payload).status_code == 403
     finally:
         with engine.begin() as conn:
+            conn.execute(text('DELETE FROM market_indicator WHERE source=:source'), {'source':source})
             conn.execute(text('DELETE FROM market_close WHERE source=:source'), {'source':source})
             conn.execute(text('DELETE FROM mst_user WHERE email=:email'), {'email':email})
 
@@ -140,10 +145,10 @@ def test_read_official_issuer_csv_imports_all_available_master_fields(tmp_path):
 
     csv_path = tmp_path / "idx-universe.csv"
     csv_path.write_text(
-        "Kode,Nama Perusahaan,Tanggal Pencatatan,Saham,Papan Pencatatan\\n"
-        "BBCA,Bank Central Asia Tbk,31 Mei 2000,24.655.010.000,Utama\\n"
-        "BBRI,Bank Rakyat Indonesia Tbk,10 Nov 2003,151.559.999.999,Utama\\n"
-        "BBCA,,,,\\n",
+        "Kode,Nama Perusahaan,Tanggal Pencatatan,Saham,Papan Pencatatan\n"
+        "BBCA,Bank Central Asia Tbk,31 Mei 2000,24.655.010.000,Utama\n"
+        "BBRI,Bank Rakyat Indonesia Tbk,10 Nov 2003,151.559.999.999,Utama\n"
+        "BBCA,,,,\n",
         encoding="utf-8",
     )
     issuers = read_issuers(csv_path)
@@ -409,7 +414,7 @@ def test_api_co_id_quota_reservation_blocks_outbound_request_when_budget_unavail
         raise quota.ApiCoIdQuotaExceeded("quota exhausted")
 
     monkeypatch.setattr(api_co_id, "reserve_api_co_id_hit", reject_reservation)
-    with pytest.raises(api_co_id.ApiCoIdError, match="quota exhausted"):
+    with pytest.raises(api_co_id.ApiCoIdError, match="Kuota Api.co.id tidak tersedia"):
         api_co_id.fetch_daily("BBCA", max_pages=1)
 
 

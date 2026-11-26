@@ -7,6 +7,14 @@ from .quota import ApiCoIdQuotaExceeded, get_api_co_id_usage
 
 router = APIRouter(prefix="/api/v1/market", tags=["market"])
 
+
+@router.get('/issuers')
+def get_issuers(q: str | None = Query(None, max_length=80), limit: int = Query(20, ge=1, le=100), offset: int = Query(0, ge=0), newbiestock_session: str | None = Cookie(default=None)):
+    """Active issuer master from operator-imported BEI files."""
+    service.authorize(newbiestock_session)
+    query = q.strip().upper() if q else None
+    return {'data': repository.issuers(limit, offset, query), 'meta': {'source': 'bei.issuer.master', 'limit': limit, 'offset': offset}}
+
 @router.get("/overview")
 def overview(limit: int = Query(20, ge=1, le=100), offset: int = Query(0, ge=0), newbiestock_session: str | None = Cookie(default=None)):
     service.authorize(newbiestock_session)
