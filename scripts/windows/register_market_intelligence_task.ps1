@@ -35,12 +35,15 @@ $actionParts = @(
     "-BackendRoot", ('"' + $backendRoot + '"'),
     "-UniverseCsv", ('"' + $csvPath + '"')
 )
-foreach ($feedUrl in $Feed) {
-    $parsedFeed = $null
-    if (-not [Uri]::TryCreate($feedUrl, [UriKind]::Absolute, [ref]$parsedFeed) -or $parsedFeed.Scheme -ne "https") {
-        throw "RSS/Atom feed harus menggunakan URL HTTPS: $feedUrl"
+if ($Feed.Count -gt 0) {
+    $actionParts += "-Feed"
+    foreach ($feedUrl in $Feed) {
+        $parsedFeed = $null
+        if (-not [Uri]::TryCreate($feedUrl, [UriKind]::Absolute, [ref]$parsedFeed) -or $parsedFeed.Scheme -ne "https") {
+            throw "RSS/Atom feed harus menggunakan URL HTTPS: $feedUrl"
+        }
+        $actionParts += ('"' + $feedUrl + '"')
     }
-    $actionParts += @("-Feed", ('"' + $feedUrl + '"'))
 }
 $actionArguments = $actionParts -join " "
 
