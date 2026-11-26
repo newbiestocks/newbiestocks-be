@@ -127,6 +127,21 @@ def store(provider, articles, success):
     return inserted
 
 
+def sync_feed(url, configured_provider=None):
+    """Fetch, validate and persist one feed while preserving per-feed health."""
+    provider = provider_for_feed(url, configured_provider)
+    try:
+        articles = parse_feed(fetch_feed(url), provider)
+        inserted = store(provider, articles, True)
+        return inserted, len(articles), provider
+    except Exception:
+        try:
+            store(provider, [], False)
+        except Exception:
+            pass
+        raise
+
+
 def main():
     parser = argparse.ArgumentParser(description="Sinkronisasi headline dari RSS/Atom HTTPS publik.")
     parser.add_argument("--feed", action="append", required=True, help="URL RSS/Atom HTTPS; dapat diulang")
@@ -138,19 +153,13 @@ def main():
     failures = []
     for url in args.feed:
         try:
-            provider = provider_for_feed(url, args.provider)
-            articles = parse_feed(fetch_feed(url), provider)
-            inserted = store(provider, articles, True)
-            total_valid += len(articles)
+            inserted, valid, provider = sync_feed(url, args.provider)
+            total_valid += valid
             total_inserted += inserted
-            print(f"{url}: {inserted} artikel baru; {len(articles)} valid.")
+            print(f"{url} [{provider}]: {inserted} artikel baru; {valid} valid.")
         except (httpx.HTTPError, ValueError, OSError, ElementTree.ParseError) as exc:
             failures.append(url)
             print(f"{url}: gagal ({type(exc).__name__}).", file=sys.stderr)
-            try:
-                store(provider_for_feed(url, args.provider), [], False)
-            except Exception:
-                pass
     print(f"Selesai: {total_inserted} artikel baru dari {total_valid} headline valid; feed gagal={len(failures)}.")
     if failures:
         raise SystemExit(1)
