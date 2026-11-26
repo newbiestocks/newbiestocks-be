@@ -93,6 +93,48 @@ def test_news_issuer_ticker_matching_uses_token_boundaries():
     issuers = [{"symbol": "A", "issuer_name": "Alpha Example Corporation"}]
     assert tag_issuers("AA shares rise", issuers) == []
 
+def test_market_news_context_respects_publication_and_fetch_cutoff(monkeypatch):
+    from datetime import date, datetime, timezone
+    from app.modules.news import repository as news_repository
+
+    cutoff = datetime(2026, 11, 26, 13, 45, tzinfo=timezone.utc)
+    calls = []
+
+    class FakeResult:
+        def mappings(self):
+            return self
+        def all(self):
+            return []
+
+    class FakeConnection:
+        def __enter__(self):
+            return self
+        def __exit__(self, *args):
+            return False
+        def execute(self, statement, params):
+            calls.append((str(statement), dict(params)))
+            return FakeResult()
+
+    class FakeEngine:
+        def connect(self):
+            return FakeConnection()
+
+    monkeypatch.setattr(news_repository, "get_engine", lambda: FakeEngine())
+    result = news_repository.load_market_news_contexts(
+        ["BBCA"], date(2026, 11, 26), available_by=cutoff
+    )
+
+    assert result == {}
+    assert len(calls) == 2
+    article_sql, article_params = calls[0]
+    assert "source_seen_at <= :cutoff" in article_sql
+    assert "fetched_at <= :cutoff" in article_sql
+    assert article_params["cutoff"] == cutoff
+    issuer_sql, issuer_params = calls[1]
+    assert "c.available_at <= :cutoff" in issuer_sql
+    assert issuer_params["cutoff"] == cutoff
+
+
 def test_news_context_aggregates_unique_headlines_per_issuer_and_preserves_missing():
     from app.modules.news.intelligence import aggregate_issuer_sentiment
 
