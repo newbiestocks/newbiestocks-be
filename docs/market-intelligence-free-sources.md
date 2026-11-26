@@ -72,8 +72,7 @@ With `--schedule`, the worker imports the issuer universe and collects configure
 ## Operational constraints
 
 - Existing `yfinance` dependency is already in `requirements.txt`; no API key is required for Yahoo, but the adapter is unofficial and restricted to personal/research opt-in. No redistribution rights are implied.
-- Api.co.id requires an API key; its free quota, IDX coverage, service terms, and multi-user redistribution rights must be verified by the operator before use. It is not assumed to be a free production feed.
-- The Api.co.id client requires an API key and is optional; do not configure or rely on it for the free-only baseline.
+- The Api.co.id client requires an API key. Its Free-tier quota is insufficient for a full 944-symbol pass; use it only for an explicitly budgeted subset until a larger authorized quota and redistribution rights are confirmed.
 - Existing GDELT collector stores headline metadata and links, not full article content.
 - Migration `026_market_intelligence` is required for the issuer universe and signal history; apply it before importing the CSV or publishing signals.
-- Run collectors as scheduled jobs, not inside HTTP request handlers. Start with a small ticker subset, inspect source coverage, then expand to the full official universe.
+- Run collectors as scheduled jobs, not inside HTTP request handlers. Start with a small ticker subset, inspect source coverage, and expand only when the provider's quota, coverage, and rights support the intended universe.
