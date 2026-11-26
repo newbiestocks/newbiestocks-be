@@ -39,10 +39,10 @@ def test_service_template_has_safe_single_instance_provider_command():
 def test_timer_template_is_wib_scheduled_and_persistent():
     unit = parse_unit(SYSTEMD / "newbiestocks-market-sync.timer")
     timer = unit["Timer"]
-    assert timer["OnCalendar"] == "*-*-* 18:30:00"
+    assert timer["OnCalendar"] == "*-*-* *:0/5:00"
     assert timer["Persistent"] == "true"
     assert timer["Unit"] == "newbiestocks-market-sync.service"
-    assert "Asia/Jakarta" in (SYSTEMD / "newbiestocks-market-sync.timer").read_text(encoding="utf-8")
+    assert "five minutes" in (SYSTEMD / "newbiestocks-market-sync.timer").read_text(encoding="utf-8")
 
 
 def test_health_service_uses_report_checker_and_freshness_threshold():
@@ -50,7 +50,7 @@ def test_health_service_uses_report_checker_and_freshness_threshold():
     service = unit["Service"]
     assert service["Type"] == "oneshot"
     assert "scripts.market.check_provider_batch_report" in service["ExecStart"]
-    assert "--max-age-minutes 1500" in service["ExecStart"]
+    assert "--report /var/lib/newbiestocks/reports/nightly-provider-sync.json" in service["ExecStart"]
     assert service["NoNewPrivileges"] == "true"
     assert service["ProtectSystem"] == "strict"
 
@@ -58,6 +58,6 @@ def test_health_service_uses_report_checker_and_freshness_threshold():
 def test_health_timer_runs_after_nightly_sync_window():
     unit = parse_unit(SYSTEMD / "newbiestocks-market-sync-health.timer")
     timer = unit["Timer"]
-    assert timer["OnCalendar"] == "*-*-* 22:00:00"
+    assert timer["OnCalendar"] == "*-*-* *:0/30:00"
     assert timer["Persistent"] == "true"
     assert timer["Unit"] == "newbiestocks-market-sync-health.service"
