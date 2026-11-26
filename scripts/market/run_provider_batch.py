@@ -32,7 +32,7 @@ def read_active_symbols():
     return list(rows)
 
 
-def run_symbol(symbol, source, max_pages, allow_yahoo, retries, retry_delay):
+def run_symbol(symbol, source, max_pages, allow_yahoo, retries, retry_delay, timeout_seconds=900):
     command = [
         sys.executable, "-m", "scripts.market.sync_market", symbol,
         "--source", source, "--incremental", "--max-pages", str(max_pages),
@@ -43,7 +43,7 @@ def run_symbol(symbol, source, max_pages, allow_yahoo, retries, retry_delay):
     attempts = []
     for attempt in range(1, retries + 2):
         try:
-            result = subprocess.run(command, text=True, capture_output=True, check=False)
+            result = subprocess.run(command, text=True, capture_output=True, check=False, timeout=timeout_seconds)
             attempt_result = {
                 "attempt": attempt,
                 "exit_code": result.returncode,
@@ -53,6 +53,20 @@ def run_symbol(symbol, source, max_pages, allow_yahoo, retries, retry_delay):
             attempts.append(attempt_result)
             if result.returncode == 0:
                 return {"symbol": symbol, "status": "ok", "attempts": attempts}
+        except subprocess.TimeoutExpired as exc:
+            stdout = exc.stdout or ""
+            stderr = exc.stderr or ""
+            if isinstance(stdout, bytes):
+                stdout = stdout.decode("utf-8", errors="replace")
+            if isinstance(stderr, bytes):
+                stderr = stderr.decode("utf-8", errors="replace")
+            attempts.append({
+                "attempt": attempt,
+                "exit_code": None,
+                "timed_out": True,
+                "stdout": stdout[-4000:],
+                "stderr": (stderr + f"\\nTimeout after {timeout_seconds} seconds")[-4000:],
+            })
         except OSError as exc:
             attempts.append({
                 "attempt": attempt,
@@ -81,6 +95,8 @@ def main():
     parser.add_argument("--max-pages", type=int, default=1)
     parser.add_argument("--retries", type=int, default=2)
     parser.add_argument("--retry-delay-seconds", type=float, default=5.0)
+    parser.add_argument("--symbol-timeout-seconds", type=int, default=900,
+                        help="Batas waktu satu ticker sebelum dihentikan dan dicoba ulang.")
     parser.add_argument("--pause-seconds", type=float, default=1.0)
     parser.add_argument("--report", type=Path, default=Path("data/reports/nightly-provider-sync.json"))
     args = parser.parse_args()
@@ -93,7 +109,7 @@ def main():
         parser.error("Yahoo nonaktif secara default; gunakan --allow-unofficial-yahoo setelah meninjau ketentuannya.")
     if not 1 <= args.max_pages <= 20:
         parser.error("--max-pages harus 1–20")
-    if args.max_symbols < 0 or args.retries < 0 or args.retry_delay_seconds < 0 or args.pause_seconds < 0:
+    if args.max_symbols < 0 or args.retries < 0 or args.retry_delay_seconds < 0 or args.pause_seconds < 0 or args.symbol_timeout_seconds <= 0:
         parser.error("Batas simbol, retry, dan jeda tidak boleh negatif")
 
     try:
@@ -114,7 +130,7 @@ def main():
         print(f"[{index}/{total}] {symbol}", flush=True)
         result = run_symbol(
             symbol, args.source, args.max_pages, args.allow_unofficial_yahoo,
-            args.retries, args.retry_delay_seconds,
+            args.retries, args.retry_delay_seconds, args.symbol_timeout_seconds,
         )
         results.append(result)
         print(f"{symbol}: {result['status']}", flush=True)
@@ -134,7 +150,9 @@ def main():
         "results": results,
     }
     args.report.parent.mkdir(parents=True, exist_ok=True)
-    args.report.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    temporary_report = args.report.with_name(args.report.name + ".tmp")
+    temporary_report.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    temporary_report.replace(args.report)
     print(f"Selesai: {succeeded}/{total} berhasil; {failed} gagal. Laporan: {args.report}", flush=True)
     raise SystemExit(1 if failed else 0)
 
