@@ -57,8 +57,8 @@ def main():
 
     total_rows = 0
     total_snapshots = 0
-    record_provider_sync(args.source, "running")
     for symbol in symbols:
+        record_provider_sync(args.source, "running")
         try:
             if args.source == SOURCE:
                 bars, pages, has_more, source_as_of = fetch_api_daily(symbol, args.start, args.end, args.max_pages)
