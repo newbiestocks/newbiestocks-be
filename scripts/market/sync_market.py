@@ -56,14 +56,14 @@ def load_sync_checkpoint(provider, symbol):
     """Load a pending opaque cursor and the exact request range it belongs to."""
     with get_engine().connect() as connection:
         row = connection.execute(text("""
-            SELECT request_start, request_end, incremental_mode, next_cursor
+            SELECT request_start, request_end, incremental_mode, explicit_start_mode, next_cursor
             FROM market_sync_checkpoint
             WHERE provider=:provider AND symbol=:symbol
         """), {"provider": provider, "symbol": symbol}).mappings().first()
         return dict(row) if row else None
 
 
-def save_sync_checkpoint(connection, provider, symbol, request_start, request_end, incremental_mode, next_cursor):
+def save_sync_checkpoint(connection, provider, symbol, request_start, request_end, incremental_mode, explicit_start_mode, next_cursor):
     """Persist the next cursor in the same transaction as the page's OHLCV rows."""
     if not next_cursor:
         connection.execute(text("""
@@ -73,18 +73,19 @@ def save_sync_checkpoint(connection, provider, symbol, request_start, request_en
         return
     connection.execute(text("""
         INSERT INTO market_sync_checkpoint
-            (provider, symbol, request_start, request_end, incremental_mode, next_cursor, updated_at)
+            (provider, symbol, request_start, request_end, incremental_mode, explicit_start_mode, next_cursor, updated_at)
         VALUES
-            (:provider, :symbol, :request_start, :request_end, :incremental_mode, :next_cursor, now())
+            (:provider, :symbol, :request_start, :request_end, :incremental_mode, :explicit_start_mode, :next_cursor, now())
         ON CONFLICT (provider, symbol) DO UPDATE SET
             request_start=EXCLUDED.request_start,
             request_end=EXCLUDED.request_end,
             incremental_mode=EXCLUDED.incremental_mode,
+            explicit_start_mode=EXCLUDED.explicit_start_mode,
             next_cursor=EXCLUDED.next_cursor,
             updated_at=now()
     """), {
         "provider": provider, "symbol": symbol, "request_start": request_start,
-        "request_end": request_end, "incremental_mode": incremental_mode,
+        "request_end": request_end, "incremental_mode": incremental_mode, "explicit_start_mode": explicit_start_mode,
         "next_cursor": next_cursor,
     })
 
@@ -140,6 +141,7 @@ def main():
                 same_request = (
                     checkpoint["incremental_mode"] == args.incremental
                     and checkpoint["request_end"] == args.end
+                    and checkpoint["explicit_start_mode"] == (args.start is not None)
                     and (args.start is None or checkpoint["request_start"] == args.start)
                 )
                 if same_request:
@@ -171,7 +173,7 @@ def main():
                 with get_engine().begin() as connection:
                     save_sync_checkpoint(
                         connection, args.source, symbol, sync_start, args.end,
-                        args.incremental, next_cursor,
+                        args.incremental, args.start is not None, next_cursor,
                     )
             record_provider_sync(args.source, "ok", success=True)
             print(f"{symbol}: provider tidak mengembalikan bar pada rentang tersebut ({pages} request).")
