@@ -806,3 +806,13 @@ runtime and tests.
 - Mempertahankan workbook `data/import/Ringkasan Saham-20261125.xlsx` yang diunggah ke `main`.
 - Mempertahankan panduan backend terbaru yang menjalankan `main.py` pada port 8000.
 - Menggabungkan histori perubahan backend dan main dalam satu merge commit; tidak menjalankan migrasi atau sinkronisasi data.
+
+## 2026-11-26 — Public BEI EOD summary foundation
+
+- Menambahkan tabel `bei_eod_summary` terpisah dari `market_close`; ringkasan EOD tidak diperlakukan sebagai OHLC lengkap dan tidak dipakai untuk indikator OHLC.
+- Menambahkan importer operator-driven untuk CSV/XLSX dengan `--dry-run`, validasi kode saham, tanggal, harga, volume, nilai transaksi, frekuensi, serta upsert idempotent.
+- Importer tidak melakukan request/scraping ke situs BEI. File harus diunduh manual dari sumber resmi dan provenance HTTPS dicatat.
+- Menambahkan repository dan endpoint terautentikasi `GET /api/v1/market/bei-eod`.
+- Menambahkan dokumentasi batasan: EOD summary bukan tick-by-tick, bukan feed intraday, dan tidak boleh ditampilkan sebagai realtime/delayed 15 menit.
+- Migration 031 belum dijalankan. Importer, endpoint, migration, dan frontend belum diuji/build; validasi ditunda karena workflow remote tidak menjalankan test tanpa persetujuan eksplisit.
+- Belum ada data aktual yang diimpor. Dashboard akan menampilkan empty state sampai file resmi diimpor.
