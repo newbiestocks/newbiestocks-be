@@ -102,12 +102,16 @@ are not deployed to any server**. Before installing:
    commit API keys to the repository or put them in unit files.
 3. Confirm `idx_issuer_universe` is populated and inspect the active symbol
    count. Confirm API.co.id credentials, quota, and terms with the account owner.
-4. Confirm the host timezone is `Asia/Jakarta`; the timer is scheduled for
-   18:30 local time. The timer is persistent and may catch up after downtime.
-5. Create the report directory writable by the service account and ensure the
-   lock path is writable. `flock -n` prevents overlapping runs on this host.
-6. First run the five-symbol command manually and inspect the JSON report.
-   Only then install and enable the timers. After deployment, inspect failures
+4. Set the desired IANA timezone (default `Asia/Jakarta`) in the global
+   configuration. The systemd timer polls every five minutes and the database
+   setting controls the actual run time. The timer is persistent.
+5. Configure the global schedule, timezone, provider opt-in, and batch limits
+   from the Super Admin market-sync settings page. The systemd timer only polls
+   every five minutes; it does not contain the execution time.
+6. Create `/var/lib/newbiestocks/reports` writable by the service account and
+   ensure the lock path is writable. `flock -n` prevents overlapping runs.
+7. First run a five-symbol sample manually and inspect the JSON report. Only
+   then enable the systemd timers. After deployment, inspect failures
 and review logs:
 
 ```bash
@@ -136,10 +140,12 @@ must never run this job against production databases.
 
 ## Scheduling
 
-Run the batch runner after the market session. The database-backed universe
-removes the need to pass an issuer file to every scheduled run. Ensure only one
-batch run is active at a time; the supplied systemd template uses a non-blocking
-host lock. Do not schedule it in GitHub Actions against production databases.
+The configured scheduler polls every five minutes. The editable schedule time
+and IANA timezone are read from `system_market_sync_config`; a database-backed
+last-run date prevents more than one scheduled attempt per local calendar day.
+The systemd host lock and PostgreSQL advisory lock prevent overlapping runs.
+The database-backed issuer universe removes the need to pass a CSV/XLSX file
+to every scheduled run. Do not schedule it in GitHub Actions against production.
 
 ## Remaining external dependency
 
