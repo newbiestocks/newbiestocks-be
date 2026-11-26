@@ -1,4 +1,4 @@
-﻿"""Uji impor kalender, zona waktu, dan permission."""
+"""Uji impor kalender, zona waktu, dan permission."""
 import os
 import secrets
 import subprocess
@@ -21,7 +21,7 @@ def test_calendar_import_is_atomic_and_scoped(tmp_path):
     csv_file = tmp_path / 'calendar.csv'
     header = 'title,region,scheduled_at,importance,source,source_url\n'
     valid = f'Rapat contoh,Indonesia,2025-01-02T10:00:00+07:00,high,Sumber contoh,{url}\n'
-    command = [sys.executable,'import_calendar.py',str(csv_file)]
+    command = [sys.executable,'scripts/importers/import_calendar.py',str(csv_file)]
     env = {**os.environ,'APP_ENV':'test'}
     cwd = Path(__file__).resolve().parents[1]
     try:
@@ -30,6 +30,10 @@ def test_calendar_import_is_atomic_and_scoped(tmp_path):
         with engine.connect() as conn:
             assert conn.execute(text('SELECT count(*) FROM calendar_event WHERE source_url=:url'), {'url':url}).scalar_one() == 0
         csv_file.write_text(header + valid, encoding='utf-8')
+        dry_run = subprocess.run(command + ['--dry-run'],cwd=cwd,env=env,capture_output=True,text=True,check=True)
+        assert 'DRY RUN' in dry_run.stdout
+        with engine.connect() as conn:
+            assert conn.execute(text('SELECT count(*) FROM calendar_event WHERE source_url=:url'), {'url':url}).scalar_one() == 0
         assert '1 peristiwa ditambahkan' in subprocess.run(command,cwd=cwd,env=env,capture_output=True,text=True,check=True).stdout
         assert '1 duplikat dilewati' in subprocess.run(command,cwd=cwd,env=env,capture_output=True,text=True,check=True).stdout
         repository.create_user(email, 'test-only')
