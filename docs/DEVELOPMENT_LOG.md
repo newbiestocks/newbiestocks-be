@@ -672,3 +672,16 @@ runtime and tests.
 
 - Memperbaiki kurung kurawal yang hilang pada URL performa portofolio yang menyebabkan Vite gagal memproses JavaScript.
 - Test otomatis tidak dijalankan sesuai aturan proyek; pemeriksaan dilakukan melalui respons modul Vite.
+
+## 2026-11-26 — Market Intelligence: coverage, source selection, and confidence governance
+
+- Branch-only work: `feat/market-data-coverage-trust`. Changes are not merged.
+- Added `GET /api/v1/market-intelligence/coverage` (permission `market.view`) to report active imported-universe size, symbols with stored/fresh/stale/future prices, signal coverage, valid BUY/HOLD/SELL counts, NO SIGNAL counts, and per-source latest market/import timestamps.
+- Market Intelligence publication now selects one freshest eligible stored price source per active issuer and signal date (tie preference: Api.co.id, Yahoo Finance, then other sources). The read API deduplicates historical multi-source rows per issuer before applying the requested signal filter, so one issuer is not counted repeatedly.
+- Removed the heuristic-derived numeric confidence. The API now returns confidence as null until a calibrated model and out-of-sample evaluation exist. The 0–100 technical score remains a heuristic score, not a probability.
+- Yahoo Finance OHLCV collection is no longer enabled by default in the batch universe importer or nightly orchestrator. The official issuer CSV can be imported with `--universe-only`; personal/research price collection requires explicit `--allow-unofficial-yahoo`. This opt-in does not grant multi-user redistribution rights.
+- Updated `docs/market-intelligence-free-sources.md` to state the actual source limitations and expose the coverage endpoint.
+- Database migrations: none created or executed. Existing migration 026 is still required before the new coverage endpoint and universe pipeline can run against a database.
+- Verification: GitHub source review only. No Python execution, pytest, lint, frontend build, browser test, database query, migration, provider request, data sync, model training, or backtest was run.
+- Remaining blockers: official IDX universe CSV has not been downloaded/verified for completeness; no OHLCV provider with verified multi-user rights and all-issuer coverage is configured; RSS publisher feeds are not configured; official disclosures/macro feeds are not automated; scheduler is not installed as a Windows service/task; production ML remains untrained and unvalidated.
+- Next: finish source-level cross-repo review, prepare a source/coverage readiness checklist, then hold all PRs for one coordinated final review. Do not merge without explicit user approval.
