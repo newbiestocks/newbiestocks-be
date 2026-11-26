@@ -86,7 +86,7 @@ The expected current revision after integrating the issuer-master metadata branc
 
 Use DBeaver or psql to confirm:
 
-- `alembic_version` records `026_market_intelligence`.
+- `alembic_version` records `027_issuer_master_metadata` after the branch is integrated.
 - `idx_issuer_universe` exists and contains only symbols imported from the explicitly supplied official-universe CSV; `listing_date` and `listed_shares` are nullable and populated only when present in the CSV.
 - `market_signal` exists and stores per-symbol, per-date, per-source signal snapshots.
 - `portfolio_cash_entry` accepts only DEPOSIT, WITHDRAW, or DIVIDEND.
