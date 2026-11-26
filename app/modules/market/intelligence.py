@@ -201,16 +201,27 @@ def market_coverage(signal_date=None):
     """Return factual issuer-universe, stored-price, and published-signal coverage."""
     as_of = signal_date or datetime.now(WIB).date()
     with get_engine().connect() as connection:
-        totals = connection.execute(text("""SELECT
-            (SELECT count(*) FROM idx_issuer_universe WHERE is_active=TRUE) AS universe_total,
+        totals = connection.execute(text("""WITH latest_signal AS (
+            SELECT symbol,signal,data_status,
+                row_number() OVER (
+                    PARTITION BY symbol
+                    ORDER BY market_date DESC NULLS LAST,
+                        CASE source WHEN 'api.co.id' THEN 1 WHEN 'yahoo.finance' THEN 2 ELSE 3 END,
+                        created_at DESC
+                ) AS source_rank
+            FROM market_signal
+            WHERE signal_date=:signal_date
+        )
+        SELECT
+            count(DISTINCT u.symbol) AS universe_total,
             count(DISTINCT mc.symbol) AS price_covered_symbols,
-            count(DISTINCT ms.symbol) AS signal_covered_symbols,
-            count(DISTINCT ms.symbol) FILTER (WHERE ms.data_status='validated' AND ms.signal <> 'NO SIGNAL') AS valid_signal_symbols,
-            count(DISTINCT ms.symbol) FILTER (WHERE ms.signal='NO SIGNAL') AS no_signal_symbols
-            FROM idx_issuer_universe u
-            LEFT JOIN market_close mc ON mc.symbol=u.symbol
-            LEFT JOIN market_signal ms ON ms.symbol=u.symbol AND ms.signal_date=:signal_date
-            WHERE u.is_active=TRUE"""), {"signal_date": as_of}).mappings().one()
+            count(DISTINCT ls.symbol) AS signal_covered_symbols,
+            count(DISTINCT ls.symbol) FILTER (WHERE ls.data_status='validated' AND ls.signal <> 'NO SIGNAL') AS valid_signal_symbols,
+            count(DISTINCT ls.symbol) FILTER (WHERE ls.signal='NO SIGNAL') AS no_signal_symbols
+        FROM idx_issuer_universe u
+        LEFT JOIN market_close mc ON mc.symbol=u.symbol
+        LEFT JOIN latest_signal ls ON ls.symbol=u.symbol AND ls.source_rank=1
+        WHERE u.is_active=TRUE"""), {"signal_date": as_of}).mappings().one()
         sources = connection.execute(text("""SELECT mc.source,
             count(DISTINCT mc.symbol) AS covered_symbols,
             max(mc.market_date) AS latest_market_date,
