@@ -1,6 +1,6 @@
 """Sinkronisasi OHLCV historis dari provider yang dipilih ke PostgreSQL."""
 import argparse
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timedelta
 from decimal import Decimal, InvalidOperation
 from zoneinfo import ZoneInfo
 
@@ -38,10 +38,25 @@ def record_provider_sync(provider, status, success=False):
             "provider": provider, "status": status, "success": success,
         })
 
+def latest_market_date(symbol, source):
+    """Tanggal terakhir yang sudah tersimpan untuk satu simbol dan sumber."""
+    with get_engine().connect() as connection:
+        return connection.execute(text("SELECT MAX(market_date) FROM market_close WHERE symbol=:symbol AND source=:source"), {"symbol": symbol, "source": source}).scalar_one_or_none()
+
+
+def incremental_start(last_date, recheck_days=3):
+    """Mulai dari data terakhir, dengan overlap kalender untuk menangkap koreksi provider."""
+    if last_date is None:
+        return None
+    return last_date - timedelta(days=recheck_days - 1)
+
+
 def main():
     parser = argparse.ArgumentParser(description="Ambil OHLCV harian dari provider yang dikonfigurasi.")
     parser.add_argument("symbols", nargs="+", help="Kode saham, contoh BBCA BBRI")
     parser.add_argument("--from", dest="start", type=date.fromisoformat, help="Tanggal awal YYYY-MM-DD; default provider 1 tahun")
+    parser.add_argument("--incremental", action="store_true", help="Ambil data setelah histori tersimpan; default mengulang 3 hari terakhir untuk menangkap koreksi provider.")
+    parser.add_argument("--recheck-days", type=int, default=3, help="Overlap hari kalender saat --incremental (0–30; 0 berarti hanya tanggal setelah data terakhir).")
     parser.add_argument("--to", dest="end", type=date.fromisoformat, help="Tanggal akhir YYYY-MM-DD; default hari ini WIB")
     parser.add_argument("--max-pages", type=int, default=1, help="Batas halaman Api.co.id per saham (default 1 untuk menjaga kuota; 1–20)")
     parser.add_argument("--source", choices=(SOURCE, YAHOO_SOURCE), default=SOURCE, help="Sumber OHLCV: api.co.id atau yahoo.finance (personal/riset)")
@@ -53,6 +68,10 @@ def main():
     symbols = list(dict.fromkeys(item.strip().upper() for item in args.symbols))
     if any(not symbol or len(symbol) > 16 or not symbol.replace(".", "").replace("-", "").isalnum() for symbol in symbols):
         raise SystemExit("Kode saham tidak valid.")
+    if args.incremental and args.start:
+        parser.error("Jangan gabungkan --incremental dengan --from; tanggal awal dihitung dari database.")
+    if not 0 <= args.recheck_days <= 30:
+        parser.error("--recheck-days harus antara 0 dan 30")
     if args.start and args.end and args.start > args.end:
         raise SystemExit("--from tidak boleh lebih besar dari --to")
     if not 1 <= args.max_pages <= 20:
@@ -61,12 +80,18 @@ def main():
     total_rows = 0
     total_snapshots = 0
     for symbol in symbols:
+        sync_start = args.start
+        if args.incremental:
+            sync_start = incremental_start(latest_market_date(symbol, args.source), args.recheck_days)
+            if sync_start is not None and args.end is not None and sync_start > args.end:
+                print(f"{symbol}: dilewati; histori sudah mencakup sampai {args.end} (tanpa request provider).")
+                continue
         record_provider_sync(args.source, "running")
         try:
             if args.source == SOURCE:
-                bars, pages, has_more, source_as_of = fetch_api_daily(symbol, args.start, args.end, args.max_pages)
+                bars, pages, has_more, source_as_of = fetch_api_daily(symbol, sync_start, args.end, args.max_pages)
             else:
-                bars = fetch_yahoo_daily(symbol, args.start, args.end)
+                bars = fetch_yahoo_daily(symbol, sync_start, args.end)
                 pages, has_more, source_as_of = 1, False, None
         except (ApiCoIdError, YahooFinanceError, ValueError, OSError) as exc:
             record_provider_sync(args.source, "failed")
@@ -129,7 +154,8 @@ def main():
         if has_more:
             print(f"{symbol}: masih ada halaman lanjutan. Jalankan ulang dengan --max-pages {min(args.max_pages + 1, 20)} jika ingin mengambilnya (setiap halaman memakai hit tambahan).")
 
-    print(f"Selesai: {total_rows} bar tersimpan/diperbarui; {total_snapshots} snapshot indikator diperbarui; sumber={args.source}.")
+    mode = f"incremental (recheck {args.recheck_days} hari)" if args.incremental else "rentang penuh/terpilih"
+    print(f"Selesai: {total_rows} bar tersimpan/diperbarui; {total_snapshots} snapshot indikator diperbarui; sumber={args.source}; mode={mode}.")
 
 
 if __name__ == "__main__":
