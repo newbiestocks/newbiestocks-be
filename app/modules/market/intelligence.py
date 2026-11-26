@@ -194,7 +194,7 @@ def evaluate_symbol(symbol: str, source: str, signal_date: date | None = None, n
         "Skor 0–100 adalah skor heuristik teknikal, bukan probabilitas keberhasilan atau confidence model.",
         "Confidence/probabilitas belum diterbitkan karena belum ada model terkalibrasi dan evaluasi out-of-sample.",
         "Sinyal berbasis OHLCV historis satu sumber; bukan jaminan hasil atau perintah transaksi.",
-        "Sentimen berita, kondisi indeks/makro, likuiditas, dan aksi korporasi belum menjadi komponen skor.",
+        "Kondisi indeks/makro, likuiditas, dan aksi korporasi belum menjadi komponen skor.",
     ])
     return {
         "symbol": symbol, "signal_date": as_of, "target_date": None, "source": source,
