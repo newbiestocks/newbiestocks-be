@@ -62,6 +62,19 @@ On a symbol with no stored history, incremental mode performs the provider's nor
 
 Replace the example with a real HTTPS RSS/Atom URL whose publisher permits feed retrieval and the intended use. Repeat `--feed` for additional feeds. Google News RSS may be useful for personal discovery, but is not assumed to grant redistribution or commercial rights. GDELT remains available through the existing `scripts.news.sync_news` command.
 
+## Manual event-calendar import
+
+The calendar API and UI read only events that an operator has imported; they do not claim to be an official IDX trading-session calendar or an automatically maintained macroeconomic calendar. Use only event data whose source permits the intended internal use. The importer validates the complete file before opening a database transaction, rejects malformed timestamps and non-HTTP(S) provenance URLs, deduplicates repeated events, and supports a no-write dry run.
+
+Required CSV columns: `title,region,scheduled_at,importance,source,source_url`. `scheduled_at` must be ISO-8601 with an explicit timezone, for example `2026-12-03T10:00:00+07:00`; importance is `low`, `medium`, or `high`.
+
+```powershell
+.\.venv\Scripts\python.exe scripts/importers/import_calendar.py .\data\calendar_events.csv --dry-run
+.\.venv\Scripts\python.exe scripts/importers/import_calendar.py .\data\calendar_events.csv
+```
+
+The importer writes all validated events in one transaction and skips existing events using the database uniqueness key. A successful import does not verify that an event is official, complete, or still current; operators must check the source URL and update/correct events when publishers change schedules. Do not use this event feed as an exchange-session calendar until an authoritative IDX calendar dataset and its update process are separately verified.
+
 ## Night publication policy
 
 1. Wait for the IDX session to finish and allow official closing data to become available.
