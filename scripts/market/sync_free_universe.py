@@ -142,6 +142,8 @@ def main():
             succeeded += 1
         else:
             failed.append(symbol)
+            print("Batch dihentikan setelah kegagalan provider agar tidak terus mengirim request.", file=sys.stderr)
+            break
         if index < len(symbols) and args.pause_seconds:
             time.sleep(args.pause_seconds)
 
@@ -152,7 +154,8 @@ def main():
                 "status": "ok" if not failed else "failed", "succeeded": succeeded,
             })
 
-    print(f"Selesai: berhasil={succeeded}; gagal={len(failed)}; total={len(symbols)}.")
+    processed = succeeded + len(failed)
+    print(f"Selesai: berhasil={succeeded}; gagal={len(failed)}; diproses={processed}; total={len(symbols)}.")
     if failed:
         print("Simbol gagal: " + ", ".join(failed))
         raise SystemExit(1)
