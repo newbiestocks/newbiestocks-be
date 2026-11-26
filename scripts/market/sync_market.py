@@ -10,6 +10,7 @@ from app.db.connection import get_engine
 from app.modules.market.providers.api_co_id import ApiCoIdError, fetch_daily as fetch_api_daily
 from app.modules.market.providers.yahoo_finance import YahooFinanceError, fetch_daily as fetch_yahoo_daily
 from app.modules.market.repository import refresh_indicator_snapshot
+from app.modules.market.quota import ApiCoIdQuotaExceeded, get_api_co_id_usage
 
 SOURCE = "api.co.id"
 YAHOO_SOURCE = "yahoo.finance"
@@ -156,6 +157,12 @@ def main():
 
     mode = f"incremental (recheck {args.recheck_days} hari)" if args.incremental else "rentang penuh/terpilih"
     print(f"Selesai: {total_rows} bar tersimpan/diperbarui; {total_snapshots} snapshot indikator diperbarui; sumber={args.source}; mode={mode}.")
+    if args.source == SOURCE:
+        try:
+            usage = get_api_co_id_usage()
+            print(f"Kuota Api.co.id {usage['usage_month']}: {usage['used']}/{usage['limit']} hit; tersisa {usage['remaining']}. (Meter lokal, bukan angka pemakaian resmi provider.)")
+        except ApiCoIdQuotaExceeded as exc:
+            print(f"Status kuota belum dapat dibaca: {exc}")
 
 
 if __name__ == "__main__":
