@@ -81,7 +81,12 @@ python -m scripts.market.run_provider_batch \
 
 ## Linux systemd deployment template
 
-Templates are provided in `deploy/systemd/`. They are **not enabled by CI and
+Templates are provided in `deploy/systemd/`. They include the provider sync
+service/timer and a separate report-health service/timer. The health check runs
+at 22:00 WIB and fails if the last successful report is older than 25 hours or
+contains failed/inconsistent ticker results. A failed systemd health unit is
+visible to host monitoring via `systemctl is-failed
+newbiestocks-market-sync-health.service`. They are **not enabled by CI and
 are not deployed to any server**. Before installing:
 
 1. Set the service account, checkout path, virtualenv path, report directory,
@@ -109,9 +114,11 @@ Example installation after adapting the unit files:
 ```bash
 sudo install -m 0644 deploy/systemd/newbiestocks-market-sync.service /etc/systemd/system/
 sudo install -m 0644 deploy/systemd/newbiestocks-market-sync.timer /etc/systemd/system/
+sudo install -m 0644 deploy/systemd/newbiestocks-market-sync-health.service /etc/systemd/system/
+sudo install -m 0644 deploy/systemd/newbiestocks-market-sync-health.timer /etc/systemd/system/
 sudo systemctl daemon-reload
-sudo systemctl enable --now newbiestocks-market-sync.timer
-systemctl list-timers newbiestocks-market-sync.timer
+sudo systemctl enable --now newbiestocks-market-sync.timer newbiestocks-market-sync-health.timer
+systemctl list-timers newbiestocks-market-sync.timer newbiestocks-market-sync-health.timer
 journalctl -u newbiestocks-market-sync.service
 ```
 
