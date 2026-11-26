@@ -60,7 +60,7 @@ def read_symbols(path: Path):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Sinkronkan universe saham dari CSV ke Yahoo Finance gratis.")
+    parser = argparse.ArgumentParser(description="Impor master emiten IDX; sinkronisasi Yahoo hanya opsional untuk riset personal.")
     parser.add_argument("csv_file", type=Path, help="CSV daftar emiten BEI yang diperoleh dari sumber resmi")
     parser.add_argument("--from", dest="start", help="Tanggal awal YYYY-MM-DD; default 1 tahun")
     parser.add_argument("--to", dest="end", help="Tanggal akhir inklusif YYYY-MM-DD; default hari ini")
