@@ -307,5 +307,14 @@ def test_atr_rejects_inconsistent_ohlc_and_peak_below_entry():
     invalid_rows[0]["high_price"] = Decimal("90")
     with pytest.raises(ValueError):
         calculate_trading_plan(invalid_rows, "100")
+    # The oldest candle is also validated (it supplies the first previous close).
+    invalid_oldest = [dict(row) for row in rows]
+    invalid_oldest[-1]["low_price"] = Decimal("110")
+    with pytest.raises(ValueError):
+        calculate_trading_plan(invalid_oldest, "100")
+    missing_low = [dict(row) for row in rows]
+    del missing_low[-1]["low_price"]
+    with pytest.raises(ValueError):
+        calculate_trading_plan(missing_low, "100")
     with pytest.raises(ValueError):
         calculate_trading_plan(rows, "100", "99")
