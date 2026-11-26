@@ -45,7 +45,10 @@ def main():
     parser.add_argument("--to", dest="end", type=date.fromisoformat, help="Tanggal akhir YYYY-MM-DD; default hari ini WIB")
     parser.add_argument("--max-pages", type=int, default=1, help="Batas halaman Api.co.id per saham (default 1 untuk menjaga kuota; 1–20)")
     parser.add_argument("--source", choices=(SOURCE, YAHOO_SOURCE), default=SOURCE, help="Sumber OHLCV: api.co.id atau yahoo.finance (personal/riset)")
+    parser.add_argument("--allow-unofficial-yahoo", action="store_true", help="Wajib untuk mengaktifkan Yahoo Finance; personal/riset saja, bukan persetujuan redistribusi multi-user.")
     args = parser.parse_args()
+    if args.source == YAHOO_SOURCE and not args.allow_unofficial_yahoo:
+        parser.error("Yahoo Finance dinonaktifkan secara default. Gunakan --allow-unofficial-yahoo hanya untuk riset/penggunaan personal setelah meninjau ketentuan sumber.")
 
     symbols = list(dict.fromkeys(item.strip().upper() for item in args.symbols))
     if any(not symbol or len(symbol) > 16 or not symbol.replace(".", "").replace("-", "").isalnum() for symbol in symbols):
