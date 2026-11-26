@@ -223,14 +223,14 @@ def market_coverage(signal_date=None):
             max(u.source_url) AS universe_source_url,
             count(DISTINCT lp.symbol) AS price_covered_symbols,
             count(DISTINCT lp.symbol) FILTER (
-                WHERE lp.latest_market_date <= :signal_date
-                  AND lp.latest_market_date >= :signal_date - INTERVAL '5 days'
+                WHERE lp.latest_market_date <= CAST(:signal_date AS date)
+                  AND lp.latest_market_date >= CAST(:signal_date AS date) - INTERVAL '5 days'
             ) AS fresh_price_symbols,
             count(DISTINCT lp.symbol) FILTER (
-                WHERE lp.latest_market_date > :signal_date
+                WHERE lp.latest_market_date > CAST(:signal_date AS date)
             ) AS future_price_symbols,
             count(DISTINCT lp.symbol) FILTER (
-                WHERE lp.latest_market_date < :signal_date - INTERVAL '5 days'
+                WHERE lp.latest_market_date < CAST(:signal_date AS date) - INTERVAL '5 days'
             ) AS stale_price_symbols,
             count(DISTINCT ls.symbol) AS signal_covered_symbols,
             count(DISTINCT ls.symbol) FILTER (WHERE ls.signal='BUY') AS buy_signal_symbols,
