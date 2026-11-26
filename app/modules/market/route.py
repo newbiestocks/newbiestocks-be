@@ -3,6 +3,7 @@ from datetime import date, datetime, timezone
 import re
 from fastapi import APIRouter, Body, Cookie, HTTPException, Query
 from . import repository, service
+from .quota import ApiCoIdQuotaExceeded, get_api_co_id_usage
 
 router = APIRouter(prefix="/api/v1/market", tags=["market"])
 
@@ -47,6 +48,16 @@ def get_fundamentals(symbol: str, source: str | None = Query(None,max_length=100
     if as_of and (as_of.utcoffset() is None or as_of > now): raise HTTPException(422, 'Waktu acuan harus memiliki zona waktu dan tidak di masa depan')
     cutoff = as_of or now
     return {'data':repository.fundamentals(symbol,source,cutoff,limit,offset),'meta':{'symbol':symbol,'as_of':cutoff,'limit':limit,'offset':offset}}
+
+
+@router.get("/provider-quota")
+def provider_quota(newbiestock_session: str | None = Cookie(default=None)):
+    """Meter lokal Api.co.id; bukan laporan billing resmi provider."""
+    service.authorize(newbiestock_session)
+    try:
+        return {"data": get_api_co_id_usage()}
+    except ApiCoIdQuotaExceeded:
+        raise HTTPException(503, "Meter kuota belum tersedia; periksa migrasi database.") from None
 
 
 @router.get("/data-status")
