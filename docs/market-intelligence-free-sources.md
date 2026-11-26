@@ -69,6 +69,16 @@ Apply migrations before the first run, then start the orchestrator. It imports t
 
 With `--schedule`, the worker imports the issuer universe and collects configured news at 17:00 WIB by default, then publishes the signal snapshot at the 20:45 WIB target. Add `--schedule` to the orchestrator command when a long-running daily process is intended. It skips Yahoo price collection unless `--allow-unofficial-yahoo` is explicitly supplied for personal/research use. Override the collection window with `--collection-hour` / `--collection-minute`, and the publication target with `--hour` / `--minute`. If the full universe collection runs past 20:45, publication runs immediately after collection completes; the scheduler does not publish early using a partially completed collector. RSS feeds can be supplied with repeated `--feed "https://publisher.example/rss"` arguments. Keep this process under a service manager and monitor its logs; a long-running all-universe sync can exceed the target window. The read-only APIs are `GET /api/v1/market-intelligence/signals`, `GET /api/v1/market-intelligence/signals/{symbol}`, and `GET /api/v1/market-intelligence/coverage`; all require the existing `market.view` permission. Coverage reports active master-universe counts, stored/fresh/stale prices, processed symbols, and per-source latest dates. The coverage count is only as complete as the imported official universe file.
 
+## Windows Task Scheduler helper (source prepared, not installed)
+
+For a local Windows development environment, the repository includes per-user task registration helpers. After a current IDX issuer CSV is downloaded and the backend virtual environment/database are ready, run PowerShell from the backend repository root:
+
+```powershell
+.\scripts\windows\register_market_intelligence_task.ps1 -UniverseCsv .\data\idx_issuer_universe.csv
+```
+
+The task starts at Windows logon and keeps the Python scheduler running during that user session. It writes to `logs\market-intelligence-scheduler.log`, which is ignored by Git. Use `scripts\windows\unregister_market_intelligence_task.ps1` to stop and remove it. The helper has not been executed or validated on the user's machine. It does not enable Yahoo Finance; without an authorized price feed, missing symbols remain `NO SIGNAL`. A user-session task is not a production service and stops when that session ends.
+
 ## Operational constraints
 
 - Existing `yfinance` dependency is already in `requirements.txt`; no API key is required for Yahoo, but the adapter is unofficial and restricted to personal/research opt-in. No redistribution rights are implied.
