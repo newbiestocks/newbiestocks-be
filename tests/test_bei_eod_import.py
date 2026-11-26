@@ -12,6 +12,9 @@ def test_parse_indonesian_number_formats():
     assert parse_decimal("1.234.567", "volume") == 1234567
     assert parse_decimal("1.234,50", "close_price") == 1234.50
     assert parse_decimal("1234.50", "close_price") == 1234.50
+    assert parse_decimal("-125", "change_value") == -125
+    with pytest.raises(ValueError, match="tidak negatif"):
+        parse_decimal("-125", "close_price")
 
 
 def test_parse_csv_summary_without_open_price(tmp_path):
