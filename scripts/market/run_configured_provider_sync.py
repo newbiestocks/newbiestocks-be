@@ -9,7 +9,7 @@ from app.db.connection import get_engine
 
 
 LOCK_ID = 902341003
-REPORT = "data/reports/nightly-provider-sync.json"
+REPORT = "/var/lib/newbiestocks/reports/nightly-provider-sync.json"
 
 
 def schedule_is_due(config, now):
