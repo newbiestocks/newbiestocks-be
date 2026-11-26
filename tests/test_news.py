@@ -171,3 +171,18 @@ def test_rss_feed_skips_headlines_without_trustworthy_publication_time():
     first = provider_for_feed("https://news.example.com/feed.xml")
     second = provider_for_feed("https://market.example.org/rss")
     assert first != second and len(first) <= 40 and len(second) <= 40
+
+
+def test_rss_sync_feed_updates_per_host_status(monkeypatch):
+    from scripts.news import sync_rss
+
+    recorded = []
+    monkeypatch.setattr(sync_rss, "fetch_feed", lambda url: b"<rss/>")
+    monkeypatch.setattr(sync_rss, "parse_feed", lambda payload, provider: [{"title": "Headline"}])
+    monkeypatch.setattr(sync_rss, "store", lambda provider, articles, success: recorded.append((provider, len(articles), success)) or 1)
+
+    inserted, valid, provider = sync_rss.sync_feed("https://market.example.com/rss")
+
+    assert (inserted, valid) == (1, 1)
+    assert provider.startswith("rss.market-example-com.")
+    assert recorded == [(provider, 1, True)]
