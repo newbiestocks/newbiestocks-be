@@ -56,7 +56,7 @@ def load_sync_checkpoint(provider, symbol):
     """Load a pending opaque cursor and the exact request range it belongs to."""
     with get_engine().connect() as connection:
         row = connection.execute(text("""
-            SELECT request_start, request_end, incremental_mode, explicit_start_mode, next_cursor
+            SELECT request_start, request_end, incremental_mode, explicit_start_mode, recheck_days, next_cursor
             FROM market_sync_checkpoint
             WHERE provider=:provider AND symbol=:symbol
         """), {"provider": provider, "symbol": symbol}).mappings().first()
@@ -239,7 +239,7 @@ def main():
                 if args.source == SOURCE:
                     save_sync_checkpoint(
                         connection, args.source, symbol, sync_start, args.end,
-                        args.incremental, args.start is not None, next_cursor,
+                        args.incremental, args.start is not None, args.recheck_days if args.incremental else None, next_cursor,
                     )
         except Exception:
             record_provider_sync(args.source, "failed")
