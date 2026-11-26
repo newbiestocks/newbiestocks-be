@@ -107,7 +107,12 @@ are not deployed to any server**. Before installing:
 5. Create the report directory writable by the service account and ensure the
    lock path is writable. `flock -n` prevents overlapping runs on this host.
 6. First run the five-symbol command manually and inspect the JSON report.
-   Only then install and enable the timer.
+   Only then install and enable the timers. After deployment, inspect failures with
+`systemctl status newbiestocks-market-sync.service
+newbiestocks-market-sync-health.service` and review logs using
+`journalctl -u newbiestocks-market-sync.service -u
+newbiestocks-market-sync-health.service`. A health-check failure should be
+investigated before treating the nightly data as current.
 
 Example installation after adapting the unit files:
 
