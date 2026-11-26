@@ -8,11 +8,9 @@ User=newbiestocks
 Group=newbiestocks
 WorkingDirectory=/opt/newbiestocks/newbiestocks-be
 EnvironmentFile=/etc/newbiestocks/market-sync.env
-# The health check shares the batch lock. Lock contention means a batch is
-# legitimately still active; the service timeout bounds that state to six hours.
-ExecStart=/usr/bin/flock -n -E 0 /run/lock/newbiestocks-market-sync.lock /opt/newbiestocks/newbiestocks-be/.venv/bin/python -m scripts.market.check_provider_batch_report --report $MARKET_SYNC_REPORT --max-age-minutes $MARKET_SYNC_HEALTH_MAX_AGE_MINUTES --respect-batch-lock
+ExecStart=/opt/newbiestocks/newbiestocks-be/.venv/bin/python -m scripts.market.check_provider_batch_report --report /var/lib/newbiestocks/reports/nightly-provider-sync.json
 NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict
 ProtectHome=true
-ReadWritePaths=/var/lib/newbiestocks /run/lock
+ReadWritePaths=/var/lib/newbiestocks

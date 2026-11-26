@@ -1,8 +1,8 @@
 """Endpoint pencatatan portofolio manual, tanpa eksekusi broker."""
 from fastapi import APIRouter, Cookie, Query, Request
 from app.modules.auth.route import check_origin
-from . import repository, service
-from .schema import CashInput, PortfolioInput, ReversalInput, TradeInput
+from . import journal_repository, repository, service
+from .schema import CashInput, JournalInput, PortfolioInput, ReversalInput, TradeInput
 from app.modules.market.trailing_schema import TrailingInput
 
 router = APIRouter(prefix="/api/v1/portfolios", tags=["portfolio"])
@@ -55,6 +55,46 @@ def create_transaction(portfolio_id: int, payload: TradeInput, request: Request,
     check_origin(request)
     uid = service.authorize(newbiestock_session, 'portfolio.manage')
     return {"data": repository.trade(uid, portfolio_id, payload)}
+
+
+
+@router.get("/{portfolio_id}/journal")
+def get_journal_entries(
+    portfolio_id: int,
+    limit: int = Query(20, ge=1, le=100),
+    offset: int = Query(0, ge=0),
+    newbiestock_session: str | None = Cookie(default=None),
+):
+    uid = service.authorize(newbiestock_session, "portfolio.view")
+    return {
+        "data": journal_repository.journal_entries(uid, portfolio_id, limit, offset),
+        "meta": {"limit": limit, "offset": offset},
+    }
+
+
+@router.put("/{portfolio_id}/transactions/{transaction_id}/journal")
+def save_journal_entry(
+    portfolio_id: int,
+    transaction_id: int,
+    payload: JournalInput,
+    request: Request,
+    newbiestock_session: str | None = Cookie(default=None),
+):
+    check_origin(request)
+    uid = service.authorize(newbiestock_session, "portfolio.manage")
+    return {"data": journal_repository.save_journal_entry(uid, portfolio_id, transaction_id, payload)}
+
+
+@router.delete("/{portfolio_id}/transactions/{transaction_id}/journal")
+def delete_journal_entry(
+    portfolio_id: int,
+    transaction_id: int,
+    request: Request,
+    newbiestock_session: str | None = Cookie(default=None),
+):
+    check_origin(request)
+    uid = service.authorize(newbiestock_session, "portfolio.manage")
+    return {"data": journal_repository.delete_journal_entry(uid, portfolio_id, transaction_id)}
 
 
 @router.get("/{portfolio_id}/cash-entries")

@@ -55,3 +55,34 @@ class ReversalInput(BaseModel):
         value = value.strip()
         if len(value) < 3: raise ValueError("Alasan pembatalan wajib diisi")
         return value
+
+
+class JournalInput(BaseModel):
+    """Catatan evaluasi pribadi untuk satu transaksi ledger."""
+    thesis: str = Field(default="", max_length=2000)
+    setup: str = Field(default="", max_length=120)
+    execution_notes: str = Field(default="", max_length=2000)
+    emotion: str = Field(default="", max_length=120)
+    lesson: str = Field(default="", max_length=2000)
+    tags: list[str] = Field(default_factory=list, max_length=10)
+
+    @field_validator("thesis", "setup", "execution_notes", "emotion", "lesson")
+    @classmethod
+    def trim_journal_text(cls, value):
+        return value.strip()
+
+    @field_validator("tags")
+    @classmethod
+    def clean_tags(cls, values):
+        cleaned = []
+        for value in values:
+            tag = value.strip().lower()
+            if not tag:
+                continue
+            if len(tag) > 30:
+                raise ValueError("Setiap tag maksimal 30 karakter")
+            if tag not in cleaned:
+                cleaned.append(tag)
+        if len(cleaned) > 10:
+            raise ValueError("Maksimal 10 tag per transaksi")
+        return cleaned

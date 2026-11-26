@@ -1,15 +1,9 @@
 import json
 import subprocess
-from contextlib import nullcontext
 
 import pytest
 
 from scripts.market import run_provider_batch as batch
-
-
-@pytest.fixture(autouse=True)
-def no_database_lock_for_unit_tests(monkeypatch):
-    monkeypatch.setattr(batch, 'batch_lock', nullcontext)
 
 
 def test_run_symbol_retries_then_succeeds(monkeypatch):
@@ -72,7 +66,7 @@ def test_run_symbol_records_oserror_and_keeps_retrying(monkeypatch):
 
     assert result["status"] == "ok"
     assert result["attempts"][0]["exit_code"] is None
-    assert "OSError" in result["attempts"][0]["stderr"]
+    assert "python unavailable" in result["attempts"][0]["stderr"]
 
 
 def test_main_requires_explicit_provider_opt_in(monkeypatch, tmp_path):
