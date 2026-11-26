@@ -726,3 +726,16 @@ runtime and tests.
 - File: `app/modules/market/quota.py`, `app/modules/market/providers/api_co_id.py`, `app/core/config.py`, `scripts/market/sync_market.py`, `migrations/versions/028_api_co_id_quota.py`, `tests/test_market.py`.
 - Pengujian belum dijalankan; migrasi belum dijalankan. Meter ini menghitung reservasi request dari aplikasi, bukan mengklaim sebagai sumber angka billing resmi Api.co.id.
 - Berikutnya: implementasi checkpoint cursor pagination yang tahan restart dan mempertahankan parameter rentang request.
+
+
+## 2026-11-26 — Resume pagination data pasar
+
+- Menambahkan checkpoint pagination per provider dan simbol, menyimpan rentang request, mode incremental, cursor opaque, serta waktu pembaruan.
+- Sinkronisasi Api.co.id kini melanjutkan cursor yang tersimpan pada eksekusi berikutnya dan menghapus checkpoint setelah halaman terakhir selesai.
+- Penyimpanan OHLCV dan pembaruan cursor dilakukan dalam transaksi database yang sama agar cursor tidak maju sebelum bar halaman berhasil disimpan.
+- Jika parameter rentang/mode berubah, checkpoint lama dibuang dan sinkronisasi dimulai sesuai parameter baru. Cursor tidak ditampilkan ke log.
+- Menambahkan migration `029_market_sync_checkpoint`; migration belum dijalankan.
+- Menambahkan pengujian adapter untuk memastikan request berikutnya memakai cursor tersimpan. Pengujian belum dijalankan.
+- File: `app/modules/market/providers/api_co_id.py`, `scripts/market/sync_market.py`, `migrations/versions/029_market_sync_checkpoint.py`, `tests/test_market.py`, `.env.example`.
+- Batasan: checkpoint bersifat per simbol dan provider. Jika proses berhenti di tengah satu pemanggilan multi-page sebelum fungsi mengembalikan hasil, cursor terakhir yang sudah tersimpan tetap aman, tetapi halaman sejak checkpoint tersebut dapat diminta ulang. Meter kuota tetap menghitung setiap request.
+- Berikutnya: review integrasi quota/checkpoint, kemudian lanjutkan jalur ML dan audit fitur.
