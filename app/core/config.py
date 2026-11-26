@@ -6,7 +6,7 @@ from typing import Literal  # Membatasi nilai yang diterima.
 from urllib.parse import urlsplit  # Memeriksa nama database dari URL.
 
 from dotenv import dotenv_values  # Membaca satu file tanpa mengubah environment proses.
-from pydantic import field_validator, model_validator  # Validasi konfigurasi.
+from pydantic import Field, field_validator, model_validator  # Validasi konfigurasi.
 from pydantic_settings import BaseSettings, SettingsConfigDict  # Membaca environment dan file .env.
 
 ROOT = Path(__file__).resolve().parents[2]  # Folder backend, terlepas dari direktori kerja.
@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     tz: str = "Asia/Jakarta"  # Zona waktu tampilan.
     idx_api_base_url: str = "https://use.api.co.id"  # Gateway Api.co.id.
     idx_api_key: str | None = None  # Rahasia provider, hanya di backend.
+    api_co_id_monthly_hit_limit: int = Field(default=500, ge=1, le=1000000)  # Batas lokal hit bulanan.
 
     @field_validator("app_secret_key")
     @classmethod
@@ -57,7 +58,7 @@ def get_settings() -> Settings:
     if selected not in {"development", "test", "production"}:
         raise ValueError("APP_ENV tidak dikenal")
     prefix = selected.upper() + "_"  # Ambil hanya konfigurasi milik environment aktif.
-    names = ("APP_SECRET_KEY", "DATABASE_URL", "CORS_ORIGINS", "SESSION_COOKIE_SECURE", "SESSION_COOKIE_SAMESITE", "LOG_LEVEL", "TZ", "IDX_API_BASE_URL", "IDX_API_KEY")
+    names = ("APP_SECRET_KEY", "DATABASE_URL", "CORS_ORIGINS", "SESSION_COOKIE_SECURE", "SESSION_COOKIE_SAMESITE", "LOG_LEVEL", "TZ", "IDX_API_BASE_URL", "IDX_API_KEY", "API_CO_ID_MONTHLY_HIT_LIMIT")
     settings = {"app_env": selected}
     for name in names:
         key = prefix + name
