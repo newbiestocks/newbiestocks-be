@@ -24,7 +24,7 @@ def history(symbol, start, end, source, limit, offset):
 def recent_closes(symbol, source, limit=250, as_of=None, available_by=None):
     """Read one source only, optionally bounded to the signal's point-in-time date."""
     with get_engine().connect() as connection:
-        rows = connection.execute(text("""SELECT symbol, market_date, close_price, high_price, volume,
+        rows = connection.execute(text("""SELECT symbol, market_date, close_price, high_price, low_price, volume,
             source, source_timestamp, fetched_at
             FROM market_close
             WHERE symbol=:symbol AND source=:source
