@@ -228,6 +228,150 @@ def _no_signal(symbol, source, signal_date, market_date, source_timestamp, reaso
     }
 
 
+def _percent(numerator, denominator):
+    if not denominator:
+        return None
+    return (Decimal(numerator) * Decimal("100") / Decimal(denominator)).quantize(Decimal("0.01"))
+
+
+def summarize_market_regime(rows, universe_total, signal_date, source):
+    """Summarize breadth and sector participation without inventing missing observations."""
+    rows = list(rows or [])
+    covered = len(rows)
+    sma20_rows = [row for row in rows if row.get("sma_20") is not None and Decimal(str(row["sma_20"])) > 0]
+    sma50_rows = [row for row in rows if row.get("sma_50") is not None and Decimal(str(row["sma_50"])) > 0]
+    above20 = sum(1 for row in sma20_rows if Decimal(str(row["close_price"])) > Decimal(str(row["sma_20"])))
+    above50 = sum(1 for row in sma50_rows if Decimal(str(row["close_price"])) > Decimal(str(row["sma_50"])))
+
+    changes = []
+    advancers = decliners = unchanged = 0
+    sectors = {}
+    for row in rows:
+        previous = row.get("previous_close")
+        close = Decimal(str(row["close_price"]))
+        change = None
+        if previous is not None and Decimal(str(previous)) > 0:
+            change = (close / Decimal(str(previous)) - Decimal("1")) * Decimal("100")
+            changes.append(change)
+            if change > 0:
+                advancers += 1
+            elif change < 0:
+                decliners += 1
+            else:
+                unchanged += 1
+
+        code = row.get("sector_code") or "UNCLASSIFIED"
+        name = row.get("sector_name") or "Belum diklasifikasikan"
+        bucket = sectors.setdefault(code, {"sector_code": code, "sector_name": name, "symbols": 0,
+            "changes": [], "advancers": 0, "decliners": 0, "above_sma20": 0, "sma20_count": 0})
+        bucket["symbols"] += 1
+        if change is not None:
+            bucket["changes"].append(change)
+            if change > 0:
+                bucket["advancers"] += 1
+            elif change < 0:
+                bucket["decliners"] += 1
+        if row.get("sma_20") is not None and Decimal(str(row["sma_20"])) > 0:
+            bucket["sma20_count"] += 1
+            if close > Decimal(str(row["sma_20"])):
+                bucket["above_sma20"] += 1
+
+    coverage_pct = _percent(covered, universe_total)
+    above20_pct = _percent(above20, len(sma20_rows))
+    above50_pct = _percent(above50, len(sma50_rows))
+    if covered < 30 or coverage_pct is None or coverage_pct < Decimal("30"):
+        regime = "INSUFFICIENT_DATA"
+    elif above20_pct is not None and above20_pct >= 60 and advancers > decliners:
+        regime = "BULLISH"
+    elif above20_pct is not None and above20_pct <= 40 and decliners > advancers:
+        regime = "BEARISH"
+    else:
+        regime = "MIXED"
+
+    sector_rows = []
+    for bucket in sectors.values():
+        sector_changes = bucket.pop("changes")
+        sector_rows.append({
+            **bucket,
+            "average_change_pct": (sum(sector_changes, Decimal("0")) / len(sector_changes)).quantize(Decimal("0.01")) if sector_changes else None,
+            "above_sma20_pct": _percent(bucket["above_sma20"], bucket["sma20_count"]),
+        })
+    sector_rows.sort(key=lambda item: (item["average_change_pct"] is not None, item["average_change_pct"] or Decimal("-999")), reverse=True)
+
+    average_change = (sum(changes, Decimal("0")) / len(changes)).quantize(Decimal("0.01")) if changes else None
+    return {
+        "signal_date": signal_date,
+        "source": source,
+        "regime": regime,
+        "universe_total": int(universe_total or 0),
+        "price_covered_symbols": covered,
+        "coverage_pct": str(coverage_pct) if coverage_pct is not None else None,
+        "advancers": advancers,
+        "decliners": decliners,
+        "unchanged": unchanged,
+        "average_change_pct": str(average_change) if average_change is not None else None,
+        "above_sma20_pct": str(above20_pct) if above20_pct is not None else None,
+        "above_sma50_pct": str(above50_pct) if above50_pct is not None else None,
+        "sma20_sample": len(sma20_rows),
+        "sma50_sample": len(sma50_rows),
+        "sectors": [{
+            **item,
+            "average_change_pct": str(item["average_change_pct"]) if item["average_change_pct"] is not None else None,
+            "above_sma20_pct": str(item["above_sma20_pct"]) if item["above_sma20_pct"] is not None else None,
+        } for item in sector_rows],
+        "method": "issuer_breadth_v1",
+        "notes": [
+            "Regime dihitung dari breadth emiten, bukan prediksi arah IHSG.",
+            "Hanya satu sumber harga dan data maksimum berumur lima hari yang digunakan.",
+            "Sektor mengikuti klasifikasi IDX-IC yang sudah disetujui dan tersedia pada waktu acuan.",
+            "Jika cakupan kurang dari 30 emiten atau 30% universe, regime dinyatakan tidak cukup data.",
+        ],
+    }
+
+
+def market_regime(signal_date=None, source="api.co.id"):
+    """Return point-in-time market breadth and sector participation from stored data only."""
+    as_of = signal_date or datetime.now(WIB).date()
+    cutoff = signal_point_in_time_cutoff(as_of)
+    with get_engine().connect() as connection:
+        universe_total = connection.execute(text(
+            "SELECT count(*) FROM idx_issuer_universe WHERE is_active=TRUE"
+        )).scalar() or 0
+        rows = connection.execute(text("""WITH ranked AS (
+            SELECT mc.symbol,mc.market_date,mc.close_price,mc.source_timestamp,mc.fetched_at,
+                row_number() OVER (PARTITION BY mc.symbol ORDER BY mc.market_date DESC,mc.id DESC) AS rn
+            FROM market_close mc
+            JOIN idx_issuer_universe u ON u.symbol=mc.symbol AND u.is_active=TRUE
+            WHERE mc.source=:source
+              AND mc.market_date <= :as_of
+              AND mc.market_date >= CAST(:as_of AS date) - INTERVAL '5 days'
+              AND mc.source_timestamp <= :cutoff
+              AND mc.fetched_at <= :cutoff
+        ), latest AS (
+            SELECT * FROM ranked WHERE rn=1
+        ), previous AS (
+            SELECT * FROM ranked WHERE rn=2
+        )
+        SELECT l.symbol,l.market_date,l.close_price,p.close_price AS previous_close,
+               mi.sma_20,mi.sma_50,c.sector_code,c.sector_name
+        FROM latest l
+        LEFT JOIN previous p ON p.symbol=l.symbol
+        LEFT JOIN market_indicator mi ON mi.symbol=l.symbol AND mi.source=:source
+            AND mi.market_date=l.market_date AND mi.fetched_at <= :cutoff
+        LEFT JOIN LATERAL (
+            SELECT sector_code,sector_name FROM issuer_classification
+            WHERE symbol=l.symbol AND classification_system='IDX-IC'
+              AND review_status='approved' AND available_at <= :cutoff
+              AND effective_from <= l.market_date
+              AND (effective_to IS NULL OR effective_to >= l.market_date)
+            ORDER BY effective_from DESC,reviewed_at DESC,id DESC LIMIT 1
+        ) c ON TRUE
+        ORDER BY l.symbol"""), {
+            "source": source, "as_of": as_of, "cutoff": cutoff,
+        }).mappings().all()
+    return summarize_market_regime(rows, universe_total, as_of, source)
+
+
 def market_coverage(signal_date=None):
     """Return factual issuer-universe, stored-price, and published-signal coverage."""
     as_of = signal_date or datetime.now(WIB).date()
