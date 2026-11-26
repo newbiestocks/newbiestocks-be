@@ -739,3 +739,14 @@ runtime and tests.
 - File: `app/modules/market/providers/api_co_id.py`, `scripts/market/sync_market.py`, `migrations/versions/029_market_sync_checkpoint.py`, `tests/test_market.py`, `.env.example`.
 - Batasan: checkpoint bersifat per simbol dan provider. Jika proses berhenti di tengah satu pemanggilan multi-page sebelum fungsi mengembalikan hasil, cursor terakhir yang sudah tersimpan tetap aman, tetapi halaman sejak checkpoint tersebut dapat diminta ulang. Meter kuota tetap menghitung setiap request.
 - Berikutnya: review integrasi quota/checkpoint, kemudian lanjutkan jalur ML dan audit fitur.
+
+
+## 2026-11-26 — Gerbang kesiapan produksi ML
+
+- Menambahkan evaluasi deployment gate eksplisit pada baseline logistic research.
+- Model kini mencatat setiap blocker produksi: jumlah fold walk-forward, bukti mengungguli baseline mayoritas, kalibrasi probabilitas, evaluasi biaya transaksi/slippage, validasi lintas emiten, validasi lintas regime pasar, dan monitoring produksi.
+- Baseline tetap berstatus research-only; gate selalu menolak promosi selama persyaratan bukti dan validasi belum dipenuhi. Tidak ada probabilitas yang diubah menjadi sinyal BUY/HOLD/SELL.
+- Menambahkan assertion pengujian pada metadata evaluasi model. Pengujian belum dijalankan.
+- Frontend Registry Model menampilkan daftar alasan model masih terkunci untuk produksi.
+- File: `app/modules/models/training.py`, `tests/test_models.py`, `src/pages/Models.vue`.
+- Belum ada training, kalibrasi, walk-forward run, atau backtest biaya transaksi pada dataset aktual. Ini tetap pekerjaan verifikasi berbasis data nyata dan tidak dapat diselesaikan dengan mengubah kode saja.
