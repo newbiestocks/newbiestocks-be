@@ -14,19 +14,22 @@ def _decimal(value, label):
 
 def calculate_atr(rows, period=14):
     """ATR sederhana 14 periode dari candle tersimpan terbaru-ke-terlama."""
+    if not isinstance(period, int) or period < 1:
+        raise ValueError("Periode ATR harus berupa bilangan bulat positif.")
     if len(rows or []) < period + 1:
         return None
     ordered = list(reversed(rows[:period + 1]))
     true_ranges = []
-    previous_close = _decimal(ordered[0].get("close_price"), "Close")
-    if previous_close <= 0:
-        raise ValueError("Close awal harus lebih besar dari nol.")
-    for candle in ordered[1:]:
+    validated = []
+    for candle in ordered:
         high = _decimal(candle.get("high_price"), "High")
         low = _decimal(candle.get("low_price"), "Low")
         close = _decimal(candle.get("close_price"), "Close")
-        if min(high, low, close, previous_close) <= 0 or high < low or high < close or low > close:
+        if min(high, low, close) <= 0 or high < low or high < close or low > close:
             raise ValueError("Data OHLC tidak valid untuk perhitungan ATR.")
+        validated.append((high, low, close))
+    previous_close = validated[0][2]
+    for high, low, close in validated[1:]:
         true_ranges.append(max(high - low, abs(high - previous_close), abs(low - previous_close)))
         previous_close = close
     return sum(true_ranges, Decimal("0")) / Decimal(period)
