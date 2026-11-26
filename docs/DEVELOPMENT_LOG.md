@@ -696,3 +696,5 @@ runtime and tests.
 - Documented the Api.co.id incremental operator command and the important limitations: each page consumes a hit, Free quota cannot cover all 944 symbols, and pagination cursors are not persisted between runs. Monthly quota metering is still not implemented.
 
 - Nightly orchestrator now accepts repeated `--api-symbol` options for a deliberately budgeted Api.co.id subset and calls the incremental OHLCV collector with a configurable page cap (`--api-max-pages`, default 1). No symbols are requested from Api.co.id unless explicitly configured; full-universe collection is not implied. Added a source-level orchestration test; not executed.
+
+- Windows Task Scheduler registration/runner now accept an optional bounded Api.co.id watch subset (`-ApiSymbol` / `-ApiMaxPages`) and pass it to the nightly incremental collector. Defaults remain no Api.co.id price requests. The PowerShell helpers are still source-only and have not been executed or installed.
