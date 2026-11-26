@@ -362,6 +362,7 @@ def market_regime(signal_date=None, source=None):
         LEFT JOIN previous p ON p.symbol=l.symbol
         LEFT JOIN market_indicator mi ON mi.symbol=l.symbol AND mi.source=:source
             AND mi.market_date=l.market_date AND mi.fetched_at <= :cutoff
+            AND mi.calculated_at <= :cutoff
         LEFT JOIN LATERAL (
             SELECT sector_code,sector_name FROM issuer_classification
             WHERE symbol=l.symbol AND classification_system='IDX-IC'
