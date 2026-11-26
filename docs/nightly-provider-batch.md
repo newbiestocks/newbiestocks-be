@@ -67,8 +67,14 @@ are not deployed to any server**. Before installing:
 1. Set the service account, checkout path, virtualenv path, report directory,
    and PostgreSQL connectivity to match the target host.
 2. Create `/etc/newbiestocks/market-sync.env`, set its owner to the service account
-   (`newbiestocks:newbiestocks`) and restrict it to mode `0600`. Place provider
-   credentials there. Never commit API keys to the repository or put them in unit files.
+   (`newbiestocks:newbiestocks`) and restrict it to mode `0600`. The settings
+   loader expects `APP_ENV=production` plus `PRODUCTION_APP_SECRET_KEY`,
+   `PRODUCTION_DATABASE_URL`, `PRODUCTION_CORS_ORIGINS`,
+   `PRODUCTION_SESSION_COOKIE_SECURE=true`, and `PRODUCTION_IDX_API_KEY`.
+   Optionally set `PRODUCTION_IDX_API_BASE_URL`,
+   `PRODUCTION_API_CO_ID_MONTHLY_HIT_LIMIT`, and `PRODUCTION_TZ=Asia/Jakarta`.
+   Use a production-only database URL and least-privilege DB account. Never
+   commit API keys to the repository or put them in unit files.
 3. Confirm `idx_issuer_universe` is populated and inspect the active symbol
    count. Confirm API.co.id credentials, quota, and terms with the account owner.
 4. Confirm the host timezone is `Asia/Jakarta`; the timer is scheduled for
