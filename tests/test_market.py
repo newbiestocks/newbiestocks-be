@@ -52,6 +52,9 @@ def test_import_and_market_permissions(tmp_path):
             coverage = client.get('/api/v1/market-intelligence/coverage')
             assert coverage.status_code == 200
             assert {'universe_total', 'price_covered_symbols', 'fresh_price_symbols', 'sources'} <= coverage.json()['data'].keys()
+            data_status = client.get('/api/v1/system/data-status')
+            assert data_status.status_code == 200
+            assert 'providers' in data_status.json()['data']
             assert client.get('/api/v1/stocks/BBCA/prices', params={'start': '2025-01-04', 'end': '2025-01-03'}).status_code == 422
             assert client.get('/api/v1/stocks/BBCA/prices', params={'source': source, 'end': '2025-01-01'}).json()['data'] == []
             with engine.begin() as connection:
@@ -59,6 +62,7 @@ def test_import_and_market_permissions(tmp_path):
             assert client.get('/api/v1/market/overview').status_code == 403
             assert client.get('/api/v1/stocks/BBCA/prices').status_code == 403
             assert client.get('/api/v1/market-intelligence/coverage').status_code == 403
+            assert client.get('/api/v1/system/data-status').status_code == 403
     finally:
         with engine.begin() as connection:
             connection.execute(text('DELETE FROM market_close WHERE source=:source'), {'source': source})
