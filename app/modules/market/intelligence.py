@@ -211,15 +211,29 @@ def market_coverage(signal_date=None):
                 ) AS source_rank
             FROM market_signal
             WHERE signal_date=:signal_date
+        ), latest_price AS (
+            SELECT symbol,max(market_date) AS latest_market_date
+            FROM market_close
+            GROUP BY symbol
         )
         SELECT
             count(DISTINCT u.symbol) AS universe_total,
-            count(DISTINCT mc.symbol) AS price_covered_symbols,
+            count(DISTINCT lp.symbol) AS price_covered_symbols,
+            count(DISTINCT lp.symbol) FILTER (
+                WHERE lp.latest_market_date <= :signal_date
+                  AND lp.latest_market_date >= :signal_date - INTERVAL '5 days'
+            ) AS fresh_price_symbols,
+            count(DISTINCT lp.symbol) FILTER (
+                WHERE lp.latest_market_date > :signal_date
+            ) AS future_price_symbols,
+            count(DISTINCT lp.symbol) FILTER (
+                WHERE lp.latest_market_date < :signal_date - INTERVAL '5 days'
+            ) AS stale_price_symbols,
             count(DISTINCT ls.symbol) AS signal_covered_symbols,
             count(DISTINCT ls.symbol) FILTER (WHERE ls.data_status='validated' AND ls.signal <> 'NO SIGNAL') AS valid_signal_symbols,
             count(DISTINCT ls.symbol) FILTER (WHERE ls.signal='NO SIGNAL') AS no_signal_symbols
         FROM idx_issuer_universe u
-        LEFT JOIN market_close mc ON mc.symbol=u.symbol
+        LEFT JOIN latest_price lp ON lp.symbol=u.symbol
         LEFT JOIN latest_signal ls ON ls.symbol=u.symbol AND ls.source_rank=1
         WHERE u.is_active=TRUE"""), {"signal_date": as_of}).mappings().one()
         sources = connection.execute(text("""SELECT mc.source,
@@ -238,6 +252,9 @@ def market_coverage(signal_date=None):
         "universe_total": total,
         "price_covered_symbols": price_covered,
         "price_missing_symbols": max(0, total - price_covered),
+        "fresh_price_symbols": int(totals["fresh_price_symbols"] or 0),
+        "stale_price_symbols": int(totals["stale_price_symbols"] or 0),
+        "future_price_symbols": int(totals["future_price_symbols"] or 0),
         "signal_covered_symbols": signal_covered,
         "signal_missing_symbols": max(0, total - signal_covered),
         "valid_signal_symbols": int(totals["valid_signal_symbols"] or 0),
