@@ -91,6 +91,12 @@ For a local Windows development environment, the repository includes per-user ta
 .\scripts\windows\register_market_intelligence_task.ps1 -UniverseCsv .\data\idx_issuer_universe.csv -Feed @("https://publisher.example/rss")
 ```
 
+To enable a small Api.co.id watch subset in the scheduled task, register it with `-ApiSymbol @("BBCA", "BBRI")`; `-ApiMaxPages 1` is the default and each requested page consumes quota. Keep the list within the provider's remaining monthly budget. Example:
+
+```powershell
+.\\scripts\\windows\\register_market_intelligence_task.ps1 -UniverseCsv .\\data\\idx_issuer_universe.csv -ApiSymbol @("BBCA", "BBRI") -ApiMaxPages 1
+```
+
 The task starts at Windows logon and keeps the Python scheduler running during that user session. It writes to `logs\market-intelligence-scheduler.log`, which is ignored by Git. Use `scripts\windows\unregister_market_intelligence_task.ps1` to stop and remove it. The helper has not been executed or validated on the user's machine. It does not enable Yahoo Finance; without an authorized price feed, missing symbols remain `NO SIGNAL`. A user-session task is not a production service and stops when that session ends.
 
 ## Operational constraints
