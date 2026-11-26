@@ -10,7 +10,7 @@ import subprocess
 import sys
 import time
 from pathlib import Path
-from datetime import timedelta
+from datetime import date, datetime, timedelta
 
 from sqlalchemy import text
 
@@ -19,6 +19,37 @@ from app.db.connection import get_engine
 SYMBOL_COLUMNS = ("symbol", "ticker", "kode_emiten", "kode emiten", "kode_saham", "kode saham", "kode")
 NAME_COLUMNS = ("issuer_name", "nama_emiten", "nama emiten", "nama_perusahaan", "nama perusahaan", "company_name", "nama")
 BOARD_COLUMNS = ("listing_board", "papan_pencatatan", "papan pencatatan", "board", "papan")
+LISTING_DATE_COLUMNS = ("listing_date", "tanggal_pencatatan", "tanggal pencatatan", "listing date")
+SHARES_COLUMNS = ("listed_shares", "saham", "jumlah_saham", "jumlah saham", "shares")
+
+
+MONTHS_ID = {
+    "jan": 1, "feb": 2, "mar": 3, "apr": 4, "mei": 5, "jun": 6,
+    "jul": 7, "agu": 8, "agt": 8, "sep": 9, "okt": 10, "nov": 11, "des": 12,
+}
+
+
+def parse_listing_date(value):
+    raw = " ".join((value or "").strip().split())
+    if not raw:
+        return None
+    for pattern in ("%Y-%m-%d", "%d-%m-%Y", "%d/%m/%Y", "%d %b %Y", "%d %B %Y"):
+        try:
+            return datetime.strptime(raw, pattern).date()
+        except ValueError:
+            pass
+    parts = raw.casefold().replace(".", "").split()
+    if len(parts) == 3 and parts[1][:3] in MONTHS_ID:
+        try:
+            return date(int(parts[2]), MONTHS_ID[parts[1][:3]], int(parts[0]))
+        except ValueError:
+            return None
+    return None
+
+
+def parse_listed_shares(value):
+    digits = re.sub(r"[^0-9]", "", (value or "").strip())
+    return int(digits) if digits else None
 
 
 def read_issuers(path: Path):
@@ -31,6 +62,8 @@ def read_issuers(path: Path):
         symbol_column = next((normalized[name] for name in SYMBOL_COLUMNS if name in normalized), None)
         name_column = next((normalized[name] for name in NAME_COLUMNS if name in normalized), None)
         board_column = next((normalized[name] for name in BOARD_COLUMNS if name in normalized), None)
+        listing_date_column = next((normalized[name] for name in LISTING_DATE_COLUMNS if name in normalized), None)
+        shares_column = next((normalized[name] for name in SHARES_COLUMNS if name in normalized), None)
         if not symbol_column:
             raise ValueError("Kolom simbol tidak ditemukan. Gunakan symbol, ticker, kode_emiten, kode emiten, kode_saham, kode saham, atau kode.")
         issuers = {}
@@ -46,11 +79,17 @@ def read_issuers(path: Path):
                 "symbol": symbol,
                 "issuer_name": "",
                 "listing_board": "",
+                "listing_date": None,
+                "listed_shares": None,
             })
             if name_column and not issuer["issuer_name"]:
                 issuer["issuer_name"] = " ".join((row.get(name_column) or "").split())[:255]
             if board_column and not issuer["listing_board"]:
                 issuer["listing_board"] = " ".join((row.get(board_column) or "").split())[:80]
+            if listing_date_column and issuer["listing_date"] is None:
+                issuer["listing_date"] = parse_listing_date(row.get(listing_date_column))
+            if shares_column and issuer["listed_shares"] is None:
+                issuer["listed_shares"] = parse_listed_shares(row.get(shares_column))
     return list(issuers.values())
 
 
@@ -103,11 +142,13 @@ def main():
             connection.execute(text("UPDATE idx_issuer_universe SET is_active=FALSE"))
         for issuer in all_issuers:
             connection.execute(text("""INSERT INTO idx_issuer_universe
-                (symbol,issuer_name,listing_board,source_url,is_active,imported_at)
-                VALUES (:symbol,:issuer_name,:listing_board,:source_url,TRUE,now())
+                (symbol,issuer_name,listing_board,listing_date,listed_shares,source_url,is_active,imported_at)
+                VALUES (:symbol,:issuer_name,:listing_board,:listing_date,:listed_shares,:source_url,TRUE,now())
                 ON CONFLICT (symbol) DO UPDATE SET
                     issuer_name=COALESCE(NULLIF(EXCLUDED.issuer_name,''),idx_issuer_universe.issuer_name),
                     listing_board=COALESCE(NULLIF(EXCLUDED.listing_board,''),idx_issuer_universe.listing_board),
+                    listing_date=COALESCE(EXCLUDED.listing_date,idx_issuer_universe.listing_date),
+                    listed_shares=COALESCE(EXCLUDED.listed_shares,idx_issuer_universe.listed_shares),
                     source_url=COALESCE(EXCLUDED.source_url,idx_issuer_universe.source_url),
                     is_active=TRUE,imported_at=now()"""), {
                     **issuer, "source_url": args.source_url,
