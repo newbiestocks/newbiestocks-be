@@ -271,6 +271,8 @@ def test_market_regime_uses_breadth_and_reports_insufficient_coverage():
 
     insufficient = summarize_market_regime(rows[:20], 100, date(2026, 11, 26), "api.co.id")
     assert insufficient["regime"] == "INSUFFICIENT_DATA"
+    sparse_sma = [dict(row, sma_20=None) for row in rows[:30]] + rows[30:]
+    assert summarize_market_regime(sparse_sma, 100, date(2026, 11, 26), "api.co.id")["regime"] == "INSUFFICIENT_DATA"
 
 
 def test_market_signal_cutoff_uses_publication_time_and_never_future_data():
