@@ -294,3 +294,18 @@ def test_atr_trading_plan_rejects_invalid_entry_and_insufficient_history():
     assert calculate_trading_plan([], "100") is None
     with pytest.raises(ValueError):
         calculate_trading_plan([], "0")
+
+def test_atr_rejects_inconsistent_ohlc_and_peak_below_entry():
+    from decimal import Decimal
+    from app.modules.market.risk_management import calculate_trading_plan
+
+    rows = [
+        {"high_price": Decimal("105"), "low_price": Decimal("95"), "close_price": Decimal("100")}
+        for _ in range(15)
+    ]
+    invalid_rows = [dict(row) for row in rows]
+    invalid_rows[0]["high_price"] = Decimal("90")
+    with pytest.raises(ValueError):
+        calculate_trading_plan(invalid_rows, "100")
+    with pytest.raises(ValueError):
+        calculate_trading_plan(rows, "100", "99")
