@@ -750,3 +750,6 @@ runtime and tests.
 - Frontend Registry Model menampilkan daftar alasan model masih terkunci untuk produksi.
 - File: `app/modules/models/training.py`, `tests/test_models.py`, `src/pages/Models.vue`.
 - Belum ada training, kalibrasi, walk-forward run, atau backtest biaya transaksi pada dataset aktual. Ini tetap pekerjaan verifikasi berbasis data nyata dan tidak dapat diselesaikan dengan mengubah kode saja.
+
+
+- Audit tambahan pada resume pagination menemukan bahwa perubahan nilai `--recheck-days` belum membatalkan checkpoint incremental lama. Checkpoint kini mengikat nilai overlap yang dipilih, selain mode, rentang tanggal, dan status penggunaan `--from`. Migration 029 menambahkan kolom nullable `recheck_days` beserta constraint 0–30; tes regresi ditambahkan. Migration dan tes tetap ditunda.
