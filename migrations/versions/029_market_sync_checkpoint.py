@@ -17,11 +17,13 @@ def upgrade():
         sa.Column("request_end", sa.Date(), nullable=True),
         sa.Column("incremental_mode", sa.Boolean(), nullable=False, server_default=sa.false()),
         sa.Column("explicit_start_mode", sa.Boolean(), nullable=False, server_default=sa.false()),
+        sa.Column("recheck_days", sa.Integer(), nullable=True),
         sa.Column("next_cursor", sa.Text(), nullable=False),
         sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
         sa.PrimaryKeyConstraint("provider", "symbol", name="pk_market_sync_checkpoint"),
         sa.CheckConstraint("symbol ~ '^[A-Z0-9.^-]{1,16}$'", name="ck_market_sync_checkpoint_symbol"),
         sa.CheckConstraint("length(next_cursor) > 0", name="ck_market_sync_checkpoint_cursor_nonempty"),
+        sa.CheckConstraint("recheck_days IS NULL OR recheck_days BETWEEN 0 AND 30", name="ck_market_sync_checkpoint_recheck_days"),
     )
 
 
