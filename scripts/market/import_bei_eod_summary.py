@@ -29,7 +29,7 @@ ALIASES = {
 
 
 def normalize_header(value):
-    return re.sub(r"\\s+", " ", str(value or "").strip().casefold().replace("_", " "))
+    return re.sub(r"\s+", " ", str(value or "").strip().casefold().replace("_", " "))
 
 
 def parse_decimal(value, field):
@@ -51,8 +51,8 @@ def parse_decimal(value, field):
             number = Decimal(raw)
         except InvalidOperation:
             raise ValueError(f"Nilai {field} tidak valid: {value!r}") from None
-    if not number.is_finite() or number < 0:
-        raise ValueError(f"Nilai {field} harus finite dan tidak negatif")
+    if not number.is_finite() or (number < 0 and field != "change_value"):
+        raise ValueError(f"Nilai {field} harus finite" + ("." if field == "change_value" else " dan tidak negatif"))
     return number
 
 
@@ -82,9 +82,11 @@ def read_rows(path):
         workbook = load_workbook(path, read_only=True, data_only=True)
         try:
             for sheet in workbook.worksheets:
-                rows = list(sheet.iter_rows(values_only=True))
-                if rows:
-                    return [list(row) for row in rows]
+                rows = [list(row) for row in sheet.iter_rows(values_only=True)]
+                for row in rows[:30]:
+                    headers = {normalize_header(value) for value in row}
+                    if headers.intersection(ALIASES["symbol"]):
+                        return rows
         finally:
             workbook.close()
         return []
@@ -117,6 +119,8 @@ def parse_file(path, fallback_date):
             if not re.fullmatch(r"[A-Z0-9.^-]{1,16}", symbol):
                 raise ValueError("Kode saham tidak valid")
             market_date = parse_date(cell("market_date"), fallback_date)
+            if market_date is None:
+                raise ValueError("Tanggal perdagangan tidak tersedia; gunakan --date YYYY-MM-DD")
             values = {field: parse_decimal(cell(field), field) for field in (
                 "high_price", "low_price", "close_price", "change_value",
                 "volume", "transaction_value", "frequency",
