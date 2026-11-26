@@ -1,8 +1,9 @@
 """Endpoint data historis dengan permission backend."""
 from datetime import date, datetime, timezone
 import re
-from fastapi import APIRouter, Cookie, HTTPException, Query
+from fastapi import APIRouter, Body, Cookie, HTTPException, Query
 from . import repository, service
+from .quota import ApiCoIdQuotaExceeded, get_api_co_id_usage
 
 router = APIRouter(prefix="/api/v1/market", tags=["market"])
 
@@ -47,6 +48,16 @@ def get_fundamentals(symbol: str, source: str | None = Query(None,max_length=100
     if as_of and (as_of.utcoffset() is None or as_of > now): raise HTTPException(422, 'Waktu acuan harus memiliki zona waktu dan tidak di masa depan')
     cutoff = as_of or now
     return {'data':repository.fundamentals(symbol,source,cutoff,limit,offset),'meta':{'symbol':symbol,'as_of':cutoff,'limit':limit,'offset':offset}}
+
+
+@router.get("/provider-quota")
+def provider_quota(newbiestock_session: str | None = Cookie(default=None)):
+    """Meter lokal Api.co.id; bukan laporan billing resmi provider."""
+    service.authorize(newbiestock_session)
+    try:
+        return {"data": get_api_co_id_usage()}
+    except ApiCoIdQuotaExceeded:
+        raise HTTPException(503, "Meter kuota belum tersedia; periksa migrasi database.") from None
 
 
 @router.get("/data-status")
@@ -130,3 +141,28 @@ def compare_prices(
     if source_a not in available or source_b not in available:
         raise HTTPException(422, "Sumber harga belum memiliki data tersimpan")
     return {"data": repository.compare_price_sources(symbol, source_a, source_b, start, end, limit)}
+
+
+@stocks_router.post("/{symbol}/trading-plan")
+def create_trading_plan(
+    symbol: str,
+    payload: dict = Body(...),
+    source: str = Query(..., min_length=1, max_length=100),
+    newbiestock_session: str | None = Cookie(default=None),
+):
+    """Hitung level risiko berbasis ATR dari histori tersimpan; tidak mengirim order."""
+    service.authorize(newbiestock_session)
+    symbol = symbol.strip().upper()
+    if not re.fullmatch(r"[A-Z0-9.^-]{1,16}", symbol):
+        raise HTTPException(422, "Simbol tidak valid")
+    from .risk_management import calculate_trading_plan
+    entry_price = payload.get("entry_price")
+    peak_price = payload.get("peak_price")
+    try:
+        rows = repository.recent_closes(symbol, source, limit=20)
+        result = calculate_trading_plan(rows, entry_price, peak_price)
+    except (TypeError, ValueError, ArithmeticError) as exc:
+        raise HTTPException(422, str(exc)) from exc
+    if result is None:
+        raise HTTPException(422, "Histori OHLC belum cukup untuk menghitung ATR 14.")
+    return {"data": {"symbol": symbol, "source": source, **result}}

@@ -111,6 +111,9 @@ def _evaluate(artifact, train, test):
     baseline_accuracy = sum(int(row["label"] == majority) for row in test) / len(test)
     precision = tp / (tp + fp) if tp + fp else None
     recall = tp / (tp + fn) if tp + fn else None
+    specificity = tn / (tn + fp) if tn + fp else None
+    balanced_accuracy = (recall + specificity) / 2 if recall is not None and specificity is not None else None
+    f1 = (2 * precision * recall / (precision + recall)) if precision is not None and recall is not None and precision + recall else None
     return {
         "test_samples": len(test),
         "accuracy": round(accuracy, 6),
@@ -118,6 +121,9 @@ def _evaluate(artifact, train, test):
         "majority_baseline_accuracy": round(baseline_accuracy, 6),
         "precision_positive": round(precision, 6) if precision is not None else None,
         "recall_positive": round(recall, 6) if recall is not None else None,
+        "specificity_negative": round(specificity, 6) if specificity is not None else None,
+        "balanced_accuracy": round(balanced_accuracy, 6) if balanced_accuracy is not None else None,
+        "f1_positive": round(f1, 6) if f1 is not None else None,
         "confusion_matrix": {"true_positive": tp, "true_negative": tn, "false_positive": fp, "false_negative": fn},
         "calibration": "not_calibrated",
     }
@@ -164,6 +170,7 @@ def walk_forward_validate(samples):
         weighted_baseline = sum(fold["majority_baseline_accuracy"] * fold["test_samples"] for fold in evaluated) / total
     else:
         weighted_accuracy = weighted_brier = weighted_baseline = None
+    beats_baseline = bool(evaluated) and weighted_accuracy is not None and weighted_baseline is not None and weighted_accuracy > weighted_baseline
     return {
         "method": "expanding_window_with_horizon_purge",
         "fold_count": len(folds),
@@ -172,8 +179,32 @@ def walk_forward_validate(samples):
         "weighted_accuracy": round(weighted_accuracy, 6) if weighted_accuracy is not None else None,
         "weighted_brier_uncalibrated": round(weighted_brier, 6) if weighted_brier is not None else None,
         "weighted_majority_baseline_accuracy": round(weighted_baseline, 6) if weighted_baseline is not None else None,
+        "beats_majority_baseline": beats_baseline,
         "folds": folds,
-        "status": "review_only" if len(evaluated) >= 2 else "insufficient_walk_forward_evidence",
+        "status": "research_review_only" if len(evaluated) >= 2 and beats_baseline else "no_demonstrated_edge" if len(evaluated) >= 2 else "insufficient_walk_forward_evidence",
+    }
+
+
+def deployment_gate(walk_forward):
+    """Explicitly block research baselines from production until evidence is complete."""
+    evaluated_folds = int(walk_forward.get("evaluated_fold_count") or 0)
+    beats_baseline = walk_forward.get("beats_majority_baseline") is True
+    checks = {
+        "minimum_walk_forward_folds": evaluated_folds >= 2,
+        "beats_majority_baseline": beats_baseline,
+        "probability_calibrated": False,
+        "transaction_costs_and_slippage_evaluated": False,
+        "cross_symbol_validation": False,
+        "market_regime_validation": False,
+        "production_monitoring_established": False,
+    }
+    reasons = [name for name, passed in checks.items() if not passed]
+    return {
+        "eligible": False,
+        "status": "blocked_research_only",
+        "checks": checks,
+        "blocking_reasons": reasons,
+        "note": "Baseline logistic ini hanya untuk riset. Tidak dapat dipromosikan menjadi model sinyal produksi dari evaluasi satu simbol tanpa kalibrasi dan validasi biaya.",
     }
 
 
@@ -191,6 +222,7 @@ def fit(rows, cutoff):
         raise ValueError("Train dan test masing-masing membutuhkan dua kelas label")
     artifact = _fit_logistic(train)
     holdout = _evaluate(artifact, train, test)
+    walk_forward = walk_forward_validate(samples)
     evaluation = {
         "train_samples": len(train),
         "test_samples": len(test),
@@ -201,7 +233,8 @@ def fit(rows, cutoff):
         "test_end": test[-1]["date"],
         "test_last_label_date": test[-1]["label_date"],
         **holdout,
-        "walk_forward": walk_forward_validate(samples),
+        "walk_forward": walk_forward,
+        "deployment_gate": deployment_gate(walk_forward),
         "validation": "single_time_holdout_with_purge_plus_expanding_walk_forward",
         "deployment": "research_only",
         "limitations": "Label kenaikan lima observasi tanpa fee; satu simbol/sumber; probabilitas belum dikalibrasi; belum ada validasi lintas emiten, regime, atau biaya eksekusi. Tidak untuk rekomendasi.",

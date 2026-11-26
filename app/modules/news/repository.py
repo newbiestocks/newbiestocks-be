@@ -22,7 +22,58 @@ def mark_failure():
         connection.execute(text("UPDATE provider_sync SET status='failed' WHERE provider='gdelt'"))
 
 def list_articles(limit, offset):
+    from app.modules.news.intelligence import enrich_headlines
     with get_engine().connect() as connection:
         rows = connection.execute(text("SELECT id,url,title,publisher,language,source_country,provider,source_seen_at,fetched_at FROM news_article ORDER BY source_seen_at DESC,id DESC LIMIT :limit OFFSET :offset"), {'limit': limit, 'offset': offset}).mappings().all()
-        sync = connection.execute(text("SELECT provider,last_attempt,last_success,status FROM provider_sync WHERE provider='gdelt'")).mappings().first()
-        return [dict(row) for row in rows], dict(sync) if sync else None
+        issuers = connection.execute(text("""SELECT u.symbol,u.issuer_name,c.sector_code,c.sector_name
+            FROM idx_issuer_universe u
+            LEFT JOIN LATERAL (
+                SELECT sector_code,sector_name FROM issuer_classification c
+                WHERE c.symbol=u.symbol AND c.classification_system='IDX-IC'
+                  AND c.review_status='approved' AND c.available_at <= now()
+                  AND c.effective_from <= CURRENT_DATE
+                  AND (c.effective_to IS NULL OR c.effective_to >= CURRENT_DATE)
+                ORDER BY c.effective_from DESC,c.reviewed_at DESC,c.id DESC LIMIT 1
+            ) c ON TRUE
+            WHERE u.is_active=TRUE""")).mappings().all()
+        sync_rows = connection.execute(text("SELECT provider,last_attempt,last_success,status FROM provider_sync WHERE provider='gdelt' OR provider LIKE 'rss.%' ORDER BY provider")).mappings().all()
+        sync_statuses = [dict(row) for row in sync_rows]
+        gdelt_status = next((item for item in sync_statuses if item['provider'] == 'gdelt'), None)
+        return enrich_headlines([dict(row) for row in rows], [dict(row) for row in issuers]), gdelt_status, sync_statuses
+
+def load_market_news_contexts(symbols, as_of, lookback_days=7, available_by=None):
+    """Load and aggregate recent issuer-tagged headlines in two bounded queries."""
+    from datetime import datetime, time, timedelta, timezone
+    from zoneinfo import ZoneInfo
+    from app.modules.news.intelligence import enrich_headlines
+    selected = set(symbols or [])
+    if not selected:
+        return {}
+    days = max(1, min(int(lookback_days), 30))
+    wib = ZoneInfo("Asia/Jakarta")
+    start_at = datetime.combine(as_of - timedelta(days=days - 1), time.min, tzinfo=wib).astimezone(timezone.utc)
+    cutoff = available_by or datetime.combine(as_of, time(20, 45), tzinfo=wib).astimezone(timezone.utc)
+    with get_engine().connect() as connection:
+        articles = connection.execute(text("""SELECT id,url,title,publisher,language,source_country,provider,
+            source_seen_at,fetched_at FROM news_article
+            WHERE source_seen_at >= :start_at
+              AND source_seen_at <= :cutoff
+              AND fetched_at <= :cutoff
+            ORDER BY source_seen_at DESC,id DESC LIMIT 5000"""),
+            {"start_at": start_at, "cutoff": cutoff}).mappings().all()
+        issuers = connection.execute(text("""SELECT u.symbol,u.issuer_name,c.sector_code,c.sector_name
+            FROM idx_issuer_universe u
+            LEFT JOIN LATERAL (
+                SELECT sector_code,sector_name FROM issuer_classification c
+                WHERE c.symbol=u.symbol AND c.classification_system='IDX-IC'
+                  AND c.review_status='approved' AND c.available_at <= :cutoff
+                  AND c.effective_from <= :as_of
+                  AND (c.effective_to IS NULL OR c.effective_to >= :as_of)
+                ORDER BY c.effective_from DESC,c.reviewed_at DESC,c.id DESC LIMIT 1
+            ) c ON TRUE
+            WHERE u.is_active=TRUE AND u.symbol=ANY(:symbols)"""),
+            {"as_of": as_of, "cutoff": cutoff, "symbols": list(selected)}).mappings().all()
+    enriched = enrich_headlines([dict(row) for row in articles], [dict(row) for row in issuers])
+    from app.modules.news.intelligence import aggregate_issuer_sentiment
+    return aggregate_issuer_sentiment(enriched, selected, lookback_days)
+

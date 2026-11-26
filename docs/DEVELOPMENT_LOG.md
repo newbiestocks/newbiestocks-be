@@ -673,7 +673,136 @@ runtime and tests.
 - Memperbaiki kurung kurawal yang hilang pada URL performa portofolio yang menyebabkan Vite gagal memproses JavaScript.
 - Test otomatis tidak dijalankan sesuai aturan proyek; pemeriksaan dilakukan melalui respons modul Vite.
 
-## 2026-11-26 — Panduan port backend
+## 2026-11-26 — Market Intelligence: coverage, source selection, and confidence governance
 
-- Memperbarui perintah backend pada panduan kode agar memakai launcher dan port 8000; referensi lama dalam log dipertahankan sebagai riwayat.
-- Test otomatis tidak dijalankan; tidak ada perubahan kode aplikasi.
+- Branch-only work: `feat/market-data-coverage-trust`. Changes are not merged.
+- Added migration `027_issuer_master_metadata` (not executed) for optional IDX listing date and listed-share count. The CSV importer now reads code, issuer name, listing date, listed shares, and listing board when available.
+- Added `GET /api/v1/market-intelligence/coverage` (permission `market.view`) to report active imported-universe size, symbols with stored/fresh/stale/future prices, signal coverage, valid BUY/HOLD/SELL counts, NO SIGNAL counts, issuer-master import provenance, and per-source latest market/import timestamps.
+- Market-data CLI sync now records provider running/ok/failed state in the existing `provider_sync` table. The system status endpoint exposes all provider statuses, including last attempt and last success.
+- Added Windows Task Scheduler registration, runner/logging, and removal PowerShell scripts. They are source-only helpers for a per-user logon task; they have not been run or installed on the user's PC and do not enable Yahoo collection.
+- Market Intelligence publication now selects one freshest eligible stored price source per active issuer and signal date (tie preference: Api.co.id, Yahoo Finance, then other sources). The read API deduplicates historical multi-source rows per issuer before applying the requested signal filter, so one issuer is not counted repeatedly.
+- Removed the heuristic-derived numeric confidence. The API now returns confidence as null until a calibrated model and out-of-sample evaluation exist. The 0–100 technical score remains a heuristic score, not a probability.
+- Signal inputs are now bounded to the WIB end-of-signal-date cutoff: market date, source timestamp, and fetched-at time must not be after the cutoff. Fundamental scoring uses the same cutoff to prevent late-imported observations from leaking into historical signal evaluation.
+- Yahoo Finance OHLCV collection is no longer enabled by default in the batch universe importer, direct OHLCV CLI, or nightly orchestrator. Both the batch and direct `sync_market.py` command require explicit `--allow-unofficial-yahoo`; the orchestrator passes it only when explicitly opted in. This opt-in does not grant multi-user redistribution rights.
+- Updated `docs/market-intelligence-free-sources.md` to state the actual source limitations and expose the coverage endpoint.
+- Database migrations: none created or executed. Migrations 026 and 027 are required before the new coverage endpoint and enriched universe importer can run against a database.
+- Added source-level tests for IDX CSV issuer metadata parsing, uncalibrated confidence suppression, and coverage endpoint permission/payload; these tests have not been run. Verification remains GitHub source review only. No Python execution, pytest, lint, frontend build, browser test, database query, migration, provider request, data sync, model training, or backtest was run.
+- IDX source review: the official IDX Daftar Saham page currently shows 944 entries and exposes code, company name, and listing board. The importer now reads those optional fields. The CSV itself has not been downloaded or imported. Api.co.id documents 500 free hits/month for Daily, which is below one 944-symbol full-universe pass; Yahoo/yfinance remains personal/research-only. No OHLCV provider with verified multi-user rights and all-issuer coverage is configured. Api.co.id monthly hit consumption is not yet metered in the application; the operator must monitor its dashboard quota manually.
+- Remaining blockers: RSS publisher feeds are not configured; official disclosures/macro feeds are not automated; scheduler is not installed as a Windows service/task; production ML remains untrained and unvalidated.
+- Next: finish source-level cross-repo review, prepare a source/coverage readiness checklist, then hold all PRs for one coordinated final review. Do not merge without explicit user approval.
+
+- Incremental OHLCV collection added to direct `sync_market.py` as explicit `--incremental`: it derives the request start from the latest stored symbol/source date, rechecks the last three calendar days by default to capture provider corrections, supports `--recheck-days 0–30`, and skips a symbol without a provider hit when the requested end date is already covered. Full/default-range behavior remains unchanged unless incremental mode is requested. Added pure-function test cases; not executed.
+- Api.co.id Daily response parsing now validates the response envelope, row object types, metadata types, `as_of`, and cursor values. Repeated pagination cursors stop the sync rather than issuing duplicate page requests. Added malformed-response test cases; not executed.
+- Documented the Api.co.id incremental operator command and the important limitations: each page consumes a hit, Free quota cannot cover all 944 symbols, and pagination cursors are not persisted between runs. Monthly quota metering is still not implemented.
+
+- Nightly orchestrator now accepts repeated `--api-symbol` options for a deliberately budgeted Api.co.id subset and calls the incremental OHLCV collector with a configurable page cap (`--api-max-pages`, default 1). No symbols are requested from Api.co.id unless explicitly configured; full-universe collection is not implied. Added a source-level orchestration test; not executed.
+
+- Windows Task Scheduler registration/runner now accept an optional bounded Api.co.id watch subset (`-ApiSymbol` / `-ApiMaxPages`) and pass it to the nightly incremental collector. Defaults remain no Api.co.id price requests. The PowerShell helpers are still source-only and have not been executed or installed.
+
+- News Intelligence now enriches cached GDELT/RSS headlines at read time with exact ticker/issuer-name matches from the active IDX universe, approved effective IDX-IC sector classifications, and a deterministic Indonesian/English headline lexicon sentiment score with evidence tokens and method identifiers. This is an explainable heuristic, not ML, not article-body analysis, and not fact verification. Unmatched headlines remain visible without issuer tags. Unit tests were authored but not executed.
+
+- News API metadata now returns individual sync statuses for GDELT and RSS provider IDs (`rss.*`) in addition to the legacy GDELT status field. This keeps the existing frontend status contract compatible while exposing configured feed health.
+
+- Nightly Market Intelligence now preloads a bounded 7-day news window once per publication (not once per issuer), tags headlines against the active issuer master, uses only approved IDX-IC classifications available by the signal-date cutoff, deduplicates exact normalized headlines per issuer, and aggregates positive/negative/neutral counts. The signal score blends the existing technical/fundamental score at 90% with the headline sentiment component at 10%. Missing news is not imputed and leaves the prior score unchanged. Rationale and risk notes disclose the heuristic method and article count. This is still not ML, full-text analysis, fact-checking, or causal event analysis. Unit tests authored; not executed.
+
+- Research ML evaluation now adds specificity, balanced accuracy, and positive-class F1 alongside accuracy, precision/recall, Brier, and majority baseline. Walk-forward summary explicitly reports whether weighted accuracy exceeds the majority baseline; status is `research_review_only`, `no_demonstrated_edge`, or `insufficient_walk_forward_evidence`. This remains research-only, uncalibrated and single-symbol/source; no production gate is passed by status alone. Tests authored/updated, not executed.
+
+- Added `POST /api/v1/stocks/{symbol}/trading-plan?source=...` for an ATR(14)-based risk plan from stored OHLC candles. It returns user-supplied entry, 2x ATR stop distance with a 3% minimum distance, 1.5R/2R/3R targets, and a trailing stop that stays at Stop Loss until activation at +1R, then follows `max(stop_loss, peak_price - 2 x ATR14)`. It never places orders. Requires 15 candles; rejects invalid OHLC/entry and non-positive stop levels. This is a transparent heuristic and does not model gaps, fees, slippage, liquidity, corporate actions, or exchange price limits. Pure calculation tests authored; not executed.
+
+
+- Market Intelligence now uses a fixed 20:45 WIB point-in-time cutoff for signal publication. Price/fundamental inputs, issuer classifications, and news headlines are restricted to observations available by that cutoff; same-day manual runs before 20:45 are capped at the current time to avoid future-data leakage. A regression test covers the cutoff helper; tests are not executed.
+
+- Added a read-only `GET /api/v1/market-intelligence/market-regime` endpoint and a compact Market Intelligence panel for issuer breadth and IDX-IC sector participation. It reports advancers/decliners, average change, share above SMA20/SMA50, source coverage, and sector strength using one available stored price source. Regime is marked `INSUFFICIENT_DATA` below 30 covered issuers, below 30% universe coverage, or below 30 SMA20 observations. It is an issuer-breadth indicator, not an IHSG prediction. Tests authored; not executed.
+
+
+## 2026-11-26 — Pengendalian kuota Api.co.id
+
+- Menambahkan meter kuota bulanan persisten untuk Api.co.id dengan batas lokal default 500 hit/bulan dan konfigurasi per environment `API_CO_ID_MONTHLY_HIT_LIMIT`.
+- Setiap halaman request melakukan reservasi atomik di PostgreSQL sebelum HTTP request dikirim. Reservasi tetap dihitung saat request jaringan/provider gagal karena status hit di sisi provider tidak dapat dipastikan dari sisi client.
+- Mekanisme fail-closed: jika kuota habis atau tabel meter belum tersedia, request dihentikan sebelum menghubungi provider.
+- Menambahkan migration `028_api_co_id_quota` untuk tabel `provider_api_usage`; migration dibuat tetapi belum dijalankan sesuai keputusan untuk menunda seluruh migrasi sampai tahap akhir.
+- Skrip sinkronisasi menampilkan pemakaian meter lokal dan secara eksplisit membedakannya dari angka pemakaian resmi provider.
+- Menambahkan pengujian untuk memastikan request tidak dikirim ketika reservasi kuota gagal dan batas bulan kalender.
+- File: `app/modules/market/quota.py`, `app/modules/market/providers/api_co_id.py`, `app/core/config.py`, `scripts/market/sync_market.py`, `migrations/versions/028_api_co_id_quota.py`, `tests/test_market.py`.
+- Pengujian belum dijalankan; migrasi belum dijalankan. Meter ini menghitung reservasi request dari aplikasi, bukan mengklaim sebagai sumber angka billing resmi Api.co.id.
+- Berikutnya: implementasi checkpoint cursor pagination yang tahan restart dan mempertahankan parameter rentang request.
+
+
+## 2026-11-26 — Resume pagination data pasar
+
+- Menambahkan checkpoint pagination per provider dan simbol, menyimpan rentang request, mode incremental, cursor opaque, serta waktu pembaruan.
+- Sinkronisasi Api.co.id kini melanjutkan cursor yang tersimpan pada eksekusi berikutnya dan menghapus checkpoint setelah halaman terakhir selesai.
+- Penyimpanan OHLCV dan pembaruan cursor dilakukan dalam transaksi database yang sama agar cursor tidak maju sebelum bar halaman berhasil disimpan.
+- Jika parameter rentang/mode berubah, checkpoint lama dibuang dan sinkronisasi dimulai sesuai parameter baru. Cursor tidak ditampilkan ke log.
+- Menambahkan migration `029_market_sync_checkpoint`; migration belum dijalankan.
+- Menambahkan pengujian adapter untuk memastikan request berikutnya memakai cursor tersimpan. Pengujian belum dijalankan.
+- File: `app/modules/market/providers/api_co_id.py`, `scripts/market/sync_market.py`, `migrations/versions/029_market_sync_checkpoint.py`, `tests/test_market.py`, `.env.example`.
+- Batasan: checkpoint bersifat per simbol dan provider. Jika proses berhenti di tengah satu pemanggilan multi-page sebelum fungsi mengembalikan hasil, cursor terakhir yang sudah tersimpan tetap aman, tetapi halaman sejak checkpoint tersebut dapat diminta ulang. Meter kuota tetap menghitung setiap request.
+- Berikutnya: review integrasi quota/checkpoint, kemudian lanjutkan jalur ML dan audit fitur.
+
+
+## 2026-11-26 — Gerbang kesiapan produksi ML
+
+- Menambahkan evaluasi deployment gate eksplisit pada baseline logistic research.
+- Model kini mencatat setiap blocker produksi: jumlah fold walk-forward, bukti mengungguli baseline mayoritas, kalibrasi probabilitas, evaluasi biaya transaksi/slippage, validasi lintas emiten, validasi lintas regime pasar, dan monitoring produksi.
+- Baseline tetap berstatus research-only; gate selalu menolak promosi selama persyaratan bukti dan validasi belum dipenuhi. Tidak ada probabilitas yang diubah menjadi sinyal BUY/HOLD/SELL.
+- Menambahkan assertion pengujian pada metadata evaluasi model. Pengujian belum dijalankan.
+- Frontend Registry Model menampilkan daftar alasan model masih terkunci untuk produksi.
+- File: `app/modules/models/training.py`, `tests/test_models.py`, `src/pages/Models.vue`.
+- Belum ada training, kalibrasi, walk-forward run, atau backtest biaya transaksi pada dataset aktual. Ini tetap pekerjaan verifikasi berbasis data nyata dan tidak dapat diselesaikan dengan mengubah kode saja.
+
+
+- Audit tambahan pada resume pagination menemukan bahwa perubahan nilai `--recheck-days` belum membatalkan checkpoint incremental lama. Checkpoint kini mengikat nilai overlap yang dipilih, selain mode, rentang tanggal, dan status penggunaan `--from`. Migration 029 menambahkan kolom nullable `recheck_days` beserta constraint 0–30; tes regresi ditambahkan. Migration dan tes tetap ditunda.
+
+
+## 2026-11-26 — Kualitas timestamp RSS dan status feed
+
+- Parser RSS/Atom tidak lagi mengisi tanggal publikasi yang hilang atau rusak dengan waktu saat ini. Headline tanpa timestamp publikasi yang dapat dipercaya dilewati agar tidak menjadi katalis palsu.
+- Status provider RSS kini secara default dicatat terpisah per hostname feed dengan ID stabil; operator tetap dapat memberi label provider eksplisit.
+- Menambahkan tes untuk headline bertanggal, tanpa tanggal, tanggal invalid, dan ID provider per host. Tes belum dijalankan.
+- File: `scripts/news/sync_rss.py`, `tests/test_news.py`.
+
+
+## 2026-11-26 — Worker berita RSS berkala
+
+- Worker berita 15-menit kini mendukung feed RSS/Atom HTTPS berulang melalui argumen `--feed`, selain GDELT.
+- Menambahkan fungsi `sync_feed` yang dapat dipakai worker untuk mengambil, memvalidasi, menyimpan headline, dan mencatat status setiap host secara terpisah.
+- Feed tidak diaktifkan otomatis karena daftar URL dan hak penggunaan/redistribusi perlu dikonfirmasi. Worker tetap memakai GDELT bila tidak ada `--feed`.
+- Menambahkan tes workflow RSS tunggal; tes belum dijalankan.
+- File: `scripts/news/news_worker.py`, `scripts/news/sync_rss.py`, `tests/test_news.py`.
+
+
+## 2026-11-26 — Katalog sumber berita
+
+- Menambahkan katalog kandidat RSS CNBC Indonesia Market dan CNN Indonesia Ekonomi, serta halaman primer IDX untuk keterbukaan informasi/aksi korporasi.
+- CNA Business dicatat sebagai sumber yang tidak diaktifkan karena halaman publisher membatasi penggunaan RSS untuk pribadi dan non-komersial.
+- Tidak ada feed yang otomatis diaktifkan; URL dan hak penggunaan/redistribusi harus ditinjau sebelum dimasukkan ke worker multi-user.
+- File: `docs/news-source-catalog.md`.
+
+
+## 2026-11-26 — Scheduler berita Windows
+
+- Audit source menemukan dua skrip PowerShell Market Intelligence memiliki blok terduplikasi/terpotong; keduanya ditulis ulang lengkap untuk validasi parameter, logging, rotasi log, dan pendaftaran task saat logon.
+- Menambahkan task scheduler terpisah untuk news worker GDELT/RSS 15-menit, termasuk runner, pendaftaran, dan penghapusan task.
+- RSS feed hanya diteruskan jika operator mengonfigurasikannya; tidak ada URL feed yang otomatis diaktifkan.
+- Semua skrip scheduler bersifat source-only. Tidak ada task yang didaftarkan atau dijalankan pada komputer pengguna.
+- File: `scripts/windows/register_market_intelligence_task.ps1`, `scripts/windows/run_market_intelligence_scheduler.ps1`, `scripts/windows/register_news_worker_task.ps1`, `scripts/windows/run_news_worker.ps1`, `scripts/windows/unregister_news_worker_task.ps1`, `docs/news-source-catalog.md`.
+- PowerShell belum dieksekusi atau diuji.
+
+
+## 2026-11-26 — Audit akhir source code: kuota, pagination, kalender, dan dokumentasi
+
+- Memperketat resume checkpoint pagination agar cursor hanya digunakan kembali ketika mode sinkronisasi, rentang tanggal, status penggunaan `--from`, dan nilai `--recheck-days` sama dengan permintaan sebelumnya. Migration `029_market_sync_checkpoint` menyimpan nilai overlap.
+- Memperbaiki importer kalender: validasi seluruh CSV dilakukan sebelum transaksi, kolom wajib/asing diperiksa, URL provenance dibatasi HTTP(S), timestamp wajib memiliki zona waktu, duplikasi dalam file dilewati, batas 10.000 peristiwa, dan opsi `--dry-run` tidak membuka koneksi database.
+- Memperbaiki path script pada tes importer kalender dan menambahkan pemeriksaan bahwa dry-run tidak menulis data. Tes tidak dijalankan sesuai instruksi penundaan verifikasi.
+- Memperbaiki runbook agar pemeriksaan pasca-migrasi mengharapkan revision `029_market_sync_checkpoint`, bukan revision 027.
+- Memperbaiki dokumentasi batas kuota agar memakai nama environment yang benar, misalnya `DEVELOPMENT_API_CO_ID_MONTHLY_HIT_LIMIT`, sesuai loader konfigurasi yang memakai prefix environment.
+- Mendokumentasikan bahwa kalender saat ini adalah impor event manual, bukan kalender sesi resmi IDX; data makro/regulasi otomatis, aksi korporasi, harga seluruh emiten, dan ML produksi tetap bergantung pada sumber berizin, data aktual, atau validasi yang belum dilakukan.
+- Pada saat catatan audit ini dibuat, branch backend masih terpisah dari `main`; migrasi database, test, build, lint, training, dan backtest belum dijalankan.
+
+
+## 2026-11-26 — Rekonsiliasi branch main sebelum merge
+
+- Mempertahankan workbook `data/import/Ringkasan Saham-20261125.xlsx` yang diunggah ke `main`.
+- Mempertahankan panduan backend terbaru yang menjalankan `main.py` pada port 8000.
+- Menggabungkan histori perubahan backend dan main dalam satu merge commit; tidak menjalankan migrasi atau sinkronisasi data.

@@ -1,7 +1,8 @@
 """Ingest public RSS/Atom headlines; stores metadata and links, not article bodies."""
 import argparse
 import email.utils
-import json
+import hashlib
+import re
 import sys
 from datetime import datetime, timezone
 from urllib.parse import urlsplit
@@ -9,6 +10,7 @@ from urllib.parse import urlsplit
 import httpx
 from defusedxml import ElementTree
 from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
 
 from app.db.connection import get_engine
 
@@ -40,14 +42,14 @@ def item_link(item):
 
 def parse_date(value):
     if not value:
-        return datetime.now(timezone.utc)
+        return None
     try:
         parsed = email.utils.parsedate_to_datetime(value)
     except (TypeError, ValueError, OverflowError):
         try:
             parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
         except ValueError:
-            return datetime.now(timezone.utc)
+            return None
     if parsed.tzinfo is None:
         parsed = parsed.replace(tzinfo=timezone.utc)
     return parsed.astimezone(timezone.utc)
@@ -64,6 +66,10 @@ def parse_feed(payload, provider):
         if not title or len(title) > 300 or parsed.scheme not in ("http", "https") or not parsed.hostname or parsed.username or parsed.password:
             continue
         date_text = child_text(item, {"pubdate", "published", "updated", "date"})
+        source_seen_at = parse_date(date_text)
+        # Do not invent publication time for undated or malformed headlines.
+        if source_seen_at is None:
+            continue
         articles.append({
             "url": url[:2048],
             "title": " ".join(title.split()),
@@ -71,7 +77,7 @@ def parse_feed(payload, provider):
             "language": "",
             "source_country": "",
             "provider": provider[:40],
-            "source_seen_at": parse_date(date_text),
+            "source_seen_at": source_seen_at,
         })
     return articles
 
@@ -90,6 +96,16 @@ def fetch_feed(url):
                 if len(payload) > MAX_BYTES:
                     raise ValueError("RSS feed melebihi batas ukuran 2 MB.")
     return bytes(payload)
+
+
+def provider_for_feed(url, configured=None):
+    """Stable per-host provider key so feed health is visible independently."""
+    if configured:
+        return configured.strip()
+    hostname = (urlsplit(url).hostname or "unknown").casefold()
+    slug = re.sub(r"[^a-z0-9]+", "-", hostname).strip("-")[:27] or "unknown"
+    digest = hashlib.sha1(hostname.encode("utf-8")).hexdigest()[:8]
+    return f"rss.{slug}.{digest}"[:40]
 
 
 def store(provider, articles, success):
@@ -112,29 +128,39 @@ def store(provider, articles, success):
     return inserted
 
 
+def sync_feed(url, configured_provider=None):
+    """Fetch, validate and persist one feed while preserving per-feed health."""
+    provider = provider_for_feed(url, configured_provider)
+    try:
+        articles = parse_feed(fetch_feed(url), provider)
+        inserted = store(provider, articles, True)
+        return inserted, len(articles), provider
+    except Exception:
+        try:
+            store(provider, [], False)
+        except Exception:
+            pass
+        raise
+
+
 def main():
     parser = argparse.ArgumentParser(description="Sinkronisasi headline dari RSS/Atom HTTPS publik.")
     parser.add_argument("--feed", action="append", required=True, help="URL RSS/Atom HTTPS; dapat diulang")
-    parser.add_argument("--provider", default="rss.public", help="Label sumber pendek, default rss.public")
+    parser.add_argument("--provider", help="Label sumber opsional; default dibuat stabil per host feed")
     args = parser.parse_args()
-    if len(args.provider) > 40 or not args.provider.strip():
+    if args.provider is not None and (len(args.provider.strip()) > 40 or not args.provider.strip()):
         parser.error("--provider harus 1–40 karakter sesuai skema database")
     total_valid = total_inserted = 0
     failures = []
     for url in args.feed:
         try:
-            articles = parse_feed(fetch_feed(url), args.provider)
-            inserted = store(args.provider, articles, True)
-            total_valid += len(articles)
+            inserted, valid, provider = sync_feed(url, args.provider)
+            total_valid += valid
             total_inserted += inserted
-            print(f"{url}: {inserted} artikel baru; {len(articles)} valid.")
-        except (httpx.HTTPError, ValueError, OSError, ElementTree.ParseError) as exc:
+            print(f"{url} [{provider}]: {inserted} artikel baru; {valid} valid.")
+        except (httpx.HTTPError, ValueError, OSError, ElementTree.ParseError, SQLAlchemyError) as exc:
             failures.append(url)
             print(f"{url}: gagal ({type(exc).__name__}).", file=sys.stderr)
-            try:
-                store(args.provider, [], False)
-            except Exception:
-                pass
     print(f"Selesai: {total_inserted} artikel baru dari {total_valid} headline valid; feed gagal={len(failures)}.")
     if failures:
         raise SystemExit(1)

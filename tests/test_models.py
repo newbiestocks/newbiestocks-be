@@ -24,6 +24,14 @@ def test_training_is_time_ordered_and_uncalibrated():
     artifact, evaluation = training.fit(rows, cutoff)
     assert evaluation['last_train_label_date'] < evaluation['test_start']
     assert evaluation['calibration'] == 'not_calibrated' and evaluation['deployment'] == 'research_only'
+    assert evaluation['balanced_accuracy'] is not None
+    assert evaluation['f1_positive'] is not None
+    assert evaluation['walk_forward']['status'] in {'research_review_only', 'no_demonstrated_edge', 'insufficient_walk_forward_evidence'}
+    assert evaluation['walk_forward']['weighted_majority_baseline_accuracy'] is not None
+    assert evaluation['deployment_gate']['eligible'] is False
+    assert evaluation['deployment_gate']['status'] == 'blocked_research_only'
+    assert 'probability_calibrated' in evaluation['deployment_gate']['blocking_reasons']
+    assert 'transaction_costs_and_slippage_evaluated' in evaluation['deployment_gate']['blocking_reasons']
     assert artifact['features'] == ['return_5','return_20','sma_5_over_20']
     assert training.fit(rows, cutoff) == (artifact,evaluation)
     # Mengubah periode test tidak boleh mengubah statistik atau bobot training.
