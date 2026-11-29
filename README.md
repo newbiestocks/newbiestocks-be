@@ -445,3 +445,15 @@ Berita kini disaring untuk konteks pasar melalui config/news_relevance.json. Pro
 
 
 Kalender kini mendukung pengambilan otomatis RDG dari halaman resmiBI lewat tombol **Ambil jadwal terbaru** (pengelola), default sekali/jam global. Tidak memerlukanCSV untuk sumberBI ini. Migration043_calendar_automatic mendukung jadwaldate-only tanpa jam palsu;24hariRDG2026 sudah terisi. BPSbelumterhubung. Kontrakpresisiwaktu/operasi/rollback: [docs/CALENDAR_AUTOMATIC.md](docs/CALENDAR_AUTOMATIC.md). Database tetap41tabel,formula13definisi.
+
+### Satu role per akun (044)
+
+Setiap akun ditugaskan satu role; satu role dapat memiliki banyak permission. Endpoint PUT /api/v1/users/{id}/roles mempertahankan field roles berupa array, tetapi wajib tepat satu kode. Array kosong atau beberapa kode ditolak422. Tidak ada pewarisan role otomatis; atur seluruh hak akses yang dibutuhkan pada permission role tersebut. Bootstrap lokal mengganti role User dengan Super Admin. Migration044 menambah unique user_id pada cfg_user_role setelah operator menyelesaikan akun lama yang multi-role melalui administrasi. Migration tidak memilih/menghapus role lama otomatis. Downgrade hanya melepas batas unik.
+
+### Audit Trail
+
+Menu Audit Trail menggantikan nama Audit Akses. Request HTTP aplikasi, termasuk GET data, CRUD, impor/sinkronisasi, akses akun dan hasil gagal, dicatat server ke tabel role_audit yang sudah ada. Permission system.audit tetap wajib. Filter kategori/hasil/pencarian serta total opsional tersedia tanpa mengubah respons caller lama. Riwayat bisnis lama tetap dipertahankan. Lihat docs/AUDIT_TRAIL.md untuk cakupan, pengecualian dan batas pencatatan (termasuk cache browser, CLI/background serta kegagalan penyimpanan audit).
+
+### Retensi Audit Trail90hari
+
+Audit Trail(role_audit) disimpan90hari sesuai keputusanpengguna. Saatserveraktif, cleanupstartup dan tiap1jam menghapus catatanlebih90hari dalam batchterbatas, tanpa menghapus ledger/transaksi. Migration045 menambahindekstanggal/id. Cleanupdinonaktifkanotomatis pada environmenttest, tidakmenjalankantestdiDBaplikasi. Backup sebelumupgrade/cleanupawal; lihat docs/AUDIT_TRAIL.md untukcakupan, lock, ringkasanpenghapusan danbatasservermati/backlog.

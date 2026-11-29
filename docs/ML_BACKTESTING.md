@@ -78,3 +78,9 @@ Backtest kini menyediakan tiga strategi long/cash yang memakai data point-in-tim
 - `rsi_14_reversion`: entry saat RSI Wilder 14 menembus naik melewati 30; exit saat RSI mencapai 55 atau stop.
 
 Strategi dipilih pada field `strategy` di request backtest. Versi strategi dicatat di hasil. Tidak ada short, leverage, pyramiding, atau optimasi parameter. Threshold RSI adalah parameter strategi yang transparan, bukan klaim optimal.
+
+## Ketersediaan data Registry Model
+
+GET /api/v1/models/readiness (model.manage) menyajikan inventaris data BEI, IHSGYahoo, sahamdijalurtraininglama, berita, kalender, fundamental danmodel. Threshold125sesi adalahbataspemeriksaanawaldaritrainer saatini; counttanggal distinct bukanjumlahsampelPITvalid danbukanbuktikelayakanmodel. Flagbei/news/calendar_training_connected menjelaskan inputtrainer yangsaatinimasihclose-onlymarket_close. TidakmenyalindataBEIataumengubahtraining.
+
+UI menggantiparagrafoperator/metricdanpesanbelumadamodellama dengantabelkebutuhandata. Fundamental tidakdijadikanblocker modelteknikal; berita/kalender adalahpelengkapsentimen/konteks yangbelummenjadifiturtrainer. Detailmodel/evaluasiyangsudahadamasihditampilkan.

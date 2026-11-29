@@ -62,3 +62,11 @@ Status terbaru042_news_relevance:41tabel tetap;formula kini12definisi setelah pe
 
 
 Schema lokal terbaru043_calendar_automatic:41tabel tetap danformula13definisi. calendar_event memiliki scheduled_date opsional, scheduled_at nullable dengan constraintminimal satu nilai serta index/kunci parsialdate-only. Tidak membuat tabelkalender kedua. Kontrak/pengambilan/rollback dijelaskan di CALENDAR_AUTOMATIC.md.
+
+Schema lokal 044_single_user_role: unique constraint uq_cfg_user_role_user_id pada cfg_user_role mencegah lebih dari satu role per akun. API assignment wajib tepat satu role; create_user memberi User. Permission tetap melalui cfg_role_permission. Upgrade menolak duplikasi lama; downgrade hanya melepas constraint, tidak mengubah assignment/audit. Atas instruksi pengguna, harukaozora@gmail.com telah ditetapkan hanya Super Admin melalui transaksi ber-audit sebelum upgrade044; tidak ada akun multi-role tersisa.
+
+Audit Trail menggunakan role_audit yang sudah ada, action request_activity dan metadata JSONB (category/method/path/status_code/outcome/duration_ms/resource_ids opsional). Tidak menambah tabel/schema/migrasi atau menyalin body/query/credential. Catatan bisnis role/audit lama tetap. Detail cakupan HTTP, pencarian terfilter dan kegagalan penyimpanan dijelaskan di AUDIT_TRAIL.md.
+
+Revision045_audit_retention menambah ix_role_audit_created_at(created_at,id). Retensi role_audit90hari di bawah persetujuanpengguna, cleanupstartup/tiapjam maks10ribu/putaran. Tabelledger/transaksi dan tabelauditlain tidak dibersihkan. Summarypenghapusan disimpan pada role_audit dalam transaksi yang sama; rollbackmigration hanyamelepasindeks dan tidakmengembalikandataexpired. Backup/review/hasilawal tercatat di DEVELOPMENT_LOG dan AUDIT_TRAIL.md.
+
+Resetdata29November2026 ataspermintaanpengguna mempertahankan BEI209184/master945/IHSGYahoo241 danidentity/config/audit; 3125barisnonbaseline termasukberita/kalender/sinyal/portofolio/paper dikosongkan. Schema045 tetap, tanpa drop/truncatecascade/resetsequence. Backup danhashverifikasi tersedia di DB_BEI_BASELINE_RESET.md serta DB_BEI_BASELINE_RESET_2026-11-29.json. Angkasinyal2835 padacatatan041 diatas adalahriwayatsebelumreset, bukanjumlahaktifsekarang.

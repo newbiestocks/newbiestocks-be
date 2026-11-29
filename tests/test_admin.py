@@ -25,6 +25,7 @@ def test_role_assignment_requires_permission_and_is_audited():
             user_ids.append(user['id'])
             repository.create_session(hash_token(token), user['id'], datetime.now(timezone.utc) + timedelta(hours=1))
         with engine.begin() as connection:
+            connection.execute(text("DELETE FROM cfg_user_role WHERE user_id=:uid"), {'uid':user_ids[0]})
             connection.execute(text("INSERT INTO cfg_user_role(user_id,role_id) SELECT :uid,id FROM mst_role WHERE code='super_admin'"), {'uid':user_ids[0]})
             connection.execute(text("INSERT INTO mst_role(code,name) VALUES (:code,'Test')"), {'code':temporary_role})
         with TestClient(app) as admin, TestClient(app) as normal:
@@ -34,7 +35,9 @@ def test_role_assignment_requires_permission_and_is_audited():
             assert normal.put(f'/api/v1/users/{user_ids[1]}/roles', headers=headers, json={'roles':['super_admin']}).status_code == 403
             assert admin.put(f'/api/v1/users/{user_ids[1]}/roles', json={'roles':['admin']}).status_code == 403
             assert admin.put(f'/api/v1/users/{user_ids[1]}/roles', headers=headers, json={'roles':['unknown']}).status_code == 422
-            result = admin.put(f'/api/v1/users/{user_ids[1]}/roles', headers=headers, json={'roles':['admin','user']})
+            assert admin.put(f'/api/v1/users/{user_ids[1]}/roles', headers=headers, json={'roles':['admin','user']}).status_code == 422
+            assert admin.put(f'/api/v1/users/{user_ids[1]}/roles', headers=headers, json={'roles':[]}).status_code == 422
+            result = admin.put(f'/api/v1/users/{user_ids[1]}/roles', headers=headers, json={'roles':['admin']})
             assert result.status_code == 200 and result.json()['data']['changed'] is True
             assert normal.get('/api/v1/users').status_code == 200
             assert normal.get('/api/v1/roles').status_code == 403
@@ -46,13 +49,13 @@ def test_role_assignment_requires_permission_and_is_audited():
             repeated = admin.put(f'/api/v1/roles/{temporary_role}/permissions', headers=headers, json={'permissions':['market.view']})
             assert repeated.status_code == 200 and repeated.json()['data']['changed'] is False
             assert normal.put(f'/api/v1/users/{user_ids[1]}/roles', headers=headers, json={'roles':['super_admin']}).status_code == 403
-            result = admin.put(f'/api/v1/users/{user_ids[1]}/roles', headers=headers, json={'roles':['user','admin']})
+            result = admin.put(f'/api/v1/users/{user_ids[1]}/roles', headers=headers, json={'roles':['admin']})
             assert result.status_code == 200 and result.json()['data']['changed'] is False
             assert all('password_hash' not in row for row in admin.get('/api/v1/users?limit=100').json()['data'])
             with engine.connect() as connection:
                 count = connection.execute(text("SELECT count(DISTINCT u.id) FROM mst_user u JOIN cfg_user_role ur ON ur.user_id=u.id JOIN mst_role r ON r.id=ur.role_id WHERE u.is_active AND r.code='super_admin'")).scalar_one()
                 audit = connection.execute(text("SELECT details FROM role_audit WHERE actor_id=:actor AND target_id=:target AND action='assign_roles'"), {'actor':user_ids[0], 'target':user_ids[1]}).mappings().all()
-                assert len(audit) == 1 and audit[0]['details']['after'] == ['admin','user']
+                assert len(audit) == 1 and audit[0]['details']['after'] == ['admin']
             if count == 1:
                 assert admin.put(f'/api/v1/users/{user_ids[0]}/roles', headers=headers, json={'roles':['user']}).status_code == 409
                 assert admin.patch(f'/api/v1/users/{user_ids[0]}', headers=headers, json={'is_active':False}).status_code == 409
@@ -93,6 +96,7 @@ def test_bootstrap_first_admin_is_local_and_non_repeatable():
         if existing == 0:
             bootstrap_first_admin(email, 'test-password-123')
             roles, permissions = repository.account_permissions(uid)
+            assert [role['code'] for role in roles] == ['super_admin']
             assert 'role.manage' in permissions
             with pytest.raises(BootstrapError): bootstrap_first_admin(email, 'test-password-123')
             with engine.connect() as connection:

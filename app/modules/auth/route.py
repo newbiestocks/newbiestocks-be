@@ -44,6 +44,7 @@ def login(payload: LoginInput, request: Request, response: Response):
             client = request.client.host if request.client else "unknown"
             service.record_attempts(client, payload.email)
         raise
+    request.state.audit_login_actor_id = user['id']
     settings = get_settings()
     response.set_cookie(COOKIE, token, max_age=43200, httponly=True, secure=settings.session_cookie_secure, samesite=settings.session_cookie_samesite, path="/")
     return {"data": user}

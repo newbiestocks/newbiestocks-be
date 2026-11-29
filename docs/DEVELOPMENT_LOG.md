@@ -2977,3 +2977,137 @@ runtime and tests.
 - Semua wrapperSweetAlertglobal memakai showClass/hideClass bersama untuk fade/translate/scale kecil serta backdropfade. Reducedmotion menonaktifkan transition/animation diCSS. Tidak menambah dependency/warna lokal atau mengubahtimer/pause/tutupnotifikasi.
 - StockEodDetail dipindahkan dariHTMLdialog/showModal keSweetAlert2 via helper showContentDialog/closeContentDialog. Data direnderVue melaluiTeleport keHTMLElement, bukan interpolasiHTMLmentah. Eventclose dikirim setelahdidDestroy sehingga isi tidak hilang sebelum animasikeluar selesai. Cleanupdeactivate/unmount hanya menutup dialog yang memuat kontenkomponen tersebut; tidak menutup popup lain. Labelaksesibel tetapmengacu juduldetail. Helper/nativeCSSsementara yang tidakdipakai dihapus; tidak adaHTMLdialog lagi disrc.
 -74testfrontend lulus; build1836modul dan diffcheck lulus. BrowserEdge dengan fixtureinteraktif komponenVue asli memverifikasi notifikasienter/leave serta modalSweetAlertdetail/konfirmasienter/leave pada light/dark, menahanpopup selamaexit dan melepassetelahnya,0dialognative. Reducedmotion diuji menutupmodal tanpa animasi. Fixture memakai datatest dan tanpa akun/backend/provider; bukan alurhalamanberakunend-to-end.
+
+## 2026-11-29 - Perapian Sumber Data serta Pengguna dan Role
+
+- Sumber Data memakai tabel sumber harga historis dan form sumber fundamental yang sejajar. Pengguna dan Role memakai tabel akun/status/role/aksi, pilihan role per baris, editor permission dengan jumlah permission dan tombol simpan terpisah dari grid. Review klasifikasi tetap tersedia dengan tombol Setujui/Tolak.
+- Kedua halaman mengikuti panel dan heading bersama, token tema, scroll internal tabel serta layout form yang dapat membungkus. Pagination pengguna dan review memakai BasePagination 20 baris tanpa total buatan. CSS admin lama yang tidak dipakai dibersihkan; tidak menambah dependency atau mengubah API/authorization/data pengguna.
+- Build frontend berhasil (1836 modul); git diff --check lulus. Test otomatis tidak dijalankan karena belum ada persetujuan eksplisit untuk tugas ini. Pemeriksaan browser, responsif dan light/dark belum dilakukan. PROJECT_CONTEXT.md tidak ditemukan di lokasi acuan; memakai FRONTEND_ARCHITECTURE.md, README dan development log terbaru.
+
+## 2026-11-29 - Satu role per akun
+
+- Pengguna mengoreksi aturan akun: tepat satu role dengan banyak permission di dalam role. Users.vue memakai BaseSelect tunggal; payload tetap roles:[code] dengan validasi Pydantic dan repository tepat satu elemen. Bootstrap mengganti role sebelumnya secara atomik dan audit before/after; perlindungan Super Admin aktif terakhir tetap.
+- Menyiapkan dan menerapkan migration044_single_user_role: unique user_id pada cfg_user_role, validasi duplikasi di bawah lock; tidak menghapus role otomatis. API/create_user memastikan assignment tidak kosong. Downgrade melepas constraint saja.
+- Atas instruksi eksplisit pengguna, akun harukaozora@gmail.com diubah dari admin/analyst/super_admin/user menjadi super_admin saja. Backup assignment: data/backups/role_assignment_before_20261129T070221Z.json; perubahan dicatat role_audit dengan basis explicit_user_request_local_operator. Tidak mengubah permission role atau akun lain.
+- Verifikasi read-only: revision044, constraintunik ada, akun multirole0, target tepat super_admin dengan26permission pada role. Build frontend1836modul berhasil dan diffcheck kedua repo lulus. Regressiontest admin diperbarui untuk menolak kosong/multirole, assignment/idempotensi satu role dan bootstrap tunggal; tidak dijalankan karena belum ada persetujuan test untuk tugas ini. Browser/responsif belum diperiksa. README, DATABASE_STRUCTURE dan FRONTEND_ARCHITECTURE diperbarui.
+
+## 2026-11-29 - Frontend penugasan satu role
+
+- Users.vue menyatukan kolom role saat ini/penugasan menjadi Role dengan BaseSelect tunggal dan Simpan sejajar; tanpa opsi kosong yang dapat disimpan. Role readonly tampil dengan nama manusia. Simpan nonaktif jika pilihan belum berubah; pengiriman dikunci sejak konfirmasi untuk mencegah submit ganda.
+- Menambah Perbarui yang membatalkan cache admin sebelum memuat daftar; profil diambil melalui session store agar sidebar mengikuti permission terbaru. Setelah perubahan role sendiri profil diperbarui sebelum navigasi. Permission tetap dapat dipilih banyak pada editor role.
+- File frontend berubah untuk tugas ini: src/pages/Users.vue dan src/assets/styles/style.css. Build1836modul dan git diff --check berhasil. Test otomatis ditunda karena belum diizinkan; browser/light-dark/responsif belum diperiksa. Tidak ada perubahan backend atau data akun pada tugas frontend ini.
+
+## 2026-11-29 - Avatar inisial pengguna pada navbar
+
+- Sesuai klarifikasi pengguna, navbar menampilkan avatar huruf awal akun (haruka menjadi H), dengan menghapus teks email dan chevron pada trigger AccountMenu. Dropdown identitas/role, Keamanan Akun dan Keluar tetap dapat dibuka melalui avatar.
+- Menggunakan avatar/token yang sudah ada; trigger44px persegi dengan label aksesibel Menu akun. File: src/components/layout/AccountMenu.vue dan src/assets/styles/style.css. Build1836modul dan diffcheck berhasil; test otomatis ditunda sesuai aturan persetujuan, pemeriksaan browser/responsif belum dilakukan.
+
+## 2026-11-29 - Review IDX-IC dipindahkan ke Fundamental
+
+- Menghapus panel/state/request/review klasifikasi sektor dari Users.vue. Halaman Pengguna dan Role kini menangani akun, role dan permission saja.
+- Memindahkan panel yang sama ke components/fundamental/IssuerClassificationReview.vue dan memasangnya di bagian bawah Fundamental hanya untuk permission issuer.classification.manage. Mempertahankan service/API, pagination20, catatan minimal5karakter, konfirmasi dan aksi review. Loading/denied/error/retry terpisah agar tidak mengganggu data fundamental; URL sumber dibatasi HTTP(S). Busy dimulai sebelum konfirmasi untuk menahan submitganda.
+- pageCache Fundamental ditambah dependensi issuer-classifications agar refresh dan cache mengikuti lokasi baru. Tidak ada perubahan backend, database, dependency atau permission.
+- Build1837modul berhasil; separator teks konfirmasi kemudian dikoreksi menjadi tanda minus ASCII tanpa perubahan logika. Diffcheck lulus. Test otomatis ditunda karena belum mendapat persetujuan; browser/responsif belum diperiksa.
+
+## 2026-11-29 - Kolom Aksi pengguna rata kanan
+
+- Mengganti judul kolom Aksi akun menjadi Aksi di Users.vue dan meratakan header serta sel tombol status akun ke kanan dengan utility text-right. Tidak mengubah perilaku tombol atau permission.
+- git diff --check lulus. Test tidak dijalankan sesuai aturan persetujuan; build dan pemeriksaan browser tidak diulang untuk perubahan teks dan perataan ini.
+
+## 2026-11-29 - Urutan role berdasarkan tingkat
+
+- Users.vue mengurutkan tampilan role Super Admin, Admin, Analyst, User; role tambahan ditempatkan setelahnya menurut nama. Berlaku pada daftar Permission per Role dan opsi dropdown penugasan. Urutan hanya untuk tampilan, tidak menambah pewarisan permission atau mengubah hak akses.
+- git diff --check lulus. Test otomatis ditunda sesuai aturan persetujuan; build dan pemeriksaan browser tidak diulang untuk perubahan pengurutan ini.
+
+## 2026-11-29 - Kontrol penugasan role di kolom Aksi
+
+- Memindahkan dropdown role dan tombol Simpan pada Users.vue ke kolom Aksi, bersama tombol status akun dan rata kanan. Kolom Role hanya menampilkan nama role aktif. Aksi tampil untuk role.manage atau user.update; kontrol tetap mengikuti permission masing-masing.
+- Build frontend1837modul dan git diff --check berhasil. Test otomatis ditunda sesuai aturan persetujuan; browser/responsif belum diperiksa. Dokumentasi arsitektur diperbarui.
+
+## 2026-11-29 - Audit Trail untuk aktivitas API
+
+- Sesuai instruksi pengguna, Audit Akses diganti menjadi Audit Trail pada sidebar/router/halaman. Audit.vue memakai heading/panel/tabel/pagination global, pencarian pengguna/tindakan/target, kategori dan hasil, 10baris awal, total terfilter, waktuWIB dan rincianJSON collapsible. admin.auditPage meminta respons/meta serta bypass cache; kunjungan ulang dan Perbarui memuat audit terbaru.
+- Middleware ActivityAuditMiddleware mencatat semua request HTTP API: GET/HEADdata, CRUD, impor/sync/proses, auth dan kegagalan/penolakan dengan aktor terverifikasi, kategori/metode/templateendpoint/kodeHTTP/hasil/durasi dan IDnumerik terpilih. Login menggunakan identitas service tervalidasi; logout mengambil identitas sebelum pencabutan. Anonim dicatat actorNULL. Tidak menyimpan password/token/cookie/body/query/rawpath/response.
+- Memakai role_audit yang ada tanpa migrasi/penghapusan. Audit bisnis role before/after tetap; request_activity merupakan catatanakses tambahan. Membaca audit/probehealth/OPTIONS dikecualikan untuk mencegah selflog. DBwriteauditgagal dicatat ke logger tanpa membocorkan driverparams atau mengubah hasil operasi yang terlanjur commit. WebSocket/CLI/background/directSQL dan pembacaan dari cache tidak dicakup, aktivitas lampau tidak direkonstruksi; detail di docs/AUDIT_TRAIL.md.
+- Endpoint audit mempertahankan kontraklama dan permission system.audit, menambah category/outcome/search/include_total opsional. ParameterSQLterikat/dicasttext; wildcard pencarian diperlakukan literal. Verifikasi DB read-only revision044/kolomrole_audit cocok, list/countdefault berhasil(total30 saat diperiksa), filterread/success/market serta pencarianpersen/underscore/backslash berhasil. Tidak menulis dataverifikasi.
+- Build frontend1837modul berhasil; node--checkadminservice, py_compilebackend dan gitdiffcheckkedua repo lulus; importapp/middlewareregistrasi satu kali diperiksa. Sembilan regressiontestbackend disiapkan, belum dijalankan karena belum ada persetujuan pengujian; pemeriksaanbrowser/responsif belum dilakukan. README, DATABASE_STRUCTURE, FRONTEND_ARCHITECTURE dan AUDIT_TRAIL diperbarui. Tidak menambah dependency.
+
+## 2026-11-29 - Filter metode Audit Trail ringkas
+
+- Mengganti filterkategori/hasil/pencarian frontend dengan dropdown metode GET/POST/PUT/UPDATE/DELETE dan Semua metode. UPDATE memfilter PATCH/UPDATE; metode asli tetap dicatat. Backend menambah method opsional untuk list/count, parameterbound/cast tetap; caller lama kompatibel. Service mengirim method. Regressionvalidasimetode ditambahkan, belum dijalankan sesuai aturanpersetujuan.
+- Menanggapi koreksi lebar, melepas form-grid yang membuat label flex:1; dropdownMetode kini180px/maksimallebartersedia, tombolTampilkan tetap di samping saat muat. Tidak mengubah ukuran kontrolglobal.
+- Build1837modul berhasil sebelum penyesuaian lebar; py_compilebackend dan verifikasiqueryDBread-only list/count untuk Semua/GET/POST/PUT/UPDATE/DELETE berhasil. Diffcheck lulus. Build tidak diulang untuk penyesuaianlayout kecil; browser/responsif belum diperiksa. docs/AUDIT_TRAIL.md diperbarui.
+
+## 2026-11-29 - Rincian audit melalui klik baris
+
+- Sesuai koreksi pengguna, menghapus kolom/tombol Rincian. Klik baris Audit Trail membuka/menutup rincian di baris tambahan colspan5 selebar tabel; hanya satu rincian terbuka. Enter/Spasi didukung, aria-expanded dan fokuskeyboard tersedia, ikonpanah menunjukkan keadaan.
+- Mengganti JSONpanjang pada satu sel dengan gridlabel/nilai 1/2/3kolom mengikuti lebar layar, tetap menampilkan seluruh field termasuk objek before/after. Tidak mengubah API/data/pagination/filter. Filefrontend: src/pages/Audit.vue; dokumentasi AUDIT_TRAIL.md diperbarui.
+- Build1837modul dan git diff --check berhasil. Test otomatis ditunda sesuai aturanpersetujuan; pemeriksaanbrowser/responsif belum dilakukan.
+
+## 2026-11-29 - Panah rincian audit di ujung kanan
+
+- Memindahkan ikonpanah dari sampingAktivitas ke ujungkanan selterakhir (Hasil) Audit.vue, tanpa kolombaru. Klikbaris/keyboard dan detail tetap.
+- git diff --check lulus. Build/test/browser tidak diulang untuk perpindahan ikon sederhana; test tetap menunggu persetujuan.
+
+## 2026-11-29 - Retensi Audit Trail90hari
+
+- Pengguna secaraeksplisit memilih90hari dan penghapusanotomatis. Menambah audit_retention.py: cleanup role_audit(created_at lebihlamadariUTCdatabase90hari), startup/non-test dan tiap1jam via lifecycleapp. Bounded10x1000baris/putaran, pg_try_advisory_xact_lock antarworker, SKIPLOCKED, timeoutlock1detik/statement5detik. Ledger/transaksi/tabelauditbisnislain tidak disentuh; role_audit termasukrequest dan perubahanrole mengikuti90hari.
+- Summary audit_retention dicatat atomik hanya jika adahapusan, berisi retention_days/deleted_count tanpa datauser; loggerfail aman dan retry1jam. Task dibatalkan saatshutdown; servermati cleanup tertunda sampairestart. Backlog lebih10ribu dilanjutkan putaranberikutnya.
+- BackupDB penuhsebelumpenerapan: data/backups/before_audit_retention_20261129T072752Z.dump(6150881byte). Migration045 menambah indekscreated_at/id; diterapkan revision045,indeksada. Penerapancleanup0barisdihapus/0expiredtersisa, tidak adacatatanlebih90hari saatdiperiksa. Data90hariterakhir tetap.
+- Audit.vue menampilkan keterangansimpan90hari dan labelsummarypembersihan. Buildfrontend1837modul, py_compilemodule/main/migration/test, importapp dan diffcheck lulus. Tiga regressiontestretensi disiapkan(batas90hari/batch/lock/ringkasan), tidakdijalankan karena belumpersetujuantest. Browserbelumdiperiksa. docs/AUDIT_TRAIL.md, README dan DATABASE_STRUCTURE diperbarui.
+
+## 2026-11-29 - Reset data ke baselineBEI/IHSG/login
+
+- Pengguna meminta cleanupselainBEI/YahooIHSG/login. Backupfullcustom dibuat dan katalogpg_restoreterbaca: data/backups/before_bei_only_reset_20261129T073531Z.dump(6151283byte), diabaikanGit. Menyusun whitelist/dryrun dan menerapkan scripts.database.reset_to_bei_baseline dalam transaksi dengan locktable, perbandinganfingerprintdatadilindungi dan verifikasitabelkosong. Tidakmengubahschema/sequence/tabel/view/kontrakAPI.
+- Dihapus3125baris: sinyal2835, berita200, kalender24, datapribadiportofolio(10akun/7transaksi/16mutasikas/6posisi/16audit),paper(1akun/1order/1posisi),favorit3,statusproviderlama5. Scope resetdataset sudah dijelaskan sebelumapply, bukanperbaikanposisimelaluipenghapusanhistori.
+- Dipertahankan persis:BEI209184baris,master945emiten,IHSGYahoo241baris,login1akun/role/permission/sesi/setting,formula13,AuditTrail danmetadataAlembic. Verifikasiterakhir0harga nonYahoo/nonIHSG, tabeltargetkosong; auditdatabase_cleanup1catatan. Hash/countdatadilindungi cocoksebelum/sesudah. Yahoo adapter danCLIsudah membatasi^JKSE, tidakmengubahprovider. Cachebrowserperlumemuatulang. Modulberita/kalender tidakdinonaktifkan; operator dapatmengisinya lagi.
+- Bukti docs/DB_BEI_BASELINE_PLAN_2026-11-29.json, DB_BEI_BASELINE_RESET_2026-11-29.json dan panduanDB_BEI_BASELINE_RESET.md termasukrestorekebackupDBterpisah. py_compilescript/diffchecklulus; testotomatis/buildtidakdijalankan karena tugasoperasidatadanbelumadapersetujuantest. Tidakmencetakkredensial/token/isinilaikeuangan.
+
+## 2026-11-29 - Registry Model menjelaskan kekurangan data
+
+- Mengganti paragraf training/metrik lama dan pesan kosong Registry Model dengan tabel status data: histori BEI, koneksi BEI ke trainer, IHSG Yahoo, saham pada jalur training, model terlatih, berita, kalender, dan fundamental. Komponen ModelDataReadiness memakai jumlah aktual dari endpoint /models/readiness; tersedia loading, error, denied dan retry. Fundamental dijelaskan sebagai pelengkap, bukan syarat model teknikal.
+- Endpoint baru tetap memerlukan model.manage dan dipasang sebelum /{model_id}. Inventaris satu snapshot query read-only; tidak menyalin harga, training atau mengubah model. Threshold 125 sesi hanya cakupan awal, bukan jumlah sampel point-in-time valid atau kelayakan produksi. Flag integrasi menjelaskan input trainer saat ini.
+- Verifikasi database: BEI 209184 baris/218 sesi/965 simbol; 959 saham memiliki minimal 125 sesi; IHSG 241; saham pada jalur trainer lama dengan cakupan minimal 0; news/calendar/fundamental/model masing-masing 0 setelah reset. Ketiga input BEI/news/calendar belum terhubung ke trainer.
+- Build frontend 1838 modul berhasil; koreksi istilah jumlah saham sesudahnya hanya teks. node --check services/models.js, py_compile backend dan git diff --check lulus. Tiga test endpoint/permission/cakupan disiapkan, belum dijalankan sesuai aturan persetujuan. Browser/light-dark/responsif belum diperiksa. FRONTEND_ARCHITECTURE dan ML_BACKTESTING diperbarui.
+
+## 2026-11-29 - Dashboard menunjukkan kebutuhan pembaruan data
+
+- Menambahkan ringkasan harian memakai ulang DataStatus.vue: BEI, IHSG Yahoo, Berita, Kalender Ekonomi, Market Intelligence dan Fundamental. Ada frekuensi/status, tanggal data terakhir, pembaruan berhasil terakhir, hitungan proses perlu perhatian dan tautan menu sesuai permission. IHSG/fundamental diberi petunjuk operator karena menu belum punya tombol pengambilan/impor tersebut. Tidak memanggil provider atau mengimpor otomatis.
+- Endpoint /system/data-status ditambah checked_at serta maintenance enam domain dalam satu query snapshot; latest_import/gdelt/providers lama dipertahankan. Data BEI dan IHSG difilter ke sumber yang benar, kalender memisahkan tanggal jadwal dari fetched_at, berita memakai source_seen_at aktual. Verifikasi query read-only: BEI/IHSG hingga27November2026, news/calendar/intelligence/fundamental kosong setelah reset; status Yahoo terakhir berhasil27November.
+- Aturan frontend ada di shared/dataMaintenance.js. Hari bursa/cutoff17.30WIB memakai kalender bersama yang dipindahkan dari useImportAlerts tanpa perubahan; weekend/libur tidak menjadi impor terlambat palsu dan tahun kalender tidak didukung ditandai perlu pemeriksaan. Berita/kalender melihat last_success hariWIB, termasuk berhasil0insert; gagal/running dan data belum ada ditampilkan. Fundamental tidak dianggap wajib harian. Status dibaca ulang saat aktivasi/Periksa status/Perbarui Dashboard, bypass cache dan tetap memiliki loading/empty/error/denied states.
+- File utama: Dashboard.vue, DataStatus.vue, services/system.js, shared/dataMaintenance.js, shared/marketCalendar.js, useImportAlerts.js dan backend system/repository.py. Lima test frontend serta dua test backend disiapkan, belum dijalankan sesuai aturan persetujuan. Build dan pemeriksaan sintaks/diff dicatat sesudah validasi akhir. Browser/light-dark/responsif belum diperiksa; tidak menambah dependency atau mengubah skema/data.
+- Validasi akhir tugas Dashboard: build frontend1842modul berhasil, node --check helper/kalender/service berhasil, py_compile backend/test dan diffcheck kedua repository lulus. Tidak menjalankan tujuh test yang disiapkan; pemeriksaan browser/light-dark/responsif belum dilakukan.
+
+## 2026-11-29 - Perbaikan Dashboard tertahan pada Memuat ringkasan pasar
+
+- Mereproduksi error render di Edge menggunakan halaman diagnosis sementara, aplikasi Vue asli, akun contoh dan respons API yang diisolasi: DataStatus membaca status.checked_at saat status masih null/state idle sebelum onMounted. Error lanjutan patch Vue membuat teks Memuat ringkasan pasar tertinggal walau request grafik selesai. Query status DB nyata dan helper status dapat dibaca tanpa error; tidak ada query DB tertahan saat diperiksa.
+- Perubahan kecil di DataStatus.vue: state idle ikut menampilkan loading dan isi status hanya dirender saat state ready serta status tersedia. Tidak menambah timeout/merombak pemuatan grafik karena akar masalah render sudah ditemukan.
+- Diagnosis browser sesudah perbaikan menunjukkan Dashboard dan tabel enam status tampil, request data-status dijalankan, serta errors kosong. Browser memakai profil Edge sementara dan mock API pasar/login, dengan metadata status read-only; bukan pemeriksaan login pengguna nyata. Seluruh file/halaman diagnosis dan profil sementara sudah dihapus; tidak membuat sesi atau mengubah DB.
+- Build frontend1842modul dan diffcheck berhasil. Regression test initial render SSR ditambahkan di tests/data-status-render.test.js; sintaks diperiksa, test otomatis belum dijalankan sesuai aturan persetujuan. Pemeriksaan responsif/light-dark menyeluruh belum dilakukan.
+
+## 2026-11-29 - Pembaruan data di bawah Dashboard
+
+- Memindahkan komponen DataStatus dari setelah heading/banner ke paling bawah Dashboard, sesudah ringkasan saham dan grafik. Fungsi refresh, status data dan permission tetap.
+- git diff --check lulus. Build/test/browser tidak diulang untuk perpindahan komponen saja; test otomatis tetap menunggu persetujuan pengguna.
+
+## 2026-11-29 - Tautan tindak lanjut tanpa underline
+
+- Merapikan RouterLink pada kolom Tindak Lanjut DataStatus dengan inline-flex/font-semibold dan menghapus underline. Warna/fokus memakai token tema, efek hover ringan tetap tersedia. Tidak mengubah tujuan tautan atau permission.
+- git diff --check lulus. Build/test/browser tidak diulang untuk perubahan class presentasi kecil; test otomatis tetap menunggu persetujuan.
+
+## 2026-11-29 - Status belum tersedia berwarna merah
+
+- Mengubah tone status Belum tersedia pada ringkasan pembaruan Dashboard menjadi error, sehingga memakai token merah tema. Status data yang ada tetapi perlu pembaruan tetap memakai tone attention. Tidak mengubah logika pengambilan data.
+- node --check helper dan git diff --check lulus. Build/test/browser tidak diulang untuk perubahan tone kecil; test otomatis tetap menunggu persetujuan.
+
+## 2026-11-29 - Scroll kembali ke atas saat berpindah menu
+
+- Laporan pengguna: tautan Impor BEI, Hitung Analisis dan Lihat Laporan dari bagian bawah Dashboard membuka menu dengan posisi scroll bawah. Area main.app-content dipakai bersama antarhalaman, sehingga scroll kontainer diwariskan.
+- AppLayout.vue sekarang menyimpan ref main dan mengembalikan scrollTop/scrollLeft ke0 sesudah route.path berubah/render. Berlaku untuk seluruh tautan lintas menu/sidebar; query pada menu yang sama dan data KeepAlive tetap mengikuti perilaku sebelumnya.
+- Build frontend1842modul dan git diff --check berhasil. Test otomatis ditunda sesuai aturan persetujuan; pemeriksaan browser khusus navigasi ini belum dijalankan. FRONTEND_ARCHITECTURE diperbarui.
+
+## 2026-11-29 - Periksa status mempertahankan tinggi panel
+
+- Laporan pengguna: Periksa status membuat Dashboard meloncat ke atas. Saat refresh, state loading sebelumnya melepas tabel sehingga tinggi halaman menyusut dan scroll kontainer ikut terjepit ke atas.
+- DataStatus.vue kini memakai busy terpisah untuk refresh; tabel/data sebelumnya tetap dirender selama request. Loading penuh hanya untuk pemuatan awal. Kegagalan refresh menampilkan pesan dengan data sebelumnya; permission403 tetap menghapus data dan menampilkan denied. Submit ganda tetap dicegah.
+- Build frontend1842modul dan git diff --check berhasil. Test otomatis ditunda sesuai aturan persetujuan; pemeriksaan browser khusus scroll refresh belum dijalankan.

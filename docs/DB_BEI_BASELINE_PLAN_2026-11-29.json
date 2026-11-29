@@ -1,0 +1,113 @@
+{
+  "at": "2026-11-29T07:36:26.106407+00:00",
+  "applied": false,
+  "backup": null,
+  "preserved": {
+    "alembic_version": {
+      "rows": 1,
+      "hash": "bfd239d06ae80203fe4ff6d70da046d5"
+    },
+    "auth_attempt": {
+      "rows": 1,
+      "hash": "29329cff7395d8c96d8c47374ae49b59"
+    },
+    "bei_eod_summary": {
+      "rows": 209184,
+      "hash": "f3c81a9339fc502bc18a993888fd6553"
+    },
+    "cfg_role_permission": {
+      "rows": 55,
+      "hash": "9797c27aed5f02ac7dc37f995abb5826"
+    },
+    "cfg_user_role": {
+      "rows": 1,
+      "hash": "684802d450c43ac8ef05be30f8be4031"
+    },
+    "formula": {
+      "rows": 13,
+      "hash": "2006c32facbed04ddfec35e019b55e3e"
+    },
+    "idx_issuer_universe": {
+      "rows": 945,
+      "hash": "7261b1d924d284da519d385562e87961"
+    },
+    "issuer_classification": {
+      "rows": 0,
+      "hash": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    "mst_permission": {
+      "rows": 18,
+      "hash": "327074e052efc62b64bc1141bbae2eb2"
+    },
+    "mst_role": {
+      "rows": 4,
+      "hash": "4751947a7a8253b9053f6a92d5f71353"
+    },
+    "mst_user": {
+      "rows": 1,
+      "hash": "efefdd2b5633adc61e6dd1da66c28f21"
+    },
+    "notification_setting": {
+      "rows": 0,
+      "hash": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    "notification_setting_audit": {
+      "rows": 0,
+      "hash": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    "role_audit": {
+      "rows": 62,
+      "hash": "7d1508249bd528fdb9d6d5c9c9ce26b4"
+    },
+    "trx_user_session": {
+      "rows": 7,
+      "hash": "ebb666eb0601f85011d0722d066aafa1"
+    },
+    "user_setting": {
+      "rows": 1,
+      "hash": "c69085f5cfac504063722d3001f1405b"
+    },
+    "user_setting_audit": {
+      "rows": 29,
+      "hash": "bd5b2eca26815a58f03e8566e01d1f90"
+    },
+    "market_close": {
+      "rows": 241,
+      "hash": "af2b0bfbabe76ea3c957808b9f3cb725"
+    },
+    "market_sync_checkpoint": {
+      "rows": 0,
+      "hash": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    "provider_sync": {
+      "rows": 1,
+      "hash": "f20051f9f961d6368de1fbbd863af749"
+    }
+  },
+  "affected": {
+    "position_trailing_history": 0,
+    "position_trailing_state": 0,
+    "paper_order": 1,
+    "paper_position": 1,
+    "paper_account": 1,
+    "portfolio_audit": 16,
+    "portfolio_position": 6,
+    "portfolio_transaction": 7,
+    "portfolio_cash_entry": 16,
+    "portfolio": 10,
+    "backtest_run": 0,
+    "model_registry": 0,
+    "market_signal": 2835,
+    "market_indicator": 0,
+    "stock_fundamental": 0,
+    "news_article": 200,
+    "calendar_event": 24,
+    "notification": 0,
+    "trx_user_favorite": 3,
+    "user_source_preference": 0,
+    "provider_api_usage": 0,
+    "market_close": 0,
+    "market_sync_checkpoint": 0,
+    "provider_sync": 5
+  }
+}

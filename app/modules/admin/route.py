@@ -42,9 +42,22 @@ def update_status(user_id: int, payload: UserStatusInput, request: Request, newb
     return {'data':repository.set_user_status(newbiestock_session, user_id, payload.is_active)}
 
 @router.get('/system/audit')
-def audit(limit: int = Query(20,ge=1,le=100), offset: int = Query(0,ge=0), newbiestock_session: str | None = Cookie(default=None)):
+def audit(
+    limit: int = Query(20, ge=1, le=100),
+    offset: int = Query(0, ge=0),
+    category: str | None = Query(None, pattern='^(read|create|update|delete|process|access)$'),
+    outcome: str | None = Query(None, pattern='^(success|failure)$'),
+    search: str | None = Query(None, max_length=100),
+    include_total: bool = Query(False),
+    method: str | None = Query(None, pattern='^(GET|POST|PUT|UPDATE|DELETE)$'),
+    newbiestock_session: str | None = Cookie(default=None),
+):
     service.authorize(newbiestock_session, 'system.audit')
-    return {'data':repository.list_audit(limit, offset), 'meta':{'limit':limit,'offset':offset}}
+    filters = {'category': category, 'outcome': outcome, 'search': search, 'method': method}
+    meta = {'limit': limit, 'offset': offset}
+    if include_total:
+        meta['total'] = repository.count_audit(**filters)
+    return {'data': repository.list_audit(limit, offset, **filters), 'meta': meta}
 
 
 @router.get('/issuer-classifications')

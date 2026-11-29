@@ -449,3 +449,39 @@ Teleport. Jangan membangun HTMLstring dari datapasar. Emitclose dari didDestroy
 menjaga konten tetapada sampai animasiexit selesai. closeContentDialog memeriksa
 kepemilikan konten sebelummenutup popup; HTMLdialog native tidak lagi digunakan.
 Validasi interaktif tersedia melalui node tests/motion.browser.mjs.
+
+### Tampilan Sumber Data dan administrasi
+
+Sumber Data dan Pengguna dan Role mengikuti market-panel-heading, padding panel global, tabel market-table-wrap dan token tema. Sumber harga disajikan dalam tabel; preferensi fundamental tetap disimpan melalui session store. Daftar pengguna memakai tabel dengan penugasan role per baris. Editor permission tetap dibuka per role, dan pagination pengguna/review memakai BasePagination dengan page-size 20 tanpa total buatan. Tidak mengubah kontrak API, permission backend atau layanan data.
+
+### Satu role per akun
+
+Penugasan akun di Users.vue memakai BaseSelect tunggal. Akun lama dengan beberapa role tidak dipilihkan role secara otomatis. Request PUT /users/{id}/roles tetap berbentuk {roles:[code]} untuk kompatibilitas bentuk payload, tetapi wajib tepat satu elemen (422 untuk kosong atau lebih dari satu). Permission tetap banyak per role dan akses diperiksa backend berdasarkan permission role yang ditugaskan. Bootstrap Super Admin mengganti role sebelumnya dalam satu transaksi dengan audit before/after. Migration044 menambah unique user_id pada cfg_user_role, menolak data multi-role yang belum ditinjau tanpa menghapus otomatis. Pembuatan akun tetap memberi satu role User secara atomik.
+
+Users.vue menampilkan satu kolom Role: BaseSelect dan Simpan sejajar, readonly memakai nama role. Perbarui menginvalidasi grup admin melalui invalidatePage sebelum load; loadProfile(true) pada session store menyelaraskan permission sidebar. Penugasan role sendiri menyegarkan profil sebelum navigasi. Konfirmasi penugasan memegang busy sampai selesai, dan nilai yang belum berubah tidak dikirim ulang.
+
+Review klasifikasi emiten IDX-IC berada di halaman Fundamental melalui IssuerClassificationReview.vue, bukan di Pengguna dan Role. Komponen hanya dipasang untuk issuer.classification.manage dan memiliki state loading/error/denied/pagination sendiri. Tetap menggunakan services/admin untuk kontrak review yang sama; pageCache Fundamental mencakup issuer-classifications. Pengguna dan Role tidak meminta data klasifikasi lagi.
+
+Daftar pengguna menampilkan nama role aktif pada kolom Role. Dropdown penugasan dan tombol Simpan berada bersama tombol status akun di kolom Aksi yang rata kanan. Kolom Aksi tersedia jika role.manage atau user.update, dengan masing-masing kontrol tetap mengikuti permission sendiri.
+
+### Audit Trail
+
+Menu/route title /audit memakai Audit Trail. Audit.vue memakai market-panel-heading, market-table-wrap dan BasePagination (awal10baris), pencarian maksimal100karakter serta filter category/outcome. admin.auditPage meminta include_total=true dan melewati cacheAPI; caller admin.audit lama tetap tersedia. Kunjungan ulang/Perbarui membaca riwayat terbaru. Pagination mempertahankan filter terapan, waktuWIB dan rincianJSON tersembunyi pada details. Middlewarebackend mencatat request server termasuk GET/CRUD/process/access dengan identitas terverifikasi serta metadata tanpa body/query/secret. Dokumentasi cakupan dan batas: AUDIT_TRAIL.md.
+
+Filter Audit Trail kini hanya metode GET/POST/PUT/UPDATE/DELETE dengan opsiSemua. LabelMetode berlebar180px/maksimal100%, tanpa form-grid flex:1 agar tidak melebar memenuhi panel. UPDATE mencakup requestPATCH, metodeasli tetap di audit. Backend menambah parameter method opsional; filterAPI lama tetap kompatibel.
+
+Registry Model mengganti paragraftrainingdanpesanemptylama dengan ModelDataReadiness pada components/models. GET /models/readiness membutuhkan model.manage dan mengembalikan jumlahdataaktual BEI/IHSG/datasetsahamtrainer/news/calendar/fundamental/model, serta flagkemampuanintegrasi trainer. COUNT cakupansesi bukanbukti sampelpoint-in-timevalid. UI menampilkan status/keteranganperjenisdata, loading/error/retry; fundamental dannews/calendar dijelaskanpelengkap. Paneldaftarmodeltidakdirenderkosong saatbelumadamodel. Tidakmenjalankantrainingataumengaktifkanmodel.
+
+### Ringkasan pembaruan data di Dashboard
+
+Dashboard memakai ulang components/market/DataStatus.vue di bawah heading/banner untuk enam sumber/proses: BEI EOD, IHSG Yahoo, berita, kalender ekonomi, Market Intelligence dan fundamental. Tabel menampilkan frekuensi, status, tanggal data, waktu pembaruan berhasil dan tautan menu sesuai permission. IHSG serta impor fundamental diberi petunjuk proses operator karena belum ada tombol pengambilan/impor pada menu tersebut. Tautan tidak langsung memanggil provider.
+
+services/system.js membaca /system/data-status dengan bypass cache. Komponen membaca ulang saat aktif kembali, saat Periksa status, dan bersama tombol Perbarui Dashboard. Kegagalan status terpisah dari grafik. shared/dataMaintenance.js menentukan status dari waktu server/WIB, metadata provider dan tanggal data; kalender hari bursa 2026–2027 dipindahkan tanpa perubahan dari useImportAlerts ke shared/marketCalendar.js agar tidak diduplikasi. Di luar tahun yang didukung status meminta pemeriksaan kalender. ImportAlerts tetap memeriksa tanggal impor yang hilang.
+
+BEI/IHSG dibandingkan dengan sesi bursa selesai terakhir (cutoff pemeriksaan17.30WIB), bukan wajib tanggal hari ini saat akhir pekan/libur. Berita/kalender memakai keberhasilan pengambilan pada hariWIB yang sama, termasuk nol insert. Market Intelligence mengikuti publikasi harianWIB yang sudah ada. Fundamental mengikuti laporan baru, bukan tugas harian. Keberadaan tanggal tidak membuktikan kelengkapan semua saham. getDataStatus tetap mempertahankan field lama dan menambah checked_at serta maintenance per domain.
+
+DataStatus harus menampilkan loading saat state idle maupun loading. Rincian status hanya dirender jika state ready dan objek status tersedia; sebelum onMounted status masih null. Guard ini mencegah render error yang dapat merusak patch halaman Dashboard. Regression awal render berada di frontend tests/data-status-render.test.js.
+
+AppLayout memiliki ref pada main.app-content, yaitu area scroll internal aplikasi. Saat route.path berubah, posisi scrollTop/scrollLeft dikembalikan ke0 setelah render Vue. Berlaku untuk sidebar dan tautan lintas menu (Impor BEI/Hitung Analisis/Lihat Laporan); perubahan query pada menu yang sama tidak mereset scroll. Data halaman tetap mengikuti KeepAlive/query cache yang ada.
+
+DataStatus mempertahankan tabel saat Periksa status berjalan dengan flag busy terpisah dari state awal. Ini menjaga tinggi panel/posisi scroll Dashboard; error refresh mempertahankan data lama beserta timestamp, sedangkan403 tetap menghapus data.

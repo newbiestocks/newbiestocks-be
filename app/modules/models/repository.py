@@ -7,6 +7,55 @@ from sqlalchemy import text
 from app.db.connection import get_engine
 
 
+def data_readiness():
+    """Inventory stored rows in one snapshot; counts do not prove PIT samples."""
+    minimum = 125
+    with get_engine().connect() as connection:
+        coverage = connection.execute(text("""
+            SELECT
+                (SELECT count(*) FROM bei_eod_summary) AS bei_rows,
+                (SELECT count(DISTINCT market_date) FROM bei_eod_summary) AS bei_sessions,
+                (SELECT count(DISTINCT symbol) FROM bei_eod_summary) AS bei_symbols,
+                (SELECT count(*) FROM (
+                    SELECT symbol FROM bei_eod_summary GROUP BY symbol
+                    HAVING count(DISTINCT market_date) >= :minimum
+                ) covered_bei) AS bei_symbols_with_min_sessions,
+                (SELECT count(*) FROM market_close
+                    WHERE symbol='^JKSE' AND source='yahoo.finance') AS ihsg_rows,
+                (SELECT count(DISTINCT market_date) FROM market_close
+                    WHERE symbol='^JKSE' AND source='yahoo.finance') AS ihsg_sessions,
+                (SELECT count(DISTINCT symbol) FROM (
+                    SELECT symbol,source FROM market_close WHERE symbol<>'^JKSE'
+                    GROUP BY symbol,source HAVING count(DISTINCT market_date) >= :minimum
+                ) covered_training) AS training_symbols_with_min_sessions,
+                (SELECT count(*) FROM news_article) AS news_rows,
+                (SELECT count(*) FROM calendar_event) AS calendar_rows,
+                (SELECT count(*) FROM stock_fundamental) AS fundamental_rows,
+                (SELECT count(*) FROM model_registry) AS model_rows
+        """), {'minimum': minimum}).mappings().one()
+    return {
+        'bei': {
+            'rows': coverage['bei_rows'], 'sessions': coverage['bei_sessions'],
+            'symbols': coverage['bei_symbols'],
+            'symbols_with_min_sessions': coverage['bei_symbols_with_min_sessions'],
+            'min_sessions': minimum,
+        },
+        'ihsg': {'rows': coverage['ihsg_rows'], 'sessions': coverage['ihsg_sessions']},
+        'training_stocks': {
+            'symbols_with_min_sessions': coverage['training_symbols_with_min_sessions'],
+            'min_sessions': minimum,
+        },
+        'news': {'rows': coverage['news_rows']},
+        'calendar': {'rows': coverage['calendar_rows']},
+        'fundamentals': {'rows': coverage['fundamental_rows']},
+        'models': {'rows': coverage['model_rows']},
+        # These describe the current trainer inputs, never deployment eligibility.
+        'bei_training_connected': False,
+        'news_training_connected': False,
+        'calendar_training_connected': False,
+    }
+
+
 def load_prices(symbol, source, cutoff):
     """Load the latest <=5000 distinct point-in-time sessions, oldest first."""
     cutoff_day = cutoff.astimezone(timezone(timedelta(hours=7))).date()

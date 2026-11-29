@@ -1,6 +1,7 @@
 """API fondasi newbiestocks."""
 
-from contextlib import asynccontextmanager  # Mengatur lifecycle aplikasi.
+import asyncio
+from contextlib import asynccontextmanager, suppress  # Mengatur lifecycle aplikasi.
 from fastapi import FastAPI, HTTPException  # API dan respons kesalahan.
 from fastapi.middleware.cors import CORSMiddleware  # Membatasi origin browser.
 from sqlalchemy import text  # Query pemeriksaan koneksi sederhana.
@@ -9,6 +10,8 @@ from sqlalchemy.exc import (
 )  # Menangani kegagalan database tanpa membocorkan detail.
 from app.core.config import get_settings  # Validasi konfigurasi.
 from app.db.connection import get_engine  # Koneksi database.
+from app.core.activity_audit import ActivityAuditMiddleware
+from app.core.audit_retention import audit_retention_loop
 from app.modules.auth.route import router as auth_router
 from app.modules.favorites.route import router as favorites_router
 from app.modules.market.route import router as market_router, stocks_router
@@ -34,14 +37,22 @@ from app.modules.settings.route import router as settings_router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    get_settings()  # Konfigurasi tidak valid menggagalkan startup.
-    yield  # Jalankan aplikasi setelah konfigurasi lolos.
+    settings = get_settings()  # Konfigurasi tidak valid menggagalkan startup.
+    task = asyncio.create_task(audit_retention_loop()) if settings.app_env != 'test' else None
+    try:
+        yield  # Jalankan aplikasi setelah konfigurasi lolos.
+    finally:
+        if task is not None:
+            task.cancel()
+            with suppress(asyncio.CancelledError):
+                await task
 
 
 settings = get_settings()  # Validasi sebelum middleware dipasang.
 app = FastAPI(
     title="newbiestocks", lifespan=lifespan
 )  # Dokumentasi otomatis tersedia di /docs.
+app.add_middleware(ActivityAuditMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[o.strip() for o in settings.cors_origins.split(",") if o.strip()],

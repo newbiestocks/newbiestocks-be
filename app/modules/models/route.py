@@ -10,6 +10,13 @@ def list_models(limit: int = Query(20,ge=1,le=100), offset: int = Query(0,ge=0),
     service.authorize(newbiestock_session)
     return {'data':repository.list_models(limit,offset),'meta':{'limit':limit,'offset':offset}}
 
+@router.get('/readiness')
+def model_readiness(newbiestock_session: str | None = Cookie(default=None)):
+    """Report stored data coverage, not validated training sample readiness."""
+    service.authorize(newbiestock_session)
+    return {'data': repository.data_readiness()}
+
+
 @router.get('/{model_id}')
 def get_model(model_id: int,newbiestock_session: str | None = Cookie(default=None)):
     service.authorize(newbiestock_session)
