@@ -30,7 +30,16 @@ def test_parse_csv_summary_without_open_price(tmp_path):
     assert rows[0]["market_date"] == date(2026, 11, 25)
     assert rows[0]["close_price"] == 5100
     assert rows[0]["volume"] == 1234567
-    assert "open_price" not in rows[0]
+    assert rows[0]["open_price"] is None
+
+
+def test_open_price_is_read_and_zero_is_missing(tmp_path):
+    path = tmp_path / 'bei.csv'
+    path.write_text('Kode Saham,Tanggal,Open Price,Penutupan\nAADI,2026-11-26,10450,10450\nABDA,2026-11-26,0,4780\n', encoding='utf-8')
+    rows, rejected = parse_file(path, None)
+    assert rejected == []
+    assert rows[0]['open_price'] == 10450
+    assert rows[1]['open_price'] is None
 
 
 def test_missing_date_requires_explicit_date(tmp_path):

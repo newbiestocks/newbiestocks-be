@@ -122,15 +122,19 @@ def main():
     parser.add_argument("--recheck-days", type=int, default=3, help="Overlap hari kalender saat --incremental (0–30; 0 berarti hanya tanggal setelah data terakhir).")
     parser.add_argument("--to", dest="end", type=date.fromisoformat, help="Tanggal akhir YYYY-MM-DD; default hari ini WIB")
     parser.add_argument("--max-pages", type=int, default=1, help="Batas halaman Api.co.id per saham (default 1 untuk menjaga kuota; 1–20)")
-    parser.add_argument("--source", choices=(SOURCE, YAHOO_SOURCE), default=SOURCE, help="Sumber OHLCV: api.co.id atau yahoo.finance (personal/riset)")
+    parser.add_argument("--source", choices=(SOURCE, YAHOO_SOURCE), default=YAHOO_SOURCE, help="Sumber OHLCV: api.co.id atau yahoo.finance (personal/riset)")
     parser.add_argument("--allow-unofficial-yahoo", action="store_true", help="Wajib untuk mengaktifkan Yahoo Finance; personal/riset saja, bukan persetujuan redistribusi multi-user.")
     args = parser.parse_args()
     if args.source == YAHOO_SOURCE and not args.allow_unofficial_yahoo:
         parser.error("Yahoo Finance dinonaktifkan secara default. Gunakan --allow-unofficial-yahoo hanya untuk riset/penggunaan personal setelah meninjau ketentuan sumber.")
 
     symbols = list(dict.fromkeys(item.strip().upper() for item in args.symbols))
-    if any(not symbol or len(symbol) > 16 or not symbol.replace(".", "").replace("-", "").isalnum() for symbol in symbols):
+    if args.source != YAHOO_SOURCE or symbols != ["^JKSE"]:
+        parser.error("Sinkronisasi eksternal hanya untuk IHSG (^JKSE) dari Yahoo. Saham memakai impor BEI EOD.")
+    if any(not symbol or len(symbol) > 16 or (symbol != "^JKSE" and not symbol.replace(".", "").replace("-", "").isalnum()) for symbol in symbols):
         raise SystemExit("Kode saham tidak valid.")
+    if "^JKSE" in symbols and args.source != YAHOO_SOURCE:
+        parser.error("Indeks ^JKSE hanya didukung oleh adapter Yahoo untuk riset personal.")
     if args.incremental and args.start:
         parser.error("Jangan gabungkan --incremental dengan --from; tanggal awal dihitung dari database.")
     if not 0 <= args.recheck_days <= 30:
@@ -237,7 +241,8 @@ def main():
                         low_price=EXCLUDED.low_price, close_price=EXCLUDED.close_price,
                         volume=EXCLUDED.volume, source_timestamp=EXCLUDED.source_timestamp,
                         data_status='historical'"""), row)
-                refreshed = refresh_indicator_snapshot(connection, symbol, args.source)
+                # Indeks bukan emiten dan tidak boleh masuk ke snapshot screener saham.
+                refreshed = False if symbol == "^JKSE" else refresh_indicator_snapshot(connection, symbol, args.source)
                 if args.source == SOURCE:
                     save_sync_checkpoint(
                         connection, args.source, symbol, sync_start, args.end,
@@ -249,7 +254,8 @@ def main():
         record_provider_sync(args.source, "ok", success=True)
         total_rows += len(prepared)
         total_snapshots += int(bool(refreshed))
-        print(f"{symbol}: {len(prepared)} bar OHLCV tersimpan; {pages} request; snapshot {'diperbarui' if refreshed else 'belum cukup data'}.")
+        snapshot_status = 'tidak dibuat untuk indeks' if symbol == '^JKSE' else 'diperbarui' if refreshed else 'belum cukup data'
+        print(f"{symbol}: {len(prepared)} bar OHLCV tersimpan; {pages} request; snapshot {snapshot_status}.")
         if next_cursor:
             print(f"{symbol}: masih ada halaman lanjutan; cursor tersimpan. Jalankan ulang perintah yang sama untuk melanjutkan (setiap halaman memakai hit tambahan).")
 

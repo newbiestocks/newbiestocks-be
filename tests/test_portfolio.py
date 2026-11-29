@@ -73,6 +73,10 @@ def test_portfolio_transactions_are_isolated_and_reconcilable():
             assert one.put('/api/v1/notification-settings', headers=headers, json={'in_app_enabled':False}).status_code == 200
             history = one.get(endpoint).json()['data']
             assert len(history) == 2 and history[0]['realized_pnl'] == '1990.00'
+            assert [row['side'] for row in one.get(endpoint, params={'side': 'BUY'}).json()['data']] == ['BUY']
+            assert [row['side'] for row in one.get(endpoint, params={'side': 'SELL'}).json()['data']] == ['SELL']
+            assert one.get(endpoint, params={'side': 'BUY', 'offset': 1}).json()['data'] == []
+            assert one.get(endpoint, params={'side': 'INVALID'}).status_code == 422
             assert one.post(endpoint, headers=headers, json={**sell, 'request_id': str(uuid4()), 'quantity': 61}).status_code == 422
             cash_endpoint = f'/api/v1/portfolios/{portfolio_id}/cash-entries'
             cash = {'request_id': str(uuid4()), 'direction': 'DEPOSIT', 'amount': '1000.00', 'note': 'tambahan'}
@@ -85,6 +89,23 @@ def test_portfolio_transactions_are_isolated_and_reconcilable():
             assert one.get(f'/api/v1/portfolios/{portfolio_id}').json()['data']['cash'] == '96484.00'
             assert len(one.get(cash_endpoint).json()['data']) == 2
             assert len(one.get('/api/v1/notifications').json()['data']) == 2  # Opt-out mencegah notifikasi kas baru.
+            delete_endpoint = f'/api/v1/portfolios/{portfolio_id}'
+            assert two.delete(delete_endpoint, headers=headers).status_code == 404
+            assert one.delete(delete_endpoint).status_code == 403
+            assert len(one.get('/api/v1/portfolios').json()['data']) == 1
+            assert one.delete(delete_endpoint, headers=headers).json()['data']['archived'] is True
+            assert one.delete(delete_endpoint, headers=headers).status_code == 200
+            assert one.get('/api/v1/portfolios').json()['data'] == []
+            assert one.get(delete_endpoint).status_code == 404
+            assert one.get('/api/v1/portfolios', params={'view': 'history'}).json()['data'] == []
+            assert one.get('/api/v1/portfolios/wallet').json()['data'] == {'cash': '100500.00', 'capital': '100500.00'}
+            assert one.post(endpoint, headers=headers, json={**payload, 'request_id': str(uuid4())}).status_code == 404
+            assert one.post(cash_endpoint, headers=headers, json={**cash, 'request_id': str(uuid4())}).status_code == 404
+            with engine.connect() as connection:
+                assert connection.execute(text('SELECT count(*) FROM portfolio_transaction WHERE portfolio_id=:id'), {'id': portfolio_id}).scalar_one() == 0
+                assert connection.execute(text('SELECT count(*) FROM portfolio_cash_entry WHERE portfolio_id=:id'), {'id': portfolio_id}).scalar_one() == 2
+                assert connection.execute(text("SELECT count(*) FROM portfolio_audit WHERE portfolio_id=:id AND action='archive_portfolio'"), {'id': portfolio_id}).scalar_one() == 1
+                assert connection.execute(text('SELECT cash FROM portfolio WHERE id=:id'), {'id': portfolio_id}).scalar_one() == 100500
             with engine.connect() as connection:
                 assert connection.execute(text('SELECT count(*) FROM notification_setting_audit WHERE user_id=:id'), {'id':user_ids[0]}).scalar_one() == 2
             with engine.begin() as connection:
@@ -94,6 +115,7 @@ def test_portfolio_transactions_are_isolated_and_reconcilable():
         with engine.begin() as connection:
             connection.execute(text('DELETE FROM market_close WHERE source=:source'), {'source': source})
             if portfolio_id is not None:
+                connection.execute(text('DELETE FROM portfolio_audit WHERE portfolio_id=:id'), {'id': portfolio_id})
                 connection.execute(text('DELETE FROM portfolio_cash_entry WHERE portfolio_id=:id'), {'id': portfolio_id})
                 connection.execute(text('DELETE FROM portfolio_transaction WHERE portfolio_id=:id'), {'id': portfolio_id})
                 connection.execute(text('DELETE FROM portfolio_position WHERE portfolio_id=:id'), {'id': portfolio_id})

@@ -45,14 +45,28 @@ def analyze_headline(title):
 
 def tag_issuers(title, issuers):
     """Match ticker tokens or sufficiently distinctive issuer names in a headline."""
-    normalized = (title or "").casefold()
-    tokens = set(TOKEN_RE.findall(normalized))
+    normalized = " " + " ".join(TOKEN_RE.findall((title or "").casefold())) + " "
+    original = title or ''
+    ticker_tokens = set(TOKEN_RE.findall(original))
+    ambiguous_words = set(POSITIVE) | set(NEGATIVE) | {'aman', 'jaya', 'sini', 'cash', 'data', 'bank', 'food', 'home', 'gold', 'live', 'love', 'good', 'true', 'idea', 'area', 'city', 'land', 'deal', 'baby', 'taxi', 'wifi'}
     matches = []
     for issuer in issuers:
         symbol = str(issuer.get("symbol") or "").upper()
         name = " ".join(str(issuer.get("issuer_name") or "").split())
-        symbol_match = bool(symbol and symbol.casefold() in tokens)
-        name_match = bool(name and len(name) >= 6 and name.casefold() in normalized)
+        symbol_match = bool(symbol and symbol in ticker_tokens)
+        if symbol_match and (symbol.casefold() in ambiguous_words or original.isupper()):
+            ticker = re.escape(symbol)
+            structured = rf'(?<![A-Za-z0-9_])(?:\({ticker}\)|(?i:IDX|BEI):\s*{ticker}(?![A-Za-z0-9_])|\${ticker}(?![A-Za-z0-9_]))'
+            context = rf'(?i:saham|emiten|ticker|kode saham)\s+{ticker}(?![A-Za-z0-9_])'
+            symbol_match = bool(re.search(structured, original) or (not original.isupper() and re.search(context, original)))
+        name_tokens = TOKEN_RE.findall(name.casefold())
+        if name_tokens and name_tokens[0] == 'pt':
+            name_tokens = name_tokens[1:]
+        while name_tokens and name_tokens[-1] in {'tbk', 'persero'}:
+            name_tokens.pop()
+        # Names come only from the issuer master; no guessed brand abbreviations.
+        canonical = ' '.join(name_tokens)
+        name_match = bool(len(canonical) >= 6 and (' ' + canonical + ' ') in normalized)
         if symbol_match or name_match:
             matches.append({
                 "symbol": symbol, "issuer_name": name or None,
@@ -68,7 +82,7 @@ def enrich_headlines(articles, issuers):
         item = dict(article)
         item.update(analyze_headline(item.get("title", "")))
         item["issuer_tags"] = tag_issuers(item.get("title", ""), issuers)
-        item["tagging_method"] = "issuer_master_exact_v1"
+        item["tagging_method"] = "issuer_master_explicit_ticker_v3"
         output.append(item)
     return output
 

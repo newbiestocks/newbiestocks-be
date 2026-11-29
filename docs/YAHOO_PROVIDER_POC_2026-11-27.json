@@ -1,0 +1,96 @@
+{
+  "purpose": "read-only provider proof; no database writes",
+  "yfinance_version": "1.8.0",
+  "observations": [
+    {
+      "ticker": "^JKSE",
+      "interval": "1d",
+      "fetched_at": "2026-11-27T10:24:20.561295+00:00",
+      "rows": 5,
+      "timezone": "None",
+      "last_timestamp": "2026-11-27T00:00:00",
+      "last_values": {
+        "Open": "5263.22509765625",
+        "High": "5340.31689453125",
+        "Low": "5245.869140625",
+        "Close": "5338.45703125",
+        "Volume": "0.0"
+      }
+    },
+    {
+      "ticker": "^JKSE",
+      "interval": "5m",
+      "fetched_at": "2026-11-27T10:24:20.824045+00:00",
+      "rows": 315,
+      "timezone": "Asia/Jakarta",
+      "last_timestamp": "2026-11-27T16:00:00+07:00",
+      "last_values": {
+        "Open": "5338.45703125",
+        "High": "5338.45703125",
+        "Low": "5338.45703125",
+        "Close": "5338.45703125",
+        "Volume": "0.0"
+      }
+    },
+    {
+      "ticker": "BBCA.JK",
+      "interval": "1d",
+      "fetched_at": "2026-11-27T10:24:21.082482+00:00",
+      "rows": 5,
+      "timezone": "None",
+      "last_timestamp": "2026-11-27T00:00:00",
+      "last_values": {
+        "Open": "5925.0",
+        "High": "6000.0",
+        "Low": "5875.0",
+        "Close": "6000.0",
+        "Volume": "136871000.0"
+      }
+    },
+    {
+      "ticker": "BBCA.JK",
+      "interval": "5m",
+      "fetched_at": "2026-11-27T10:24:21.253862+00:00",
+      "rows": 323,
+      "timezone": "Asia/Jakarta",
+      "last_timestamp": "2026-11-27T16:10:00+07:00",
+      "last_values": {
+        "Open": "6000.0",
+        "High": "6000.0",
+        "Low": "6000.0",
+        "Close": "6000.0",
+        "Volume": "986200.0"
+      }
+    },
+    {
+      "ticker": "BBRI.JK",
+      "interval": "1d",
+      "fetched_at": "2026-11-27T10:24:21.546884+00:00",
+      "rows": 5,
+      "timezone": "None",
+      "last_timestamp": "2026-11-27T00:00:00",
+      "last_values": {
+        "Open": "3080.0",
+        "High": "3110.0",
+        "Low": "3070.0",
+        "Close": "3100.0",
+        "Volume": "132941000.0"
+      }
+    },
+    {
+      "ticker": "BBRI.JK",
+      "interval": "5m",
+      "fetched_at": "2026-11-27T10:24:21.732039+00:00",
+      "rows": 323,
+      "timezone": "Asia/Jakarta",
+      "last_timestamp": "2026-11-27T16:10:00+07:00",
+      "last_values": {
+        "Open": "3100.0",
+        "High": "3100.0",
+        "Low": "3100.0",
+        "Close": "3100.0",
+        "Volume": "1445500.0"
+      }
+    }
+  ]
+}

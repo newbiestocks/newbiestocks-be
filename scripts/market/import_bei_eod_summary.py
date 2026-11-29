@@ -18,6 +18,7 @@ from app.db.connection import get_engine
 ALIASES = {
     "symbol": {"symbol", "ticker", "kode saham", "kode_saham", "kode emiten"},
     "market_date": {"market_date", "date", "tanggal", "tanggal perdagangan", "trade date"},
+    "open_price": {"open", "open price", "pembukaan", "harga pembukaan"},
     "high_price": {"high", "high price", "tertinggi", "harga tertinggi"},
     "low_price": {"low", "low price", "terendah", "harga terendah"},
     "close_price": {"close", "close price", "penutupan", "harga penutupan", "terakhir"},
@@ -128,13 +129,17 @@ def parse_file(path, fallback_date):
             if market_date is None:
                 raise ValueError("Tanggal perdagangan tidak tersedia; gunakan --date YYYY-MM-DD")
             values = {field: parse_decimal(cell(field), field) for field in (
-                "high_price", "low_price", "close_price", "change_value",
+                "open_price", "high_price", "low_price", "close_price", "change_value",
                 "volume", "transaction_value", "frequency",
             )}
             high, low, close = values["high_price"], values["low_price"], values["close_price"]
             volume = values["volume"]
             transaction_value = values["transaction_value"]
             frequency = values["frequency"]
+            # Zero in the workbook is a missing opening price, including on
+            # some rows where other trading fields are populated.
+            if values["open_price"] == Decimal("0"):
+                values["open_price"] = None
             no_trades = all(value in (None, Decimal("0")) for value in (volume, transaction_value, frequency))
             # IDX exports zero high/low sentinels for issuers with no trades.
             # Preserve the reported close, but never treat those zeros as traded prices.
@@ -187,6 +192,9 @@ def main():
         parser.error(str(exc))
     if not rows:
         parser.error("Tidak ada baris BEI EOD valid; periksa format file dan alasan penolakan.")
+    weekend_dates = sorted({row["market_date"] for row in rows if row["market_date"].weekday() >= 5})
+    if weekend_dates:
+        parser.error("Sabtu dan Minggu adalah hari libur bursa; import ditolak untuk tanggal: " + ", ".join(day.isoformat() for day in weekend_dates))
     print(f"Valid: {len(rows)} baris; ditolak: {len(rejected)} baris; tanggal: {min(r['market_date'] for r in rows)} s.d. {max(r['market_date'] for r in rows)}")
     for line, reason in rejected[:30]:
         print(f"Baris {line}: {reason}", file=sys.stderr)
@@ -198,12 +206,13 @@ def main():
         for row in rows:
             connection.execute(text("""
                 INSERT INTO bei_eod_summary
-                    (symbol,market_date,high_price,low_price,close_price,change_value,
+                    (symbol,market_date,open_price,high_price,low_price,close_price,change_value,
                      volume,transaction_value,frequency,source,source_url,fetched_at)
                 VALUES
-                    (:symbol,:market_date,:high_price,:low_price,:close_price,:change_value,
+                    (:symbol,:market_date,:open_price,:high_price,:low_price,:close_price,:change_value,
                      :volume,:transaction_value,:frequency,'bei.public.eod',:source_url,:fetched_at)
                 ON CONFLICT (symbol,market_date,source) DO UPDATE SET
+                    open_price=COALESCE(EXCLUDED.open_price, bei_eod_summary.open_price),
                     high_price=EXCLUDED.high_price, low_price=EXCLUDED.low_price,
                     close_price=EXCLUDED.close_price, change_value=EXCLUDED.change_value,
                     volume=EXCLUDED.volume, transaction_value=EXCLUDED.transaction_value,

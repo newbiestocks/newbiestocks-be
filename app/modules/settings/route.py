@@ -16,7 +16,7 @@ class SettingsInput(BaseModel):
     theme: Literal["light", "dark"] | None = None
     price_source: str | None = None
     fundamental_source: str | None = None
-    primary_provider: Literal["bei_delayed"] | None = None
+    primary_provider: Literal["bei_delayed", "bei.public.eod"] | None = None
     api_co_id_enabled: bool | None = None
     api_co_id_mode: Literal["candidate", "watchlist", "all", "manual"] | None = None
     api_co_id_verify: bool | None = None
@@ -60,6 +60,8 @@ def update_settings(
     if not payload.model_fields_set:
         raise HTTPException(422, "Tidak ada pengaturan yang diubah")
     uid = authorized_user(newbiestock_session)
+    if any(getattr(payload, key) for key in ("api_co_id_enabled", "api_co_id_verify", "api_co_id_auto")):
+        raise HTTPException(422, "API.co.id sudah dinonaktifkan; saham hanya memakai BEI EOD")
     result = repository.get_settings(uid)
     if "theme" in payload.model_fields_set:
         if payload.theme is None:

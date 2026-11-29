@@ -1,0 +1,48 @@
+{
+  "date": "2026-11-29",
+  "revision": "037_shared_bei_history",
+  "bei_history": {
+    "rows": 209184,
+    "unique_symbol_date_source": 209184,
+    "symbols": 965,
+    "sessions": 218,
+    "first_date": "2026-01-02",
+    "latest_date": "2026-11-27",
+    "total_size_including_indexes": "74 MB"
+  },
+  "current_analysis": {
+    "rows": 945,
+    "unique_key": [
+      "symbol",
+      "source"
+    ],
+    "publication": "once per WIB day"
+  },
+  "legacy_analysis_archive": {
+    "rows": 1890,
+    "deleted": false
+  },
+  "shared_view": {
+    "name": "bei_price_history",
+    "kind": "ordinary SQL view",
+    "rows_copied": 0,
+    "visible_rows": 209184
+  },
+  "checks": {
+    "single_day_page_uses_existing_index": "ix_bei_eod_summary_date_symbol",
+    "observed_execution_ms": 0.131,
+    "timing_note": "one local EXPLAIN ANALYZE observation; not a performance guarantee",
+    "summary_rows": 100,
+    "BBCA_history_rows": 218,
+    "screener_rows": 50,
+    "breadth_covered": 945,
+    "latest_signal_page": 10,
+    "frontend_tests_passed": 57,
+    "backend_selected_tests_passed": 37
+  },
+  "limitations": [
+    "No write/concurrency tests against an isolated PostgreSQL test database",
+    "No full browser end-to-end run",
+    "No database history or personal ledger removed"
+  ]
+}

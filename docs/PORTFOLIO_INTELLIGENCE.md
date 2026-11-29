@@ -77,3 +77,8 @@ Pencatatan ini manual. Pengguna wajib menyimpan bukti pembayaran pada catatan/ev
 
 
 **Point-in-time klasifikasi sektor:** klasifikasi hanya berlaku pada snapshot jika `available_at` dan `reviewed_at` sudah terjadi paling lambat akhir tanggal valuasi dalam zona waktu Asia/Jakarta. Approval yang terjadi setelah tanggal valuasi tidak boleh mengubah klasifikasi historis secara retroaktif pada snapshot tersebut.
+
+
+## Perubahan UI Portofolio (2026-11-29)
+
+Halaman Portofolio tidak lagi menyediakan kalkulator trailing, form hitung valuasi, Portfolio Intelligence, performa dan risiko historis. State dan request terkait dihapus dari halaman; detail kini berjudul Posisi dan catatan. Endpoint yang didokumentasikan di atas tetap tersedia dan kontraknya tidak berubah. Harga BEI, posisi tercatat, transaksi, saldo akun dan audit tetap tersedia.

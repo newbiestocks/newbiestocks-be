@@ -76,6 +76,13 @@ lingkungan tidak mendukung test, sebutkan dengan jelas.
 
 ## 5. Backend rules
 
+- Rumus/query analisis pasar bersama berbasis SQL memakai tabel `formula` dan
+  executor `app/db/formula.py`. Tambahkan nama tetap, kontrak parameter/kolom,
+  seed Alembic dan test; jangan menggandakan SQL runtime di setiap modul atau
+  hanya menyimpan definisi yang tidak dipakai. Lihat `docs/FORMULA.md`.
+- Authorization, isolasi pemilik akun, ledger dan batas Risk Engine tetap
+  diperiksa backend; tidak menerima nama formula atau SQL bebas dari client.
+
 -   FastAPI dengan pemisahan API routers, schemas, services,
     repositories, models, providers, dan engines.
 -   Validasi input menggunakan Pydantic.

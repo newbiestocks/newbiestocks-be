@@ -1,8 +1,13 @@
-"""Baca kalender yang sudah diimpor."""
-from sqlalchemy import text
+"""Shared calendar reads keep date-only and time-specific events distinct."""
 from app.db.connection import get_engine
+from app.db.formula import execute_formula
 
-def list_events(start, end, limit, offset):
+
+def list_events(start,end,limit,offset):
     with get_engine().connect() as connection:
-        rows = connection.execute(text("SELECT id,title,region,scheduled_at,importance,source,source_url,fetched_at FROM calendar_event WHERE scheduled_at >= :start AND scheduled_at < :end ORDER BY scheduled_at,id LIMIT :limit OFFSET :offset"), {'start':start,'end':end,'limit':limit,'offset':offset}).mappings().all()
-        return [dict(row) for row in rows]
+        return execute_formula(connection,'calendar.events',{'start':start,'end':end},limit=limit,offset=offset)
+
+
+def count_events(start,end):
+    with get_engine().connect() as connection:
+        return execute_formula(connection,'calendar.events',{'start':start,'end':end},count=True)

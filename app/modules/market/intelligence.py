@@ -7,6 +7,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import text
 
 from app.db.connection import get_engine
+from app.db.formula import execute_formula
 from . import repository, service
 
 WIB = ZoneInfo("Asia/Jakarta")
@@ -31,6 +32,10 @@ def _number(value):
     return None if value is None else Decimal(str(value))
 
 
+def _signal_closes(symbol, source, **kwargs):
+    reader = repository.recent_bei_eod_closes if source == "bei.public.eod" else repository.recent_closes
+    return reader(symbol, source, **kwargs)
+
 
 def blend_news_score(base_score, news_context):
     """Blend validated headline sentiment at 10%; no news means no imputation."""
@@ -48,7 +53,7 @@ def evaluate_symbol(symbol: str, source: str, signal_date: date | None = None, n
     now = datetime.now(WIB)
     as_of = signal_date or now.date()
     point_in_time_cutoff = signal_point_in_time_cutoff(as_of, now)
-    rows = repository.recent_closes(symbol, source, limit=250, as_of=as_of, available_by=point_in_time_cutoff)
+    rows = _signal_closes(symbol, source, limit=250, as_of=as_of, available_by=point_in_time_cutoff)
     if not rows:
         return _no_signal(symbol, source, as_of, None, None, "Tidak ada data OHLCV tersimpan.")
 
@@ -62,10 +67,14 @@ def evaluate_symbol(symbol: str, source: str, signal_date: date | None = None, n
         return _no_signal(symbol, source, as_of, market_date, source_timestamp, f"Data penutupan sudah {age_days} hari; melewati batas kesegaran {MAX_STALE_DAYS} hari.", "stale")
     if len(rows) < MIN_OBSERVATIONS:
         return _no_signal(symbol, source, as_of, market_date, source_timestamp, f"Riwayat baru {len(rows)} observasi; minimum {MIN_OBSERVATIONS}.")
+    if any(row["close_price"] is None or row["close_price"] <= 0 for row in rows):
+        return _no_signal(symbol, source, as_of, market_date, source_timestamp, "Riwayat mengandung harga penutupan kosong atau tidak valid.", "invalid")
 
     # Reconcile same-session closes across providers without averaging prices.
-    for other_source in [item["id"] for item in repository.available_sources("prices") if item["id"] != source]:
-        other_rows = repository.recent_closes(symbol, other_source, limit=1, as_of=as_of, available_by=point_in_time_cutoff)
+    available_sources = {item["id"] for item in repository.available_sources("prices")}
+    available_sources.add("bei.public.eod")
+    for other_source in sorted(available_sources - {source}):
+        other_rows = _signal_closes(symbol, other_source, limit=1, as_of=as_of, available_by=point_in_time_cutoff)
         if not other_rows or other_rows[0]["market_date"] != market_date:
             continue
         other_close = _number(other_rows[0]["close_price"])
@@ -99,6 +108,8 @@ def evaluate_symbol(symbol: str, source: str, signal_date: date | None = None, n
     score = Decimal("0")
     rationale = []
     risks = []
+    if source == "bei.public.eod":
+        risks.append("Ringkasan BEI tidak menyimpan waktu publikasi sumber; waktu impor digunakan sebagai batas ketersediaan data.")
     if close > sma20 > sma50:
         score += 30
         rationale.append("Tren positif: harga di atas SMA20 dan SMA20 di atas SMA50.")
@@ -338,97 +349,22 @@ def market_regime(signal_date=None, source=None):
             sorted(available)[0] if available else "api.co.id")
     cutoff = signal_point_in_time_cutoff(as_of)
     with get_engine().connect() as connection:
-        universe_total = connection.execute(text(
-            "SELECT count(*) FROM idx_issuer_universe WHERE is_active=TRUE"
-        )).scalar() or 0
-        rows = connection.execute(text("""WITH ranked AS (
-            SELECT mc.symbol,mc.market_date,mc.close_price,mc.source_timestamp,mc.fetched_at,
-                row_number() OVER (PARTITION BY mc.symbol ORDER BY mc.market_date DESC,mc.id DESC) AS rn
-            FROM market_close mc
-            JOIN idx_issuer_universe u ON u.symbol=mc.symbol AND u.is_active=TRUE
-            WHERE mc.source=:source
-              AND mc.market_date <= :as_of
-              AND mc.market_date >= CAST(:as_of AS date) - INTERVAL '5 days'
-              AND mc.source_timestamp <= :cutoff
-              AND mc.fetched_at <= :cutoff
-        ), latest AS (
-            SELECT * FROM ranked WHERE rn=1
-        ), previous AS (
-            SELECT * FROM ranked WHERE rn=2
-        )
-        SELECT l.symbol,l.market_date,l.close_price,p.close_price AS previous_close,
-               mi.sma_20,mi.sma_50,c.sector_code,c.sector_name
-        FROM latest l
-        LEFT JOIN previous p ON p.symbol=l.symbol
-        LEFT JOIN market_indicator mi ON mi.symbol=l.symbol AND mi.source=:source
-            AND mi.market_date=l.market_date AND mi.fetched_at <= :cutoff
-            AND mi.calculated_at <= :cutoff
-        LEFT JOIN LATERAL (
-            SELECT sector_code,sector_name FROM issuer_classification
-            WHERE symbol=l.symbol AND classification_system='IDX-IC'
-              AND review_status='approved' AND available_at <= :cutoff
-              AND effective_from <= l.market_date
-              AND (effective_to IS NULL OR effective_to >= l.market_date)
-            ORDER BY effective_from DESC,reviewed_at DESC,id DESC LIMIT 1
-        ) c ON TRUE
-        ORDER BY l.symbol"""), {
-            "source": source, "as_of": as_of, "cutoff": cutoff,
-        }).mappings().all()
+        universe_total = execute_formula(connection, 'market.universe', {}, limit=1)[0]['universe_total'] or 0
+        if source == "bei.public.eod":
+            rows = execute_formula(connection, 'market.breadth.bei', {'source': source, 'as_of': as_of, 'cutoff': cutoff}, limit=10000)
+            result = summarize_market_regime(rows, universe_total, as_of, source)
+            result["notes"].append("BEI EOD memakai penutupan dan selisih tercatat; SMA dan label regime belum tersedia dari ringkasan ini.")
+            return result
+        rows = execute_formula(connection, 'market.breadth.legacy', {'source': source, 'as_of': as_of, 'cutoff': cutoff}, limit=10000)
     return summarize_market_regime(rows, universe_total, as_of, source)
 
 
-def market_coverage(signal_date=None):
+def market_coverage(signal_date=None, source=None):
     """Return factual issuer-universe, stored-price, and published-signal coverage."""
     as_of = signal_date or datetime.now(WIB).date()
     with get_engine().connect() as connection:
-        totals = connection.execute(text("""WITH latest_signal AS (
-            SELECT symbol,signal,data_status,
-                row_number() OVER (
-                    PARTITION BY symbol
-                    ORDER BY market_date DESC NULLS LAST,
-                        CASE source WHEN 'api.co.id' THEN 1 WHEN 'yahoo.finance' THEN 2 ELSE 3 END,
-                        created_at DESC
-                ) AS source_rank
-            FROM market_signal
-            WHERE signal_date=:signal_date
-        ), latest_price AS (
-            SELECT symbol,max(market_date) AS latest_market_date
-            FROM market_close
-            GROUP BY symbol
-        )
-        SELECT
-            count(DISTINCT u.symbol) AS universe_total,
-            max(u.imported_at) AS universe_imported_at,
-            max(u.source_url) AS universe_source_url,
-            count(DISTINCT lp.symbol) AS price_covered_symbols,
-            count(DISTINCT lp.symbol) FILTER (
-                WHERE lp.latest_market_date <= CAST(:signal_date AS date)
-                  AND lp.latest_market_date >= CAST(:signal_date AS date) - INTERVAL '5 days'
-            ) AS fresh_price_symbols,
-            count(DISTINCT lp.symbol) FILTER (
-                WHERE lp.latest_market_date > CAST(:signal_date AS date)
-            ) AS future_price_symbols,
-            count(DISTINCT lp.symbol) FILTER (
-                WHERE lp.latest_market_date < CAST(:signal_date AS date) - INTERVAL '5 days'
-            ) AS stale_price_symbols,
-            count(DISTINCT ls.symbol) AS signal_covered_symbols,
-            count(DISTINCT ls.symbol) FILTER (WHERE ls.signal='BUY') AS buy_signal_symbols,
-            count(DISTINCT ls.symbol) FILTER (WHERE ls.signal='HOLD') AS hold_signal_symbols,
-            count(DISTINCT ls.symbol) FILTER (WHERE ls.signal='SELL') AS sell_signal_symbols,
-            count(DISTINCT ls.symbol) FILTER (WHERE ls.data_status='validated' AND ls.signal <> 'NO SIGNAL') AS valid_signal_symbols,
-            count(DISTINCT ls.symbol) FILTER (WHERE ls.signal='NO SIGNAL') AS no_signal_symbols
-        FROM idx_issuer_universe u
-        LEFT JOIN latest_price lp ON lp.symbol=u.symbol
-        LEFT JOIN latest_signal ls ON ls.symbol=u.symbol AND ls.source_rank=1
-        WHERE u.is_active=TRUE"""), {"signal_date": as_of}).mappings().one()
-        sources = connection.execute(text("""SELECT mc.source,
-            count(DISTINCT mc.symbol) AS covered_symbols,
-            max(mc.market_date) AS latest_market_date,
-            max(mc.fetched_at) AS latest_fetched_at
-            FROM market_close mc
-            JOIN idx_issuer_universe u ON u.symbol=mc.symbol AND u.is_active=TRUE
-            GROUP BY mc.source
-            ORDER BY mc.source""")).mappings().all()
+        totals = execute_formula(connection, 'market.coverage.totals', {'signal_date': as_of, 'source': source}, limit=1)[0]
+        sources = execute_formula(connection, 'market.coverage.sources', {'source': source}, limit=10000)
     total = int(totals["universe_total"] or 0)
     price_covered = int(totals["price_covered_symbols"] or 0)
     signal_covered = int(totals["signal_covered_symbols"] or 0)
@@ -453,7 +389,7 @@ def market_coverage(signal_date=None):
     }
 
 
-def publish_daily(symbols=None, sources=None, signal_date=None):
+def _publish_daily(symbols=None, sources=None, signal_date=None):
     """Persist one daily decision per active issuer using its freshest eligible source."""
     as_of = signal_date or datetime.now(WIB).date()
     default_source = sources[0] if sources else "api.co.id"
@@ -462,15 +398,17 @@ def publish_daily(symbols=None, sources=None, signal_date=None):
         pairs = connection.execute(text("""SELECT u.symbol,
             COALESCE((
                 SELECT mc.source
-                FROM market_close mc
+                FROM (SELECT symbol, source, market_date, source_timestamp, fetched_at FROM market_close
+                      UNION ALL SELECT symbol, source, market_date, NULL::timestamptz AS source_timestamp, fetched_at
+                      FROM bei_price_history WHERE close_price > 0) mc
                 WHERE mc.symbol=u.symbol
                   AND mc.market_date <= :as_of
-                  AND mc.source_timestamp <= :available_by
+                  AND (mc.source='bei.public.eod' OR mc.source_timestamp <= :available_by)
                   AND mc.fetched_at <= :available_by
                   AND (CAST(:sources AS text[]) IS NULL OR mc.source=ANY(:sources))
                 GROUP BY mc.source
                 ORDER BY max(mc.market_date) DESC,
-                    CASE mc.source WHEN 'api.co.id' THEN 1 WHEN 'yahoo.finance' THEN 2 ELSE 3 END,
+                    CASE mc.source WHEN 'bei.public.eod' THEN 1 WHEN 'api.co.id' THEN 2 WHEN 'yahoo.finance' THEN 3 ELSE 4 END,
                     mc.source
                 LIMIT 1
             ), :default_source) AS source
@@ -493,47 +431,45 @@ def publish_daily(symbols=None, sources=None, signal_date=None):
     with get_engine().begin() as connection:
         for symbol, source in pairs:
             item = evaluate_symbol(symbol, source, as_of, news_contexts.get(symbol))
-            connection.execute(text("""INSERT INTO market_signal
-                (symbol,signal_date,target_date,source,market_date,source_timestamp,signal,score,confidence,data_status,rationale,risk_notes)
+            is_current = source == 'bei.public.eod'
+            conflict = '(symbol,source) WHERE is_current' if is_current else '(symbol,signal_date,source) WHERE NOT is_current'
+            connection.execute(text(f"""INSERT INTO market_signal
+                (symbol,signal_date,target_date,source,market_date,source_timestamp,signal,score,confidence,data_status,rationale,risk_notes,is_current)
                 VALUES (:symbol,:signal_date,:target_date,:source,:market_date,:source_timestamp,:signal,:score,:confidence,:data_status,
-                        CAST(:rationale AS jsonb),CAST(:risk_notes AS jsonb))
-                ON CONFLICT (symbol,signal_date,source) DO UPDATE SET
+                        CAST(:rationale AS jsonb),CAST(:risk_notes AS jsonb),:is_current)
+                ON CONFLICT {conflict} DO UPDATE SET
+                    signal_date=EXCLUDED.signal_date,
                     target_date=EXCLUDED.target_date, market_date=EXCLUDED.market_date,
                     source_timestamp=EXCLUDED.source_timestamp, signal=EXCLUDED.signal,
                     score=EXCLUDED.score, confidence=EXCLUDED.confidence,
                     data_status=EXCLUDED.data_status, rationale=EXCLUDED.rationale,
                     risk_notes=EXCLUDED.risk_notes, created_at=now()"""), {
-                **item, "rationale": json.dumps(item["rationale"], ensure_ascii=False),
+                **item, "is_current": is_current, "rationale": json.dumps(item["rationale"], ensure_ascii=False),
                 "risk_notes": json.dumps(item["risk_notes"], ensure_ascii=False),
             })
             published.append(item)
     return published
 
 
-def list_signals(signal_date=None, signal=None, limit=50, offset=0, symbol=None):
-    as_of = signal_date or datetime.now(WIB).date()
+def list_signals(signal_date=None, signal=None, limit=50, offset=0, symbol=None, source=None, latest=False):
+    from app.db.formula import execute_formula
     with get_engine().connect() as connection:
-        rows = connection.execute(text("""WITH ranked AS (
-            SELECT symbol,signal_date,target_date,source,market_date,source_timestamp,
-                signal,score,NULL::numeric AS confidence,data_status,rationale,risk_notes,created_at,
-                row_number() OVER (
-                    PARTITION BY symbol
-                    ORDER BY market_date DESC NULLS LAST,
-                        CASE source WHEN 'api.co.id' THEN 1 WHEN 'yahoo.finance' THEN 2 ELSE 3 END,
-                        created_at DESC
-                ) AS source_rank
-            FROM market_signal
-            WHERE signal_date=:signal_date
-              AND (CAST(:symbol AS text) IS NULL OR symbol=:symbol)
-        )
-        SELECT r.symbol,r.signal_date,r.target_date,r.source,r.market_date,r.source_timestamp,
-            r.signal,r.score,r.confidence,r.data_status,r.rationale,r.risk_notes,r.created_at,
-            u.issuer_name,u.listing_board,u.listing_date,u.listed_shares
-        FROM ranked r
-        LEFT JOIN idx_issuer_universe u ON u.symbol=r.symbol
-        WHERE r.source_rank=1
-          AND (CAST(:signal AS text) IS NULL OR r.signal=:signal)
-        ORDER BY CASE r.signal WHEN 'BUY' THEN 1 WHEN 'HOLD' THEN 2 WHEN 'SELL' THEN 3 ELSE 4 END,
-            r.score DESC NULLS LAST,r.symbol LIMIT :limit OFFSET :offset"""),
-            {"signal_date": as_of, "signal": signal, "symbol": symbol, "limit": limit, "offset": offset}).mappings().all()
-        return [dict(row) for row in rows]
+        return execute_formula(connection, 'market.signals',
+            {"signal_date": signal_date or datetime.now(WIB).date(), "source": source,
+             "latest": latest, "signal": signal, "symbol": symbol}, limit=limit, offset=offset)
+
+
+def count_signals(signal_date=None, signal=None, source=None, latest=False):
+    from app.db.formula import execute_formula
+    with get_engine().connect() as connection:
+        return execute_formula(connection, 'market.signals',
+            {"signal_date": signal_date or datetime.now(WIB).date(), "source": source,
+             "latest": latest, "signal": signal, "symbol": None}, count=True)
+
+
+def publish_daily(symbols=None, sources=None, signal_date=None):
+    # Every BEI publication entry point (API/CLI/scheduler) shares the daily guard.
+    if sources is None or 'bei.public.eod' in sources:
+        from .intelligence_publication import publish_bei_once
+        return publish_bei_once(symbols, sources, signal_date)
+    return _publish_daily(symbols, sources, signal_date)

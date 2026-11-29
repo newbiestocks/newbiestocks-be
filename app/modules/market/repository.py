@@ -5,13 +5,13 @@ from app.db.connection import get_engine
 
 def latest(limit, offset):
     with get_engine().connect() as connection:
-        rows = connection.execute(text("""SELECT symbol, market_date, close_price, volume, source, source_timestamp, fetched_at, data_status FROM (SELECT *, row_number() OVER (PARTITION BY symbol, source ORDER BY market_date DESC, id DESC) AS rn FROM market_close) latest WHERE rn=1 ORDER BY volume DESC NULLS LAST, symbol, source LIMIT :limit OFFSET :offset"""), {"limit": limit, "offset": offset}).mappings().all()
+        rows = connection.execute(text("""SELECT symbol, market_date, close_price, volume, source, source_timestamp, fetched_at, data_status FROM (SELECT *, row_number() OVER (PARTITION BY symbol, source ORDER BY market_date DESC, id DESC) AS rn FROM market_close WHERE symbol <> '^JKSE') latest WHERE rn=1 ORDER BY volume DESC NULLS LAST, symbol, source LIMIT :limit OFFSET :offset"""), {"limit": limit, "offset": offset}).mappings().all()
         return [{**dict(row), "close_price": str(row["close_price"])} for row in rows]
 
 
 def symbols(limit, offset):
     with get_engine().connect() as connection:
-        rows = connection.execute(text("SELECT DISTINCT symbol FROM market_close ORDER BY symbol LIMIT :limit OFFSET :offset"), {"limit": limit, "offset": offset}).scalars().all()
+        rows = connection.execute(text("SELECT DISTINCT symbol FROM market_close WHERE symbol <> '^JKSE' ORDER BY symbol LIMIT :limit OFFSET :offset"), {"limit": limit, "offset": offset}).scalars().all()
         return list(rows)
 
 
@@ -31,6 +31,12 @@ def history(symbol, start, end, source, limit, offset):
     with get_engine().connect() as connection:
         rows = connection.execute(text("SELECT symbol, market_date, close_price, source, source_timestamp, fetched_at, data_status FROM market_close WHERE symbol=:symbol AND (CAST(:start AS date) IS NULL OR market_date >= :start) AND (CAST(:end AS date) IS NULL OR market_date <= :end) AND (CAST(:source AS text) IS NULL OR source = :source) ORDER BY market_date DESC, source, id DESC LIMIT :limit OFFSET :offset"), {"symbol": symbol, "start": start, "end": end, "source": source, "limit": limit, "offset": offset}).mappings().all()
         return [{**dict(row), "close_price": str(row["close_price"])} for row in rows]
+
+
+def recent_bei_eod_closes(symbol, source, limit=250, as_of=None, available_by=None):
+    """Use the same BEI history query as market pages; keep point-in-time availability."""
+    from .bei_queries import read_history
+    return read_history(symbol=symbol, source=source, end=as_of, available_by=available_by, limit=limit, projection='analysis')
 
 
 def recent_closes(symbol, source, limit=250, as_of=None, available_by=None):
@@ -156,12 +162,13 @@ def fundamental_summary(symbol, source, as_of):
 def available_sources(data_type):
     """Daftar sumber yang benar-benar memiliki observasi tersimpan untuk jenis data."""
     tables = {
-        "prices": ("market_close", "market_date"),
+        "prices": ("bei_price_history", "market_date"),
         "fundamentals": ("stock_fundamental", "fiscal_period"),
     }
     if data_type not in tables:
         raise ValueError("Jenis data tidak dikenal")
     table, period_column = tables[data_type]
+    stock_filter = "WHERE symbol <> '^JKSE'" if data_type == "prices" else ""
     with get_engine().connect() as connection:
         rows = connection.execute(text(f"""
             SELECT source, COUNT(*) AS records,
@@ -169,6 +176,7 @@ def available_sources(data_type):
                    MAX({period_column}) AS latest_period,
                    MAX(fetched_at) AS last_fetched_at
             FROM {table}
+            {stock_filter}
             GROUP BY source
             ORDER BY source
         """)).mappings().all()

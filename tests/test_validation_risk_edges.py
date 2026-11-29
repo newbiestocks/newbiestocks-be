@@ -49,8 +49,10 @@ def test_signal_boundaries_and_missing_values(monkeypatch, snapshot, expected):
     from app.modules.market import intelligence, repository, service
 
     today = datetime.now(intelligence.WIB).date()
-    rows = [{"market_date": today, "source_timestamp": datetime.now(timezone.utc)}] * 50
+    rows = [{"market_date": today - timedelta(days=i), "close_price": Decimal("100"),
+             "source_timestamp": datetime.now(timezone.utc)} for i in range(50)]
     monkeypatch.setattr(repository, "recent_closes", lambda *args, **kwargs: rows)
+    monkeypatch.setattr(repository, "recent_bei_eod_closes", lambda *args, **kwargs: [])
     monkeypatch.setattr(repository, "available_sources", lambda *args: [])
     monkeypatch.setattr(service, "calculate_indicator_snapshot", lambda rows: snapshot)
     monkeypatch.setattr(service, "fundamental_score", lambda *args: {"scores": []})
@@ -111,10 +113,12 @@ def test_signal_exact_score_boundaries(monkeypatch, score, close, macd, expected
     from app.modules.market import intelligence, repository, service
 
     today = datetime.now(intelligence.WIB).date()
-    rows = [{"market_date": today, "source_timestamp": datetime.now(timezone.utc)}] * 50
+    rows = [{"market_date": today - timedelta(days=i), "close_price": Decimal("100"),
+             "source_timestamp": datetime.now(timezone.utc)} for i in range(50)]
     snapshot = {"close_price": close, "sma_20": "100", "sma_50": "90",
                 "rsi_14": "60", "macd_histogram": macd, "volume_ratio_20": "1"}
     monkeypatch.setattr(repository, "recent_closes", lambda *args, **kwargs: rows)
+    monkeypatch.setattr(repository, "recent_bei_eod_closes", lambda *args, **kwargs: [])
     monkeypatch.setattr(repository, "available_sources", lambda *args: [])
     monkeypatch.setattr(service, "calculate_indicator_snapshot", lambda rows: snapshot)
     monkeypatch.setattr(service, "fundamental_score", lambda *args: {"scores": []})

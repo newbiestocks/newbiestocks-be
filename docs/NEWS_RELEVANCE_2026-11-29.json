@@ -1,0 +1,38 @@
+{
+  "revision": "042_news_relevance",
+  "stored": 200,
+  "relevant": 66,
+  "excluded": 134,
+  "python_postgres_policy_matches": true,
+  "transmart": [
+    {
+      "id": 102,
+      "accepted": false
+    },
+    {
+      "id": 105,
+      "accepted": false
+    },
+    {
+      "id": 107,
+      "accepted": false
+    },
+    {
+      "id": 112,
+      "accepted": false
+    },
+    {
+      "id": 113,
+      "accepted": false
+    },
+    {
+      "id": 114,
+      "accepted": false
+    },
+    {
+      "id": 116,
+      "accepted": false
+    }
+  ],
+  "articles_deleted": 0
+}

@@ -7,6 +7,8 @@ class YahooFinanceError(RuntimeError):
 
 
 def fetch_daily(symbol: str, start: date | None = None, end: date | None = None):
+    if symbol.strip().upper() != "^JKSE":
+        raise YahooFinanceError("Yahoo hanya digunakan untuk IHSG (^JKSE). Saham memakai impor BEI EOD.")
     try:
         import yfinance as yf
     except ImportError:
@@ -14,7 +16,9 @@ def fetch_daily(symbol: str, start: date | None = None, end: date | None = None)
             "Dependensi yfinance belum terpasang. Jalankan pip install -r requirements.txt."
         ) from None
 
-    ticker = symbol if symbol.upper().endswith(".JK") else f"{symbol}.JK"
+    # ^JKSE adalah indeks, bukan emiten; jangan menambahkan akhiran saham.
+    # Identitas indeks lain belum diverifikasi dan tidak dipetakan di sini.
+    ticker = symbol if symbol.upper() == "^JKSE" or symbol.upper().endswith(".JK") else f"{symbol}.JK"
     params = {
         "interval": "1d",
         "auto_adjust": False,

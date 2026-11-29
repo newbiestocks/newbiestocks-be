@@ -22,7 +22,7 @@ def seconds_until_publication(hour, minute):
 
 
 def run_once(symbols=None, sources=None):
-    rows = publish_daily(symbols=symbols, sources=sources)
+    rows = publish_daily(symbols=symbols, sources=sources or ["bei.public.eod"])
     counts = {key: sum(1 for row in rows if row["signal"] == key)
               for key in ("BUY", "HOLD", "SELL", "NO SIGNAL")}
     print("Market Intelligence selesai: " + ", ".join(f"{key}={value}" for key, value in counts.items()))

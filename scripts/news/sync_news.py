@@ -26,6 +26,8 @@ def sync_once(query):
             repository.mark_failure()  # Histori lama tidak dihapus ketika provider gagal.
         except SQLAlchemyError:
             pass  # Jangan tampilkan detail koneksi database.
+        if isinstance(exc, httpx.HTTPStatusError) and exc.response.status_code == 429:
+            raise SyncError('GDELT membatasi permintaan (HTTP 429); tunggu jadwal berikutnya.') from None
         raise SyncError(f'Sinkronisasi gagal ({type(exc).__name__}); periksa jaringan atau query.') from None
     return inserted, len(articles)
 

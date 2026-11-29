@@ -6,6 +6,7 @@ from fastapi import HTTPException
 from sqlalchemy import text
 
 from app.db.connection import get_engine
+from .bei_queries import read_history
 from .risk_management import calculate_atr, calculate_trading_plan
 from .tick import tick_size
 
@@ -49,9 +50,14 @@ def update(uid, kind, account_id, symbol, source, peak):
                                 {'account': account_id, 'symbol': symbol}).mappings().first()
         if not position or position['quantity'] <= 0:
             raise HTTPException(404, 'Posisi aktif tidak ditemukan')
-        bars = conn.execute(text('''SELECT market_date,open_price,high_price,low_price,close_price,volume
-            FROM market_close WHERE symbol=:symbol AND source=:source ORDER BY market_date DESC,id DESC LIMIT 20'''),
-            {'symbol': symbol, 'source': source}).mappings().all()
+        if source == 'bei.public.eod':
+            # Separate read-only connection: the owned account transaction also writes state.
+            bars = read_history(symbol=symbol, source=source, limit=20, projection='analysis')
+        else:
+            # Retain explicit legacy sources for callers with existing stored histories.
+            bars = conn.execute(text('''SELECT market_date,high_price,low_price,close_price,volume
+                FROM market_close WHERE symbol=:symbol AND source=:source ORDER BY market_date DESC,id DESC LIMIT 20'''),
+                {'symbol': symbol, 'source': source}).mappings().all()
         state = conn.execute(text('SELECT * FROM position_trailing_state WHERE kind=:kind AND account_id=:account AND symbol=:symbol'),
                              {'kind': kind, 'account': account_id, 'symbol': symbol}).mappings().first()
         entry = position['cost_basis'] / position['quantity']

@@ -2,7 +2,7 @@
 import re
 from decimal import Decimal
 from typing import Literal
-from fastapi import APIRouter, Cookie, Request
+from fastapi import APIRouter, Cookie, HTTPException, Request
 from pydantic import BaseModel, Field, field_validator, model_validator
 from app.modules.auth.route import check_origin
 from . import repository, service
@@ -108,24 +108,8 @@ def _matches(row, payload):
 def run_screener(payload: ScreenerInput, request: Request, newbiestock_session: str | None = Cookie(default=None)):
     check_origin(request)
     service.authorize(newbiestock_session)
-    groups, more = repository.screener_rows(payload.source, payload.after)
-    result = []
-    for row in groups:
-        if _matches(row, payload):
-            result.append({
-                "symbol": row["symbol"], "source": row["source"], "market_date": row["market_date"],
-                "close_price": str(row["close_price"]), "rsi_14": str(row["rsi_14"]) if row["rsi_14"] is not None else None,
-                "sma_20": str(row["sma_20"]) if row["sma_20"] is not None else None,
-                "sma_50": str(row["sma_50"]) if row["sma_50"] is not None else None,
-                "macd_histogram": str(row["macd_histogram"]) if row["macd_histogram"] is not None else None,
-                "previous_20_high": str(row["previous_20_high"]) if row["previous_20_high"] is not None else None,
-                "volume_ratio_20": str(row["volume_ratio_20"]) if row["volume_ratio_20"] is not None else None,
-                "source_timestamp": row["source_timestamp"], "fetched_at": row["fetched_at"],
-                "data_status": "historical",
-            })
-    return {"data": result, "meta": {
-        "processed": len(groups), "matched": len(result),
-        "next_cursor": groups[-1]["symbol"] if more and groups else None,
-        "strategy": payload.strategy,
-        "description": "Filter berdasarkan snapshot indikator tersimpan; bukan sinyal, probabilitas, atau rekomendasi.",
-    }}
+    raise HTTPException(410, "Screener provider lama dihentikan. Gunakan /api/v1/screener/bei-eod.")
+
+
+from .bei_screener import register as register_bei_screener
+register_bei_screener(router)

@@ -1,0 +1,29 @@
+{
+  "checks": {
+    "summary": true,
+    "analysis": true,
+    "cutoff": true,
+    "dates": true,
+    "coverage": true,
+    "breadth": true,
+    "legacy_breadth": true,
+    "screener": true,
+    "screener_filtered": true
+  },
+  "revision": "039_shared_formulas",
+  "formula_names": [
+    "bei.dates",
+    "bei.history.analysis",
+    "bei.history.summary",
+    "bei.screener",
+    "market.breadth.bei",
+    "market.breadth.legacy",
+    "market.coverage.sources",
+    "market.coverage.totals",
+    "market.signals",
+    "market.universe"
+  ],
+  "price_rows": 209184,
+  "current_signal_rows": 945,
+  "note": "Read-only pre-migration snapshots compared after migration; screener RowMappings normalized using original literal-limit SQL."
+}

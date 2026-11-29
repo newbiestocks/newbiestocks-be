@@ -14,3 +14,6 @@ newbiestocks-fe/node_modules/
 newbiestocks-fe/dist/
 .legacy-config/
 logs/
+
+# Local database backups can contain private data.
+/data/backups/

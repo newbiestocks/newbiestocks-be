@@ -2,6 +2,11 @@
 
 Aplikasi pengembangan analisis saham Indonesia dengan login, RBAC, data historis impor, screener, portofolio manual, paper trading, backtest terbatas dan notifikasi. Fitur-fitur ini masih memiliki batasan yang dijelaskan di bawah dan belum siap produksi.
 
+Query sinyal Market Intelligence kini memakai SQL bernama `market.signals` pada
+tabel `formula` (migration038), dapat direview/diubah langsung oleh administrator
+database. Panduan parameter, versi, audit dan pengujian SQL read-only ada di
+[docs/FORMULA.md](docs/FORMULA.md). Sepuluh query pasar bersama sudah memakai formula; lihat [struktur database terkini](docs/DATABASE_STRUCTURE.md).
+
 ## Persiapan Windows
 
 1. Pasang Python 3.10+, Node.js, dan PostgreSQL. Database aplikasi lokal bernama `newbie_stocks` dan saat ini menggunakan role PostgreSQL `newbiestock_dev`; akun tersebut bukan nama database. Pada instalasi baru, siapkan database dan akun dengan hak minimum. Aplikasi tidak membuat atau menghapus database secara otomatis.
@@ -37,7 +42,7 @@ Semua pengaturan berada dalam `newbiestocks-be/.env`. Ubah `APP_ENV` menjadi `de
 
 Dari folder `newbiestocks-be`, jalankan `.\.venv\Scripts\python.exe -m alembic upgrade head` setelah konfigurasi database siap. Migrasi identitas dan sesi sudah tersedia; migrasi baru ditambahkan sesuai fitur. Migrasi terakhir yang tercatat diterapkan pada database lokal adalah `019_user_settings`; migrasi `020_portfolio_reversal` dan `021_market_screener` tersedia di repository tetapi belum diterapkan ke `newbie_stocks`. Migrasi 021 bergantung pada 020. Periksa status dengan `alembic current` sebelum memutuskan migrasi. Jangan menjalankan `alembic upgrade head` sebelum backup dan persetujuan karena perubahan skema dilakukan pada database aktif. Tidak ada perubahan data otomatis saat startup.
 
-Pemeriksaan otomatis (test) saat ini ditunda sesuai keputusan pengguna. Jangan menjalankan `pytest` dan jangan mengarahkan test ke database aplikasi. Jika test diaktifkan kembali nanti, siapkan database test terisolasi dengan nama berakhiran `_test` terlebih dahulu. Build frontend dapat dijalankan terpisah dari folder `newbiestocks-fe` dengan `npm.cmd run build`. Dokumentasi desain tersedia di folder `../idx-stock-analyzer-codex/`; catatan proyek terbaru ada di `docs/`.
+Pengguna mengaktifkan kembali pengujian pada 29 November 2026. Jangan mengarahkan test ke database aplikasi; gunakan database terisolasi berakhiran `_test`. Pengujian integrasi sinyal dapat memakai runner sementara di bawah tanpa mengubah konfigurasi `.env`. Build frontend dapat dijalankan terpisah dari folder `newbiestocks-fe` dengan `npm.cmd run build`. Dokumentasi desain tersedia di folder `../idx-stock-analyzer-codex/`; catatan proyek terbaru ada di `docs/`.
 
 Aplikasi ini bersifat informasi dan pembelajaran, tanpa eksekusi transaksi uang sungguhan pada tahap awal.
 
@@ -65,6 +70,16 @@ Migrasi `002_rbac` membuat role `User`, `Analyst`, `Admin`, dan `Super Admin` se
 Migrasi `003_favorites` menambahkan daftar pantauan per pengguna dan permission `favorite.manage`. `GET /api/v1/favorites` mendukung `limit` (1–100) dan `offset`; `POST /api/v1/favorites` menambahkan `{ "symbol": "BBCA" }`, dan `DELETE /api/v1/favorites/{symbol}` menghapus kode milik sesi aktif. Operasi perubahan memerlukan origin yang diizinkan. Kode belum diverifikasi terhadap master emiten, dan belum menampilkan harga atau rekomendasi. Endpoint tidak menerima user ID dari client.
 
 ## Data pasar historis lokal
+
+### IHSG Yahoo untuk riset personal
+
+Dashboard dapat menampilkan penutupan historis `^JKSE` dari penyimpanan lokal. Pengambilan Yahoo bersifat opsional untuk riset personal dan tidak membuktikan hak redistribusi; periksa ketentuan penyedia. Perintah contoh di bawah melakukan penulisan ke database dan dapat memperbarui bar Yahoo dengan tanggal yang sama; tinjau rentang sebelum menjalankan:
+
+```powershell
+.\.venv\Scripts\python.exe -m scripts.market.sync_market '^JKSE' --source yahoo.finance --allow-unofficial-yahoo --from 2025-11-26 --to 2026-11-26
+```
+
+Jalankan perintah dari folder backend. Data ditandai historis, tidak ada scheduler otomatis, dan snapshot screener saham tidak dibuat untuk indeks. Yahoo tidak menyediakan waktu publikasi dalam jalur impor ini; timestamp tengah malam yang tersimpan adalah penanda tanggal teknis, bukan waktu publikasi. Dashboard menampilkan waktu impor dan menyatakan waktu publikasi tidak tersedia. Data tanggal yang masih berjalan tidak otomatis dianggap sebagai penutupan final.
 
 Data historis dapat diimpor menggunakan CSV dari sumber yang pengguna memiliki hak untuk gunakan. Formatnya:
 
@@ -108,7 +123,7 @@ Jika notifikasi dalam aplikasi telah diaktifkan, setiap transaksi saham atau mut
 
 ## Kalkulator risiko
 
-Menu Kalkulator Risiko dan `POST /api/v1/risk/position-size` memberikan estimasi posisi long saja; endpoint memerlukan sesi dan permission `risk.calculate`. Seluruh fraksi dikirim sebagai nilai desimal, misalnya `0.01` berarti 1%. Angka bawaan hanyalah contoh yang bisa diubah, bukan tarif broker, kepastian likuiditas, atau rekomendasi investasi.
+Menu Kalkulator Risiko dan `POST /api/v1/risk/position-size` memberikan estimasi posisi long saja; endpoint memerlukan sesi dan permission `risk.calculate`. Form menampilkan risiko, alokasi, fee, dan slippage dalam persen (isi `1` untuk 1%); frontend mengonversinya secara eksak ke fraksi API, misalnya `0.01`. Nominal menerima titik atau koma sebagai desimal tanpa pemisah ribuan, maksimal dua desimal. Persentase menerima maksimal empat desimal. Validasi lokal memeriksa stop di bawah entry, batas persen, serta jumlah saham/lot bulat; backend tetap memvalidasi semua masukan. Hasil dihapus ketika parameter berubah dan form menyediakan Reset. Angka bawaan hanyalah contoh yang bisa diubah, bukan tarif broker, kepastian likuiditas, atau rekomendasi investasi.
 
 Perhitungan memakai harga beli efektif `entry × (1 + slippage) × (1 + fee beli)` dan harga stop efektif `stop × (1 - slippage) × (1 - fee jual)`. Lot maksimum adalah nilai terendah dari batas anggaran risiko (`ekuitas × fraksi risiko`), kas, anggaran alokasi (`ekuitas × fraksi alokasi`), dan jumlah saham likuid yang dimasukkan, masing-masing dibulatkan ke bawah dalam satuan lot. Nilai tampil dua desimal. Estimasi belum memperhitungkan posisi yang sudah ada, total paparan, konsentrasi sektor, perubahan harga pasar, gap, partial fill, atau biaya lain; hasilnya tidak menjamin batas kerugian aktual dan tidak membuat order.
 
@@ -129,7 +144,7 @@ Pada halaman Data Saham, tombol Indikator menghitung SMA 5/20/50/200, EMA 9/21/5
 
 ## Paper trading (simulasi)
 
-Menu Paper Trading terpisah dari portofolio manual dan tidak terhubung broker. Pengguna membuat akun dengan kas virtual dan mengatur fee, slippage, batas risiko per transaksi, batas total risiko, alokasi per saham, lot, dan jumlah posisi. Nilai default adalah ilustrasi, bukan tarif broker atau aturan bursa yang diverifikasi. Pengaturan akun belum dapat diubah setelah dibuat.
+Menu Latihan Trading (Paper Trading) terpisah dari portofolio manual dan tidak terhubung broker. Pengguna membuat akun dengan kas virtual dan mengatur fee, slippage, batas risiko per transaksi, batas total risiko, alokasi per saham, lot, dan jumlah posisi. Nilai default adalah ilustrasi, bukan tarif broker atau aturan bursa yang diverifikasi. Pengaturan akun belum dapat diubah setelah dibuat.
 
 Harga referensi dan batas jumlah saham likuid dimasukkan manual oleh pengguna, bukan harga bursa. Fill beli disimulasikan pada `harga × (1 + slippage)` dan jual pada `harga × (1 - slippage)`, dibulatkan 2 desimal; fee dihitung atas nilai fill dan dibulatkan 2 desimal. Beli mensyaratkan stop di bawah harga referensi dan melewati pemeriksaan deterministik lot, likuiditas input, kas, jumlah posisi, alokasi, risiko transaksi, dan risiko seluruh posisi terbuka. Risiko stop memakai harga stop setelah slippage dan fee jual. Sebagai pendekatan, ekuitas dihitung dari kas ditambah biaya perolehan posisi, bukan valuasi pasar. Batas likuiditas dan harga tidak diverifikasi otomatis. Stop hanya parameter estimasi: tidak ada eksekusi stop otomatis dan gap dapat menyebabkan kerugian berbeda dari estimasi.
 
@@ -286,7 +301,7 @@ Impor laporan fundamental melalui `scripts.importers.import_fundamentals` menduk
 
 Backend menyediakan parser read-only untuk instance XBRL XML lokal melalui `scripts.xbrl.parse_xbrl`. Parser mempertahankan QName konsep, context/periode, dimensi, unit, nilai mentah, decimals/precision, hash file, dan provenance filing. Parser tidak mengunduh dokumen, tidak menulis database, tidak melakukan mapping akun, dan tidak menghasilkan metrik fundamental atau sinyal transaksi. Panduan penggunaan, batasan, dan rancangan migrasi ada di [docs/XBRL_INGESTION.md](docs/XBRL_INGESTION.md).
 
-Migrasi draft `023_xbrl_ingestion` menyiapkan tabel dokumen dan fakta mentah. **Migrasi belum dijalankan**; periksa revision database dan backup terlebih dahulu. Hasil parser tetap berstatus `parsed_unmapped` sampai mapping taxonomy versi/entry point direview.
+Migration `023_xbrl_ingestion` menyiapkan tabel dokumen dan fakta mentah. Audit lokal 29 November 2026 pada revision037 memastikan kedua tabel sudah ada, kosong, dan belum dipakai runtime. Draft penghapusannya menunggu persetujuan; lihat [rencana penyederhanaan DB](docs/DB_SIMPLIFICATION_PLAN_2026-11-29.md). Hasil parser tetap berstatus `parsed_unmapped` sampai mapping taxonomy versi/entry point direview.
 
 
 ## Katalog taxonomy XBRL
@@ -382,3 +397,51 @@ Backtest mendukung SMA 5/20 crossover, EMA 9/21 crossover, dan RSI 14 mean-rever
 
 
 Portfolio Intelligence mendukung pencatatan dividen tunai manual dan sector allocation dari klasifikasi IDX-IC yang disetujui reviewer. Registry sektor tidak diisi otomatis; simbol tanpa evidence approved tetap unclassified. Migrasi 024–025 ditambahkan tetapi belum dijalankan. Lihat [docs/PORTFOLIO_INTELLIGENCE.md](docs/PORTFOLIO_INTELLIGENCE.md).
+
+
+## Kebijakan sumber aktif (28 November 2026)
+
+Saham hanya menggunakan impor BEI EOD. API.co.id dihentikan; Yahoo/yfinance hanya untuk IHSG `^JKSE`. Contoh sinkronisasi saham provider pada bagian lama dokumen merupakan jalur yang sudah dinonaktifkan. Database lokal telah menerapkan revision `035_bei_source_policy`; periksa revision aktual sebelum migrasi pada instalasi lain. Backup dan cleanup terpilih diperlukan sebelum 035, bukan penghapusan seluruh database. Screener BEI tersedia tanpa data provider tambahan; rumus dan kontrak pada `docs/bei-eod-summary.md`. Engine backtest lama belum disesuaikan dan form simulasi baru ditunda; riwayat dan ledger tetap dipertahankan.
+
+
+Pada form Latihan Trading, persentase diisi sebagai persen (1 berarti 1%), bukan fraksi API. Jumlah transaksi diisi dalam lot dan dikonversi mengikuti saham per lot akun. Saldo dan harga menerima desimal titik/koma tanpa pemisah ribuan. Pengaturan lanjutan tersedia saat membuat akun; nilainya belum dapat diubah sesudah akun dibuat. Kalkulator Risiko tetap memakai menu /risk.
+
+
+Market Intelligence BEI kini menyimpan satu hasil terbaru per saham/sumber pada market_signal_current (migrasi 036). Tombol Hitung analisis BEI memperbarui hasil maksimal sekali per hari WIB; Perbarui hanya membaca hasil. Histori harga tetap disimpan untuk indikator. Tabel market_signal lama dipertahankan sebagai arsip; snapshot BEI harian baru tidak ditambahkan ke sana. Menu memakai query latest=true; parameter tanggal pada API lama tetap didukung untuk arsip. Database lokal telah mencapai revision 036_current_market_signal.
+
+
+Database lokal kini mencapai revision 037_shared_bei_history. View biasa bei_price_history memusatkan pembacaan histori BEI tanpa menyalin data; query terparameter bersama berada di app/modules/market/bei_queries.py. Constraint unik saham/tanggal/sumber mencegah duplikasi. Histori harga tetap relational, hasil analisis BEI tetap satu baris terkini per saham/sumber, dan API mengirim JSON sesuai filter. Audit storage pada docs/DB_STORAGE_AUDIT_2026-11-29.json; tidak ada penghapusan histori atau data pengguna pada perubahan ini.
+
+
+Formula query pasar bersama diperluas melalui migration `039_shared_formulas`: histori/tanggal BEI, Screener, universe, coverage dan breadth memakai executor yang sama dengan sinyal. Sepuluh kontrak tetap ada di `app/db/formula_contracts.py`; SQL runtime dibaca dari tabel `formula`. Cakupan dan batas hasil: [docs/FORMULA.md](docs/FORMULA.md). Catatan revision sebelumnya di atas adalah riwayat penerapan; status database aktual perlu diperiksa pada lingkungan tujuan.
+
+
+Cleanup lokal terbaru: revision `040_remove_unused_xbrl` menghapus hanya dua tabel XBRL kosong yang tidak dipakai runtime setelah backup dan pemeriksaan dependensi. Database menjadi42 tabel; histori, sinyal, fundamental aktif dan ledger dipertahankan. Parser XBRL berbasis file tetap tersedia. Bukti dan rollback: [docs/DB_SIMPLIFICATION_PLAN_2026-11-29.md](docs/DB_SIMPLIFICATION_PLAN_2026-11-29.md).
+
+
+Status database lokal terbaru: `041_unified_market_signal`,41 tabel. Current dan arsip sinyal disimpan bersama di `market_signal` dengan is_current serta unique index parsial. Seluruh2835 baris sinyal dipertahankan; `market_signal_current` sudah dihapus. SQL runtime tetap di tabel `formula` tersendiri. Catatan revision036-040 di atas adalah riwayat, bukan schema terkini.
+
+
+Pengujian integrasi penggabungan sinyal (hanya schema backup pra-041, dengan
+data sintetis):
+
+```powershell
+.\.venv\Scripts\python.exe -m scripts.database.run_signal_merge_tests --schema-backup data/backups/before_signal_merge_20261129T034813Z.dump
+```
+
+Runner membuat database acak `codex_signal_*_test`, memulihkan schema saja,
+menanam fixture sintetis, menjalankan test migrasi/formula/upsert/concurrency,
+lalu menghapus database sementara dalam finally. Memerlukan izin CREATEDB dan
+pg_restore PostgreSQL15 lokal; tidak menyalin data personal atau mengubah `.env`.
+
+
+Berita aktif29November2026: RSS CNBC Market/CNN Ekonomi (izin dikonfirmasi pengguna),200headline awal tersimpan. config/news_sources.json mengelola feed. Jalankan `.\.venv\Scripts\python.exe -m scripts.news.news_worker --once --skip-gdelt` untuk satu siklus RSS; tanpa --once menjadi worker15menit. Belum ada task background yang diaktifkan. GDELT pelengkap sedang gagal/terbatasHTTP429. Panduan dan bukti: docs/news-source-catalog.md dan docs/NEWS_INGESTION_2026-11-29.json. Sentimen/tagging judul bersifat heuristik, tidak menjadi pemicu order otomatis.
+
+
+Pengelola dapat memakai tombol **Ambil berita terbaru** di menu Berita untuk sinkronisasi RSS manual (news.view + role.manage, Origin diperiksa). Maksimal satu percobaan per5menit seluruh aplikasi; bukan satu kali perhari. **Perbarui** hanya membaca berita tersimpan. Endpoint/prosedur: docs/news-source-catalog.md.
+
+
+Berita kini disaring untuk konteks pasar melalui config/news_relevance.json. Promo retail tersisih saat penyimpanan dan saat membaca arsip, sebelum pagination. Migration terbaru042_news_relevance menambah2formula berita (total12), tanpa tabel baru; database tetap41tabel. Detail/batas heuristik: docs/news-source-catalog.md.
+
+
+Kalender kini mendukung pengambilan otomatis RDG dari halaman resmiBI lewat tombol **Ambil jadwal terbaru** (pengelola), default sekali/jam global. Tidak memerlukanCSV untuk sumberBI ini. Migration043_calendar_automatic mendukung jadwaldate-only tanpa jam palsu;24hariRDG2026 sudah terisi. BPSbelumterhubung. Kontrakpresisiwaktu/operasi/rollback: [docs/CALENDAR_AUTOMATIC.md](docs/CALENDAR_AUTOMATIC.md). Database tetap41tabel,formula13definisi.

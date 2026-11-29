@@ -1,6 +1,8 @@
 """Penyimpanan berita dan pembatasan frekuensi sinkronisasi."""
 from sqlalchemy import text
 from app.db.connection import get_engine
+from app.db.formula import execute_formula
+from .relevance import policy_parameters, relevant_articles
 
 def claim_sync():
     # UPSERT atomik membatasi satu percobaan tiap 30 detik untuk seluruh proses.
@@ -11,7 +13,7 @@ def claim_sync():
 def store_articles(articles):
     with get_engine().begin() as connection:
         count = 0
-        for article in articles:
+        for article in relevant_articles(articles):
             result = connection.execute(text("""INSERT INTO news_article(url,title,publisher,language,source_country,provider,source_seen_at) VALUES (:url,:title,:publisher,:language,:source_country,'gdelt',:source_seen_at) ON CONFLICT(url) DO NOTHING"""), article)
             count += result.rowcount
         connection.execute(text("UPDATE provider_sync SET status='ok',last_success=now() WHERE provider='gdelt'"))
@@ -24,7 +26,7 @@ def mark_failure():
 def list_articles(limit, offset):
     from app.modules.news.intelligence import enrich_headlines
     with get_engine().connect() as connection:
-        rows = connection.execute(text("SELECT id,url,title,publisher,language,source_country,provider,source_seen_at,fetched_at FROM news_article ORDER BY source_seen_at DESC,id DESC LIMIT :limit OFFSET :offset"), {'limit': limit, 'offset': offset}).mappings().all()
+        rows = execute_formula(connection, 'news.articles', policy_parameters(), limit=limit, offset=offset)
         issuers = connection.execute(text("""SELECT u.symbol,u.issuer_name,c.sector_code,c.sector_name
             FROM idx_issuer_universe u
             LEFT JOIN LATERAL (
@@ -54,13 +56,7 @@ def load_market_news_contexts(symbols, as_of, lookback_days=7, available_by=None
     start_at = datetime.combine(as_of - timedelta(days=days - 1), time.min, tzinfo=wib).astimezone(timezone.utc)
     cutoff = available_by or datetime.combine(as_of, time(20, 45), tzinfo=wib).astimezone(timezone.utc)
     with get_engine().connect() as connection:
-        articles = connection.execute(text("""SELECT id,url,title,publisher,language,source_country,provider,
-            source_seen_at,fetched_at FROM news_article
-            WHERE source_seen_at >= :start_at
-              AND source_seen_at <= :cutoff
-              AND fetched_at <= :cutoff
-            ORDER BY source_seen_at DESC,id DESC LIMIT 5000"""),
-            {"start_at": start_at, "cutoff": cutoff}).mappings().all()
+        articles = execute_formula(connection, 'news.market-context', {**policy_parameters(), 'start_at': start_at, 'cutoff': cutoff}, limit=5000)
         issuers = connection.execute(text("""SELECT u.symbol,u.issuer_name,c.sector_code,c.sector_name
             FROM idx_issuer_universe u
             LEFT JOIN LATERAL (

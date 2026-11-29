@@ -1,0 +1,21 @@
+{
+  "sources": [
+    {
+      "provider": "rss.www-cnbcindonesia-com.fdc1d690",
+      "articles": 100
+    },
+    {
+      "provider": "rss.www-cnnindonesia-com.fde883ef",
+      "articles": 100
+    }
+  ],
+  "first_page_rows": 20,
+  "missing_timestamps": 0,
+  "rss_repeat_inserted": 0,
+  "gdelt": "live request failed; later HTTP429 observed",
+  "scheduled_worker_started": false,
+  "backend_unit_passed": 11,
+  "backend_db_permission_test": "deselected; no isolated news DB configured",
+  "frontend_tests_passed": 62,
+  "authorization": "User confirmed RSS usage permission in conversation on 2026-11-29"
+}

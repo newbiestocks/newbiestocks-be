@@ -1,0 +1,1152 @@
+{
+  "revision": "037_shared_bei_history",
+  "method": "Read-only counts, runtime app/scripts references, incoming and outgoing constraints. Empty does not imply unused.",
+  "tables": [
+    {
+      "table": "alembic_version",
+      "rows": 1,
+      "runtime_references": [],
+      "constraints": [
+        {
+          "conname": "alembic_version_pkc",
+          "definition": "PRIMARY KEY (version_num)"
+        }
+      ]
+    },
+    {
+      "table": "auth_attempt",
+      "rows": 1,
+      "runtime_references": [
+        "app/modules/auth/repository.py",
+        "app/modules/auth/service.py"
+      ],
+      "constraints": [
+        {
+          "conname": "auth_attempt_pkey",
+          "definition": "PRIMARY KEY (client_hash)"
+        }
+      ]
+    },
+    {
+      "table": "backtest_run",
+      "rows": 0,
+      "runtime_references": [
+        "app/modules/backtest/repository.py",
+        "app/modules/backtest/service.py"
+      ],
+      "constraints": [
+        {
+          "conname": "backtest_run_pkey",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "conname": "uq_backtest_request",
+          "definition": "UNIQUE (user_id, request_id)"
+        },
+        {
+          "conname": "backtest_run_user_id_fkey",
+          "definition": "FOREIGN KEY (user_id) REFERENCES mst_user(id) ON DELETE RESTRICT"
+        }
+      ]
+    },
+    {
+      "table": "bei_eod_summary",
+      "rows": 209184,
+      "runtime_references": [
+        "app/modules/market/bei_eod_repository.py",
+        "app/modules/system/repository.py",
+        "scripts/database/cleanup_retired_sources.py",
+        "scripts/market/backfill_bei_open.py",
+        "scripts/market/import_bei_eod_summary.py"
+      ],
+      "constraints": [
+        {
+          "conname": "ck_bei_eod_summary_symbol",
+          "definition": "CHECK (((symbol)::text ~ '^[A-Z0-9.^-]{1,16}$'::text))"
+        },
+        {
+          "conname": "ck_bei_eod_summary_high_nonnegative",
+          "definition": "CHECK (((high_price IS NULL) OR (high_price >= (0)::numeric)))"
+        },
+        {
+          "conname": "ck_bei_eod_summary_low_nonnegative",
+          "definition": "CHECK (((low_price IS NULL) OR (low_price >= (0)::numeric)))"
+        },
+        {
+          "conname": "ck_bei_eod_summary_close_nonnegative",
+          "definition": "CHECK (((close_price IS NULL) OR (close_price >= (0)::numeric)))"
+        },
+        {
+          "conname": "ck_bei_eod_summary_volume_nonnegative",
+          "definition": "CHECK (((volume IS NULL) OR (volume >= (0)::numeric)))"
+        },
+        {
+          "conname": "ck_bei_eod_summary_value_nonnegative",
+          "definition": "CHECK (((transaction_value IS NULL) OR (transaction_value >= (0)::numeric)))"
+        },
+        {
+          "conname": "ck_bei_eod_summary_frequency_nonnegative",
+          "definition": "CHECK (((frequency IS NULL) OR (frequency >= 0)))"
+        },
+        {
+          "conname": "bei_eod_summary_pkey",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "conname": "uq_bei_eod_summary_symbol_date_source",
+          "definition": "UNIQUE (symbol, market_date, source)"
+        },
+        {
+          "conname": "ck_bei_eod_summary_open_positive",
+          "definition": "CHECK (((open_price IS NULL) OR (open_price > (0)::numeric)))"
+        }
+      ]
+    },
+    {
+      "table": "calendar_event",
+      "rows": 0,
+      "runtime_references": [
+        "app/modules/calendar/repository.py",
+        "app/modules/system/repository.py",
+        "scripts/importers/import_calendar.py"
+      ],
+      "constraints": [
+        {
+          "conname": "ck_calendar_importance",
+          "definition": "CHECK (((importance)::text = ANY ((ARRAY['low'::character varying, 'medium'::character varying, 'high'::character varying])::text[])))"
+        },
+        {
+          "conname": "calendar_event_pkey",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "conname": "uq_calendar_source_event",
+          "definition": "UNIQUE (source_url, scheduled_at, title)"
+        }
+      ]
+    },
+    {
+      "table": "cfg_role_permission",
+      "rows": 55,
+      "runtime_references": [
+        "app/modules/admin/repository.py",
+        "app/modules/auth/repository.py"
+      ],
+      "constraints": [
+        {
+          "conname": "cfg_role_permission_pkey",
+          "definition": "PRIMARY KEY (role_id, permission_id)"
+        },
+        {
+          "conname": "cfg_role_permission_role_id_fkey",
+          "definition": "FOREIGN KEY (role_id) REFERENCES mst_role(id) ON DELETE CASCADE"
+        },
+        {
+          "conname": "cfg_role_permission_permission_id_fkey",
+          "definition": "FOREIGN KEY (permission_id) REFERENCES mst_permission(id) ON DELETE CASCADE"
+        }
+      ]
+    },
+    {
+      "table": "cfg_user_role",
+      "rows": 4,
+      "runtime_references": [
+        "app/modules/admin/repository.py",
+        "app/modules/auth/repository.py"
+      ],
+      "constraints": [
+        {
+          "conname": "cfg_user_role_pkey",
+          "definition": "PRIMARY KEY (user_id, role_id)"
+        },
+        {
+          "conname": "cfg_user_role_user_id_fkey",
+          "definition": "FOREIGN KEY (user_id) REFERENCES mst_user(id) ON DELETE CASCADE"
+        },
+        {
+          "conname": "cfg_user_role_role_id_fkey",
+          "definition": "FOREIGN KEY (role_id) REFERENCES mst_role(id) ON DELETE CASCADE"
+        }
+      ]
+    },
+    {
+      "table": "idx_issuer_universe",
+      "rows": 945,
+      "runtime_references": [
+        "app/modules/market/intelligence.py",
+        "app/modules/market/repository.py",
+        "app/modules/news/repository.py",
+        "scripts/market/run_provider_batch.py",
+        "scripts/market/sync_free_universe.py"
+      ],
+      "constraints": [
+        {
+          "conname": "ck_idx_issuer_universe_symbol",
+          "definition": "CHECK (((symbol)::text ~ '^[A-Z0-9.^-]{1,16}$'::text))"
+        },
+        {
+          "conname": "idx_issuer_universe_pkey",
+          "definition": "PRIMARY KEY (symbol)"
+        },
+        {
+          "conname": "ck_idx_issuer_listed_shares_nonnegative",
+          "definition": "CHECK (((listed_shares IS NULL) OR (listed_shares >= (0)::numeric)))"
+        }
+      ]
+    },
+    {
+      "table": "issuer_classification",
+      "rows": 0,
+      "runtime_references": [
+        "app/modules/admin/repository.py",
+        "app/modules/market/intelligence.py",
+        "app/modules/news/repository.py",
+        "app/modules/portfolio/repository.py",
+        "scripts/importers/import_issuer_classifications.py"
+      ],
+      "constraints": [
+        {
+          "conname": "ck_issuer_classification_effective_period",
+          "definition": "CHECK (((effective_to IS NULL) OR (effective_to >= effective_from)))"
+        },
+        {
+          "conname": "ck_issuer_classification_https",
+          "definition": "CHECK (((source_url)::text ~~ 'https://%'::text))"
+        },
+        {
+          "conname": "ck_issuer_classification_symbol",
+          "definition": "CHECK (((symbol)::text ~ '^[A-Z0-9.^-]{1,16}$'::text))"
+        },
+        {
+          "conname": "ck_issuer_classification_system",
+          "definition": "CHECK (((classification_system)::text = 'IDX-IC'::text))"
+        },
+        {
+          "conname": "ck_issuer_classification_sector",
+          "definition": "CHECK (((length(TRIM(BOTH FROM sector_code)) > 0) AND (length(TRIM(BOTH FROM sector_name)) > 0)))"
+        },
+        {
+          "conname": "ck_issuer_classification_evidence",
+          "definition": "CHECK ((length(TRIM(BOTH FROM evidence_ref)) > 0))"
+        },
+        {
+          "conname": "ck_issuer_classification_availability",
+          "definition": "CHECK (((source_published_at IS NULL) OR (source_published_at <= available_at)))"
+        },
+        {
+          "conname": "ck_issuer_classification_review_status",
+          "definition": "CHECK (((review_status)::text = ANY ((ARRAY['pending'::character varying, 'approved'::character varying, 'rejected'::character varying])::text[])))"
+        },
+        {
+          "conname": "ck_issuer_classification_review_evidence",
+          "definition": "CHECK (((((review_status)::text = 'pending'::text) AND (reviewer_id IS NULL) AND (reviewed_at IS NULL)) OR (((review_status)::text = ANY ((ARRAY['approved'::character varying, 'rejected'::character varying])::text[])) AND (reviewer_id IS NOT NULL) AND (reviewed_at IS NOT NULL) AND (reviewed_at >= available_at))))"
+        },
+        {
+          "conname": "issuer_classification_pkey",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "conname": "uq_issuer_classification_evidence",
+          "definition": "UNIQUE (symbol, classification_system, effective_from, source_url)"
+        },
+        {
+          "conname": "issuer_classification_reviewer_id_fkey",
+          "definition": "FOREIGN KEY (reviewer_id) REFERENCES mst_user(id) ON DELETE RESTRICT"
+        }
+      ]
+    },
+    {
+      "table": "market_close",
+      "rows": 241,
+      "runtime_references": [
+        "app/modules/backtest/repository.py",
+        "app/modules/market/intelligence.py",
+        "app/modules/market/position_trailing.py",
+        "app/modules/market/repository.py",
+        "app/modules/models/repository.py",
+        "app/modules/portfolio/repository.py",
+        "scripts/database/cleanup_retired_sources.py",
+        "scripts/market/import_bei_eod_summary.py",
+        "scripts/market/import_market.py",
+        "scripts/market/refresh_market_indicators.py",
+        "scripts/market/sync_free_universe.py",
+        "scripts/market/sync_market.py",
+        "scripts/research/calculate_fundamental_metrics.py"
+      ],
+      "constraints": [
+        {
+          "conname": "ck_market_close_positive",
+          "definition": "CHECK ((close_price > (0)::numeric))"
+        },
+        {
+          "conname": "market_close_pkey",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "conname": "uq_market_close_source",
+          "definition": "UNIQUE (symbol, market_date, source)"
+        },
+        {
+          "conname": "ck_market_close_ohlc_complete",
+          "definition": "CHECK ((((open_price IS NULL) AND (high_price IS NULL) AND (low_price IS NULL)) OR ((open_price IS NOT NULL) AND (high_price IS NOT NULL) AND (low_price IS NOT NULL))))"
+        },
+        {
+          "conname": "ck_market_close_ohlc_range",
+          "definition": "CHECK ((((high_price IS NULL) AND (low_price IS NULL)) OR ((open_price > (0)::numeric) AND (high_price > (0)::numeric) AND (low_price > (0)::numeric) AND (high_price >= low_price) AND (high_price >= close_price) AND (low_price <= close_price) AND (high_price >= open_price) AND (low_price <= open_price))))"
+        },
+        {
+          "conname": "ck_market_close_volume_nonnegative",
+          "definition": "CHECK (((volume IS NULL) OR (volume >= (0)::numeric)))"
+        },
+        {
+          "conname": "ck_market_close_ihsg_only",
+          "definition": "CHECK ((((source)::text = 'yahoo.finance'::text) AND ((symbol)::text = '^JKSE'::text)))"
+        }
+      ]
+    },
+    {
+      "table": "market_indicator",
+      "rows": 0,
+      "runtime_references": [
+        "app/modules/market/intelligence.py",
+        "app/modules/market/repository.py",
+        "scripts/database/cleanup_retired_sources.py"
+      ],
+      "constraints": [
+        {
+          "conname": "ck_market_indicator_observations",
+          "definition": "CHECK ((observations > 0))"
+        },
+        {
+          "conname": "market_indicator_pkey",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "conname": "uq_market_indicator_symbol_source",
+          "definition": "UNIQUE (symbol, source)"
+        }
+      ]
+    },
+    {
+      "table": "market_signal",
+      "rows": 1890,
+      "runtime_references": [
+        "app/modules/market/intelligence.py"
+      ],
+      "constraints": [
+        {
+          "conname": "ck_market_signal_type",
+          "definition": "CHECK (((signal)::text = ANY ((ARRAY['BUY'::character varying, 'HOLD'::character varying, 'SELL'::character varying, 'NO SIGNAL'::character varying])::text[])))"
+        },
+        {
+          "conname": "ck_market_signal_score",
+          "definition": "CHECK (((score IS NULL) OR ((score >= (0)::numeric) AND (score <= (100)::numeric))))"
+        },
+        {
+          "conname": "ck_market_signal_confidence",
+          "definition": "CHECK (((confidence IS NULL) OR ((confidence >= (0)::numeric) AND (confidence <= (100)::numeric))))"
+        },
+        {
+          "conname": "ck_market_signal_data_status",
+          "definition": "CHECK (((data_status)::text = ANY ((ARRAY['validated'::character varying, 'insufficient_data'::character varying, 'stale'::character varying, 'invalid'::character varying])::text[])))"
+        },
+        {
+          "conname": "ck_market_signal_symbol",
+          "definition": "CHECK (((symbol)::text ~ '^[A-Z0-9.^-]{1,16}$'::text))"
+        },
+        {
+          "conname": "market_signal_pkey",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "conname": "uq_market_signal_daily_source",
+          "definition": "UNIQUE (symbol, signal_date, source)"
+        }
+      ]
+    },
+    {
+      "table": "market_signal_current",
+      "rows": 945,
+      "runtime_references": [
+        "app/modules/market/intelligence.py",
+        "app/modules/market/intelligence_publication.py"
+      ],
+      "constraints": [
+        {
+          "conname": "ck_market_signal_confidence",
+          "definition": "CHECK (((confidence IS NULL) OR ((confidence >= (0)::numeric) AND (confidence <= (100)::numeric))))"
+        },
+        {
+          "conname": "ck_market_signal_data_status",
+          "definition": "CHECK (((data_status)::text = ANY ((ARRAY['validated'::character varying, 'insufficient_data'::character varying, 'stale'::character varying, 'invalid'::character varying])::text[])))"
+        },
+        {
+          "conname": "ck_market_signal_score",
+          "definition": "CHECK (((score IS NULL) OR ((score >= (0)::numeric) AND (score <= (100)::numeric))))"
+        },
+        {
+          "conname": "ck_market_signal_symbol",
+          "definition": "CHECK (((symbol)::text ~ '^[A-Z0-9.^-]{1,16}$'::text))"
+        },
+        {
+          "conname": "ck_market_signal_type",
+          "definition": "CHECK (((signal)::text = ANY ((ARRAY['BUY'::character varying, 'HOLD'::character varying, 'SELL'::character varying, 'NO SIGNAL'::character varying])::text[])))"
+        },
+        {
+          "conname": "market_signal_current_pkey",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "conname": "uq_market_signal_current_symbol_source",
+          "definition": "UNIQUE (symbol, source)"
+        }
+      ]
+    },
+    {
+      "table": "market_sync_checkpoint",
+      "rows": 0,
+      "runtime_references": [
+        "scripts/database/cleanup_retired_sources.py",
+        "scripts/market/sync_market.py"
+      ],
+      "constraints": [
+        {
+          "conname": "ck_market_sync_checkpoint_symbol",
+          "definition": "CHECK (((symbol)::text ~ '^[A-Z0-9.^-]{1,16}$'::text))"
+        },
+        {
+          "conname": "ck_market_sync_checkpoint_cursor_nonempty",
+          "definition": "CHECK ((length(next_cursor) > 0))"
+        },
+        {
+          "conname": "ck_market_sync_checkpoint_recheck_days",
+          "definition": "CHECK (((recheck_days IS NULL) OR ((recheck_days >= 0) AND (recheck_days <= 30))))"
+        },
+        {
+          "conname": "pk_market_sync_checkpoint",
+          "definition": "PRIMARY KEY (provider, symbol)"
+        }
+      ]
+    },
+    {
+      "table": "model_registry",
+      "rows": 0,
+      "runtime_references": [
+        "app/modules/models/repository.py"
+      ],
+      "constraints": [
+        {
+          "conname": "model_registry_pkey",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "conname": "model_registry_version_key",
+          "definition": "UNIQUE (version)"
+        }
+      ]
+    },
+    {
+      "table": "mst_permission",
+      "rows": 18,
+      "runtime_references": [
+        "app/modules/admin/repository.py",
+        "app/modules/auth/repository.py"
+      ],
+      "constraints": [
+        {
+          "conname": "mst_permission_pkey",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "conname": "mst_permission_code_key",
+          "definition": "UNIQUE (code)"
+        },
+        {
+          "conname": "cfg_role_permission_permission_id_fkey",
+          "definition": "FOREIGN KEY (permission_id) REFERENCES mst_permission(id) ON DELETE CASCADE"
+        }
+      ]
+    },
+    {
+      "table": "mst_role",
+      "rows": 4,
+      "runtime_references": [
+        "app/modules/admin/repository.py",
+        "app/modules/auth/repository.py"
+      ],
+      "constraints": [
+        {
+          "conname": "mst_role_pkey",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "conname": "mst_role_code_key",
+          "definition": "UNIQUE (code)"
+        },
+        {
+          "conname": "cfg_role_permission_role_id_fkey",
+          "definition": "FOREIGN KEY (role_id) REFERENCES mst_role(id) ON DELETE CASCADE"
+        },
+        {
+          "conname": "cfg_user_role_role_id_fkey",
+          "definition": "FOREIGN KEY (role_id) REFERENCES mst_role(id) ON DELETE CASCADE"
+        }
+      ]
+    },
+    {
+      "table": "mst_user",
+      "rows": 1,
+      "runtime_references": [
+        "app/modules/admin/repository.py",
+        "app/modules/auth/repository.py",
+        "app/modules/settings/repository.py"
+      ],
+      "constraints": [
+        {
+          "conname": "mst_user_pkey",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "conname": "mst_user_email_key",
+          "definition": "UNIQUE (email)"
+        },
+        {
+          "conname": "trx_user_session_user_id_fkey",
+          "definition": "FOREIGN KEY (user_id) REFERENCES mst_user(id) ON DELETE CASCADE"
+        },
+        {
+          "conname": "cfg_user_role_user_id_fkey",
+          "definition": "FOREIGN KEY (user_id) REFERENCES mst_user(id) ON DELETE CASCADE"
+        },
+        {
+          "conname": "trx_user_favorite_user_id_fkey",
+          "definition": "FOREIGN KEY (user_id) REFERENCES mst_user(id) ON DELETE CASCADE"
+        },
+        {
+          "conname": "portfolio_user_id_fkey",
+          "definition": "FOREIGN KEY (user_id) REFERENCES mst_user(id) ON DELETE RESTRICT"
+        },
+        {
+          "conname": "notification_user_id_fkey",
+          "definition": "FOREIGN KEY (user_id) REFERENCES mst_user(id) ON DELETE CASCADE"
+        },
+        {
+          "conname": "paper_account_user_id_fkey",
+          "definition": "FOREIGN KEY (user_id) REFERENCES mst_user(id) ON DELETE RESTRICT"
+        },
+        {
+          "conname": "role_audit_actor_id_fkey",
+          "definition": "FOREIGN KEY (actor_id) REFERENCES mst_user(id) ON DELETE SET NULL"
+        },
+        {
+          "conname": "role_audit_target_id_fkey",
+          "definition": "FOREIGN KEY (target_id) REFERENCES mst_user(id) ON DELETE SET NULL"
+        },
+        {
+          "conname": "backtest_run_user_id_fkey",
+          "definition": "FOREIGN KEY (user_id) REFERENCES mst_user(id) ON DELETE RESTRICT"
+        },
+        {
+          "conname": "notification_setting_user_id_fkey",
+          "definition": "FOREIGN KEY (user_id) REFERENCES mst_user(id) ON DELETE CASCADE"
+        },
+        {
+          "conname": "notification_setting_audit_user_id_fkey",
+          "definition": "FOREIGN KEY (user_id) REFERENCES mst_user(id) ON DELETE CASCADE"
+        },
+        {
+          "conname": "user_setting_user_id_fkey",
+          "definition": "FOREIGN KEY (user_id) REFERENCES mst_user(id) ON DELETE CASCADE"
+        },
+        {
+          "conname": "user_setting_audit_user_id_fkey",
+          "definition": "FOREIGN KEY (user_id) REFERENCES mst_user(id) ON DELETE CASCADE"
+        },
+        {
+          "conname": "portfolio_audit_actor_id_fkey",
+          "definition": "FOREIGN KEY (actor_id) REFERENCES mst_user(id) ON DELETE SET NULL"
+        },
+        {
+          "conname": "user_source_preference_user_id_fkey",
+          "definition": "FOREIGN KEY (user_id) REFERENCES mst_user(id) ON DELETE CASCADE"
+        },
+        {
+          "conname": "issuer_classification_reviewer_id_fkey",
+          "definition": "FOREIGN KEY (reviewer_id) REFERENCES mst_user(id) ON DELETE RESTRICT"
+        }
+      ]
+    },
+    {
+      "table": "news_article",
+      "rows": 0,
+      "runtime_references": [
+        "app/modules/news/repository.py",
+        "scripts/news/sync_rss.py"
+      ],
+      "constraints": [
+        {
+          "conname": "news_article_pkey",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "conname": "news_article_url_key",
+          "definition": "UNIQUE (url)"
+        }
+      ]
+    },
+    {
+      "table": "notification",
+      "rows": 0,
+      "runtime_references": [
+        "app/main.py",
+        "app/modules/notification/repository.py",
+        "app/modules/notification/route.py",
+        "app/modules/notification/service.py",
+        "app/modules/paper/repository.py",
+        "app/modules/portfolio/repository.py"
+      ],
+      "constraints": [
+        {
+          "conname": "notification_pkey",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "conname": "notification_user_id_fkey",
+          "definition": "FOREIGN KEY (user_id) REFERENCES mst_user(id) ON DELETE CASCADE"
+        }
+      ]
+    },
+    {
+      "table": "notification_setting",
+      "rows": 0,
+      "runtime_references": [
+        "app/modules/notification/repository.py",
+        "app/modules/paper/repository.py",
+        "app/modules/portfolio/repository.py"
+      ],
+      "constraints": [
+        {
+          "conname": "notification_setting_pkey",
+          "definition": "PRIMARY KEY (user_id)"
+        },
+        {
+          "conname": "notification_setting_user_id_fkey",
+          "definition": "FOREIGN KEY (user_id) REFERENCES mst_user(id) ON DELETE CASCADE"
+        }
+      ]
+    },
+    {
+      "table": "notification_setting_audit",
+      "rows": 0,
+      "runtime_references": [
+        "app/modules/notification/repository.py"
+      ],
+      "constraints": [
+        {
+          "conname": "notification_setting_audit_pkey",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "conname": "notification_setting_audit_user_id_fkey",
+          "definition": "FOREIGN KEY (user_id) REFERENCES mst_user(id) ON DELETE CASCADE"
+        }
+      ]
+    },
+    {
+      "table": "paper_account",
+      "rows": 1,
+      "runtime_references": [
+        "app/modules/paper/repository.py"
+      ],
+      "constraints": [
+        {
+          "conname": "ck_paper_cash",
+          "definition": "CHECK (((cash >= (0)::numeric) AND (initial_cash > (0)::numeric)))"
+        },
+        {
+          "conname": "paper_account_pkey",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "conname": "paper_account_user_id_fkey",
+          "definition": "FOREIGN KEY (user_id) REFERENCES mst_user(id) ON DELETE RESTRICT"
+        },
+        {
+          "conname": "paper_position_account_id_fkey",
+          "definition": "FOREIGN KEY (account_id) REFERENCES paper_account(id) ON DELETE RESTRICT"
+        },
+        {
+          "conname": "paper_order_account_id_fkey",
+          "definition": "FOREIGN KEY (account_id) REFERENCES paper_account(id) ON DELETE RESTRICT"
+        }
+      ]
+    },
+    {
+      "table": "paper_order",
+      "rows": 1,
+      "runtime_references": [
+        "app/modules/paper/repository.py"
+      ],
+      "constraints": [
+        {
+          "conname": "ck_paper_order",
+          "definition": "CHECK ((((side)::text = ANY ((ARRAY['BUY'::character varying, 'SELL'::character varying])::text[])) AND (quantity > 0) AND (reference_price > (0)::numeric) AND (fill_price > (0)::numeric) AND (fee >= (0)::numeric)))"
+        },
+        {
+          "conname": "paper_order_pkey",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "conname": "uq_paper_request",
+          "definition": "UNIQUE (account_id, request_id)"
+        },
+        {
+          "conname": "paper_order_account_id_fkey",
+          "definition": "FOREIGN KEY (account_id) REFERENCES paper_account(id) ON DELETE RESTRICT"
+        }
+      ]
+    },
+    {
+      "table": "paper_position",
+      "rows": 1,
+      "runtime_references": [
+        "app/modules/market/position_trailing.py",
+        "app/modules/paper/repository.py"
+      ],
+      "constraints": [
+        {
+          "conname": "ck_paper_position",
+          "definition": "CHECK (((quantity >= 0) AND (cost_basis >= (0)::numeric) AND (risk_at_stop >= (0)::numeric)))"
+        },
+        {
+          "conname": "paper_position_pkey",
+          "definition": "PRIMARY KEY (account_id, symbol)"
+        },
+        {
+          "conname": "paper_position_account_id_fkey",
+          "definition": "FOREIGN KEY (account_id) REFERENCES paper_account(id) ON DELETE RESTRICT"
+        }
+      ]
+    },
+    {
+      "table": "portfolio",
+      "rows": 10,
+      "runtime_references": [
+        "app/main.py",
+        "app/modules/market/position_trailing.py",
+        "app/modules/paper/route.py",
+        "app/modules/portfolio/repository.py",
+        "app/modules/portfolio/route.py",
+        "app/modules/portfolio/wallet.py"
+      ],
+      "constraints": [
+        {
+          "conname": "ck_portfolio_cash_nonnegative",
+          "definition": "CHECK (((opening_cash >= (0)::numeric) AND (cash >= (0)::numeric)))"
+        },
+        {
+          "conname": "portfolio_pkey",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "conname": "portfolio_user_id_fkey",
+          "definition": "FOREIGN KEY (user_id) REFERENCES mst_user(id) ON DELETE RESTRICT"
+        },
+        {
+          "conname": "portfolio_position_portfolio_id_fkey",
+          "definition": "FOREIGN KEY (portfolio_id) REFERENCES portfolio(id) ON DELETE RESTRICT"
+        },
+        {
+          "conname": "portfolio_transaction_portfolio_id_fkey",
+          "definition": "FOREIGN KEY (portfolio_id) REFERENCES portfolio(id) ON DELETE RESTRICT"
+        },
+        {
+          "conname": "portfolio_cash_entry_portfolio_id_fkey",
+          "definition": "FOREIGN KEY (portfolio_id) REFERENCES portfolio(id) ON DELETE RESTRICT"
+        },
+        {
+          "conname": "portfolio_audit_portfolio_id_fkey",
+          "definition": "FOREIGN KEY (portfolio_id) REFERENCES portfolio(id) ON DELETE RESTRICT"
+        }
+      ]
+    },
+    {
+      "table": "portfolio_audit",
+      "rows": 16,
+      "runtime_references": [
+        "app/modules/portfolio/repository.py",
+        "app/modules/portfolio/wallet.py"
+      ],
+      "constraints": [
+        {
+          "conname": "portfolio_audit_pkey",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "conname": "portfolio_audit_portfolio_id_fkey",
+          "definition": "FOREIGN KEY (portfolio_id) REFERENCES portfolio(id) ON DELETE RESTRICT"
+        },
+        {
+          "conname": "portfolio_audit_actor_id_fkey",
+          "definition": "FOREIGN KEY (actor_id) REFERENCES mst_user(id) ON DELETE SET NULL"
+        }
+      ]
+    },
+    {
+      "table": "portfolio_cash_entry",
+      "rows": 16,
+      "runtime_references": [
+        "app/modules/portfolio/repository.py",
+        "app/modules/portfolio/wallet.py"
+      ],
+      "constraints": [
+        {
+          "conname": "portfolio_cash_entry_pkey",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "conname": "uq_portfolio_cash_request",
+          "definition": "UNIQUE (portfolio_id, request_id)"
+        },
+        {
+          "conname": "portfolio_cash_entry_portfolio_id_fkey",
+          "definition": "FOREIGN KEY (portfolio_id) REFERENCES portfolio(id) ON DELETE RESTRICT"
+        },
+        {
+          "conname": "portfolio_cash_entry_reversal_of_fkey",
+          "definition": "FOREIGN KEY (reversal_of) REFERENCES portfolio_cash_entry(id) ON DELETE RESTRICT"
+        },
+        {
+          "conname": "ck_portfolio_cash_reversal_reason",
+          "definition": "CHECK (((reversal_of IS NULL) OR (reversal_reason IS NOT NULL)))"
+        },
+        {
+          "conname": "ck_portfolio_cash_entry",
+          "definition": "CHECK ((((direction)::text = ANY ((ARRAY['DEPOSIT'::character varying, 'WITHDRAW'::character varying, 'DIVIDEND'::character varying])::text[])) AND (amount > (0)::numeric)))"
+        }
+      ]
+    },
+    {
+      "table": "portfolio_position",
+      "rows": 6,
+      "runtime_references": [
+        "app/modules/market/position_trailing.py",
+        "app/modules/portfolio/repository.py"
+      ],
+      "constraints": [
+        {
+          "conname": "ck_position_nonnegative",
+          "definition": "CHECK (((quantity >= 0) AND (cost_basis >= (0)::numeric)))"
+        },
+        {
+          "conname": "portfolio_position_pkey",
+          "definition": "PRIMARY KEY (portfolio_id, symbol)"
+        },
+        {
+          "conname": "portfolio_position_portfolio_id_fkey",
+          "definition": "FOREIGN KEY (portfolio_id) REFERENCES portfolio(id) ON DELETE RESTRICT"
+        }
+      ]
+    },
+    {
+      "table": "portfolio_transaction",
+      "rows": 7,
+      "runtime_references": [
+        "app/modules/portfolio/repository.py"
+      ],
+      "constraints": [
+        {
+          "conname": "ck_portfolio_trade",
+          "definition": "CHECK ((((side)::text = ANY ((ARRAY['BUY'::character varying, 'SELL'::character varying])::text[])) AND (quantity > 0) AND (price > (0)::numeric) AND (fee >= (0)::numeric)))"
+        },
+        {
+          "conname": "portfolio_transaction_pkey",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "conname": "uq_portfolio_request",
+          "definition": "UNIQUE (portfolio_id, request_id)"
+        },
+        {
+          "conname": "portfolio_transaction_portfolio_id_fkey",
+          "definition": "FOREIGN KEY (portfolio_id) REFERENCES portfolio(id) ON DELETE RESTRICT"
+        },
+        {
+          "conname": "portfolio_transaction_reversal_of_fkey",
+          "definition": "FOREIGN KEY (reversal_of) REFERENCES portfolio_transaction(id) ON DELETE RESTRICT"
+        },
+        {
+          "conname": "ck_portfolio_tx_reversal_reason",
+          "definition": "CHECK (((reversal_of IS NULL) OR (reversal_reason IS NOT NULL)))"
+        }
+      ]
+    },
+    {
+      "table": "position_trailing_history",
+      "rows": 0,
+      "runtime_references": [
+        "app/modules/market/position_trailing.py",
+        "app/modules/portfolio/repository.py"
+      ],
+      "constraints": [
+        {
+          "conname": "position_trailing_history_pkey",
+          "definition": "PRIMARY KEY (id)"
+        }
+      ]
+    },
+    {
+      "table": "position_trailing_state",
+      "rows": 0,
+      "runtime_references": [
+        "app/modules/market/position_trailing.py",
+        "app/modules/portfolio/repository.py"
+      ],
+      "constraints": [
+        {
+          "conname": "ck_trailing_kind",
+          "definition": "CHECK (((kind)::text = ANY ((ARRAY['paper'::character varying, 'portfolio'::character varying])::text[])))"
+        },
+        {
+          "conname": "position_trailing_state_pkey",
+          "definition": "PRIMARY KEY (kind, account_id, symbol)"
+        }
+      ]
+    },
+    {
+      "table": "provider_api_usage",
+      "rows": 0,
+      "runtime_references": [
+        "app/modules/market/quota.py",
+        "scripts/database/cleanup_retired_sources.py"
+      ],
+      "constraints": [
+        {
+          "conname": "ck_provider_api_usage_within_limit",
+          "definition": "CHECK ((hit_count <= hit_limit))"
+        },
+        {
+          "conname": "pk_provider_api_usage",
+          "definition": "PRIMARY KEY (provider, usage_month)"
+        },
+        {
+          "conname": "ck_provider_api_usage_count_nonnegative",
+          "definition": "CHECK ((hit_count >= 0))"
+        },
+        {
+          "conname": "ck_provider_api_usage_limit_positive",
+          "definition": "CHECK ((hit_limit > 0))"
+        }
+      ]
+    },
+    {
+      "table": "provider_sync",
+      "rows": 1,
+      "runtime_references": [
+        "app/modules/market/repository.py",
+        "app/modules/news/repository.py",
+        "app/modules/system/repository.py",
+        "scripts/database/cleanup_retired_sources.py",
+        "scripts/market/market_data_worker.py",
+        "scripts/market/sync_free_universe.py",
+        "scripts/market/sync_market.py",
+        "scripts/news/sync_rss.py"
+      ],
+      "constraints": [
+        {
+          "conname": "provider_sync_pkey",
+          "definition": "PRIMARY KEY (provider)"
+        }
+      ]
+    },
+    {
+      "table": "role_audit",
+      "rows": 2,
+      "runtime_references": [
+        "app/modules/admin/repository.py"
+      ],
+      "constraints": [
+        {
+          "conname": "role_audit_pkey",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "conname": "role_audit_actor_id_fkey",
+          "definition": "FOREIGN KEY (actor_id) REFERENCES mst_user(id) ON DELETE SET NULL"
+        },
+        {
+          "conname": "role_audit_target_id_fkey",
+          "definition": "FOREIGN KEY (target_id) REFERENCES mst_user(id) ON DELETE SET NULL"
+        }
+      ]
+    },
+    {
+      "table": "stock_fundamental",
+      "rows": 0,
+      "runtime_references": [
+        "app/modules/market/repository.py",
+        "app/modules/system/repository.py",
+        "scripts/importers/import_fundamentals.py",
+        "scripts/xbrl/review_xbrl_facts.py"
+      ],
+      "constraints": [
+        {
+          "conname": "stock_fundamental_pkey",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "conname": "uq_fundamental_version",
+          "definition": "UNIQUE (symbol, fiscal_period, metric, source, available_at)"
+        }
+      ]
+    },
+    {
+      "table": "trx_user_favorite",
+      "rows": 3,
+      "runtime_references": [
+        "app/modules/favorites/repository.py"
+      ],
+      "constraints": [
+        {
+          "conname": "trx_user_favorite_pkey",
+          "definition": "PRIMARY KEY (user_id, symbol)"
+        },
+        {
+          "conname": "trx_user_favorite_user_id_fkey",
+          "definition": "FOREIGN KEY (user_id) REFERENCES mst_user(id) ON DELETE CASCADE"
+        }
+      ]
+    },
+    {
+      "table": "trx_user_session",
+      "rows": 7,
+      "runtime_references": [
+        "app/modules/admin/repository.py",
+        "app/modules/auth/repository.py"
+      ],
+      "constraints": [
+        {
+          "conname": "trx_user_session_pkey",
+          "definition": "PRIMARY KEY (token_hash)"
+        },
+        {
+          "conname": "trx_user_session_user_id_fkey",
+          "definition": "FOREIGN KEY (user_id) REFERENCES mst_user(id) ON DELETE CASCADE"
+        },
+        {
+          "conname": "uq_user_session_id",
+          "definition": "UNIQUE (session_id)"
+        }
+      ]
+    },
+    {
+      "table": "user_setting",
+      "rows": 1,
+      "runtime_references": [
+        "app/modules/settings/repository.py"
+      ],
+      "constraints": [
+        {
+          "conname": "ck_user_theme",
+          "definition": "CHECK (((theme)::text = ANY ((ARRAY['light'::character varying, 'dark'::character varying])::text[])))"
+        },
+        {
+          "conname": "user_setting_pkey",
+          "definition": "PRIMARY KEY (user_id)"
+        },
+        {
+          "conname": "user_setting_user_id_fkey",
+          "definition": "FOREIGN KEY (user_id) REFERENCES mst_user(id) ON DELETE CASCADE"
+        }
+      ]
+    },
+    {
+      "table": "user_setting_audit",
+      "rows": 29,
+      "runtime_references": [
+        "app/modules/settings/repository.py"
+      ],
+      "constraints": [
+        {
+          "conname": "user_setting_audit_pkey",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "conname": "user_setting_audit_user_id_fkey",
+          "definition": "FOREIGN KEY (user_id) REFERENCES mst_user(id) ON DELETE CASCADE"
+        }
+      ]
+    },
+    {
+      "table": "user_source_preference",
+      "rows": 0,
+      "runtime_references": [
+        "app/modules/settings/repository.py"
+      ],
+      "constraints": [
+        {
+          "conname": "user_source_preference_pkey",
+          "definition": "PRIMARY KEY (user_id)"
+        },
+        {
+          "conname": "user_source_preference_user_id_fkey",
+          "definition": "FOREIGN KEY (user_id) REFERENCES mst_user(id) ON DELETE CASCADE"
+        }
+      ]
+    },
+    {
+      "table": "xbrl_document",
+      "rows": 0,
+      "runtime_references": [],
+      "constraints": [
+        {
+          "conname": "ck_xbrl_document_file_size",
+          "definition": "CHECK ((file_size > 0))"
+        },
+        {
+          "conname": "ck_xbrl_document_fact_count",
+          "definition": "CHECK ((fact_count >= 0))"
+        },
+        {
+          "conname": "ck_xbrl_document_scope",
+          "definition": "CHECK (((report_scope)::text = ANY ((ARRAY['consolidated'::character varying, 'standalone'::character varying, 'unknown'::character varying])::text[])))"
+        },
+        {
+          "conname": "ck_xbrl_document_status",
+          "definition": "CHECK (((status)::text = ANY ((ARRAY['received'::character varying, 'parsed_unmapped'::character varying, 'mapped_review'::character varying, 'approved'::character varying, 'rejected'::character varying])::text[])))"
+        },
+        {
+          "conname": "xbrl_document_pkey",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "conname": "uq_xbrl_document_sha256",
+          "definition": "UNIQUE (sha256)"
+        },
+        {
+          "conname": "xbrl_fact_document_id_fkey",
+          "definition": "FOREIGN KEY (document_id) REFERENCES xbrl_document(id) ON DELETE CASCADE"
+        }
+      ]
+    },
+    {
+      "table": "xbrl_fact",
+      "rows": 0,
+      "runtime_references": [],
+      "constraints": [
+        {
+          "conname": "xbrl_fact_pkey",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "conname": "uq_xbrl_fact_document_index",
+          "definition": "UNIQUE (document_id, fact_index)"
+        },
+        {
+          "conname": "xbrl_fact_document_id_fkey",
+          "definition": "FOREIGN KEY (document_id) REFERENCES xbrl_document(id) ON DELETE CASCADE"
+        }
+      ]
+    }
+  ]
+}

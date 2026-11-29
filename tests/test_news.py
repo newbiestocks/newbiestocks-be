@@ -120,6 +120,12 @@ def test_market_news_context_respects_publication_and_fetch_cutoff(monkeypatch):
             return FakeConnection()
 
     monkeypatch.setattr(news_repository, "get_engine", lambda: FakeEngine())
+    def execute_named(connection, name, params, **kwargs):
+        import importlib
+        sql = importlib.import_module('migrations.versions.042_news_relevance').FORMULAS[name]
+        calls.append((sql, params))
+        return []
+    monkeypatch.setattr(news_repository, 'execute_formula', execute_named)
     result = news_repository.load_market_news_contexts(
         ["BBCA"], date(2026, 11, 26), available_by=cutoff
     )
@@ -174,7 +180,7 @@ def test_rss_feed_skips_headlines_without_trustworthy_publication_time():
 
 
 def test_rss_sync_feed_updates_per_host_status(monkeypatch):
-    from scripts.news import sync_rss
+    from app.modules.news import rss as sync_rss
 
     recorded = []
     monkeypatch.setattr(sync_rss, "fetch_feed", lambda url: b"<rss/>")
@@ -186,3 +192,49 @@ def test_rss_sync_feed_updates_per_host_status(monkeypatch):
     assert (inserted, valid) == (1, 1)
     assert provider.startswith("rss.market-example-com.")
     assert recorded == [(provider, 1, True)]
+
+
+@pytest.mark.parametrize('title,expected', [
+    ('Bank Mandiri mencatat laba meningkat', ['BMRI']),
+    ('BANK MANDIRI (Persero) Tbk. membagikan dividen', ['BMRI']),
+    ('BMRI dan Bank Mandiri masuk indeks', ['BMRI']),
+    ('Bank Central Asia dan Bank Rakyat Indonesia membagikan dividen', ['BBCA','BBRI']),
+    ('Mandiri Utama Finance memperluas layanan', []),
+    ('Warga mandiri mengelola usaha', []),
+    ('Bank Mandirian meraih penghargaan', []),
+    ('Bank Syariah Mandiri menyalurkan kredit', []),
+])
+def test_issuer_names_match_without_legal_suffix_but_not_ambiguous_brands(title,expected):
+    from app.modules.news.intelligence import enrich_headlines
+    issuers=[{'symbol':'BMRI','issuer_name':'Bank Mandiri (Persero) Tbk.'},
+             {'symbol':'BBCA','issuer_name':'PT Bank Central Asia Tbk.'},
+             {'symbol':'BBRI','issuer_name':'Bank Rakyat Indonesia (Persero) Tbk.'}]
+    result=enrich_headlines([{'title':title}],issuers)[0]
+    assert [tag['symbol'] for tag in result['issuer_tags']] == expected
+    assert result['tagging_method'] == 'issuer_master_explicit_ticker_v3'
+
+
+@pytest.mark.parametrize('title,expected', [
+    ('Video: Harga Minyak Naik Lagi - Harga Batu Bara Tembus USD 150 Per Ton', []),
+    ('Harga minyak NAIK lagi', []),
+    ('HARGA MINYAK NAIK LAGI', []),
+    ('Saham naik lagi setelah inflasi turun', []),
+    ('saham NAIK mencatat laba meningkat', ['NAIK']),
+    ('Saham (NAIK) mencatat laba meningkat', ['NAIK']),
+    ('IDX:NAIK mencatat laba meningkat', ['NAIK']),
+    ('$NAIK mencatat laba meningkat', ['NAIK']),
+    ('Adiwarna Anugerah Abadi membagikan dividen', ['NAIK']),
+    ('Perusahaan memastikan data aman di sini', []),
+    ('JAYA meraih penghargaan', []),
+    ('BMRI membagikan dividen', ['BMRI']),
+    ('bmri membagikan dividen', []),
+    ('BMRI DAN NAIK KEMBALI MENGUAT', []),
+])
+def test_ticker_words_need_explicit_evidence_and_preserve_case(title,expected):
+    from app.modules.news.intelligence import tag_issuers
+    issuers=[{'symbol':'NAIK','issuer_name':'Adiwarna Anugerah Abadi Tbk.'},
+             {'symbol':'BMRI','issuer_name':'Bank Mandiri (Persero) Tbk.'},
+             {'symbol':'AMAN','issuer_name':'Makmur Berkah Amanda Tbk.'},
+             {'symbol':'SINI','issuer_name':'Singaraja Putra Tbk.'},
+             {'symbol':'JAYA','issuer_name':'Armada Berjaya Trans Tbk.'}]
+    assert [tag['symbol'] for tag in tag_issuers(title,issuers)] == expected

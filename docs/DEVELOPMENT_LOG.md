@@ -890,3 +890,2090 @@ runtime and tests.
 
 - Setiap baris Data Saham dapat dibuka untuk melihat detail ringkasan EOD, termasuk harga, volume, nilai transaksi, frekuensi, waktu impor, dan tautan sumber BEI; nilai yang tidak tersedia tetap ditandai kosong.
 - Menghapus keterangan Open dari halaman sesuai permintaan. Build frontend dan 8 test frontend berhasil; pemeriksaan interaksi visual belum dilakukan.
+
+## 2026-11-27 — Scroll tabel Data Saham
+
+- Menghapus scroll vertikal internal dan header melekat pada tabel BEI EOD; scroll horizontal tetap tersedia saat kolom tidak muat.
+- Build frontend berhasil. Test ditunda sesuai aturan proyek; pemeriksaan visual dan responsif belum dilakukan.
+
+
+## 2026-11-27 — Batas tinggi Data Saham
+
+- Membatasi tinggi tab BEI EOD mengikuti area layar dan mengaktifkan scroll internal tabel jika isinya tidak muat; tab riwayat tetap mengikuti isi.
+- Build frontend berhasil. Test ditunda sesuai aturan proyek; pemeriksaan visual dan responsif belum dilakukan.
+
+
+## 2026-11-27 — Scroll halaman Data Saham
+
+- Mengembalikan scroll halaman biasa pada tab BEI EOD; tabel tetap dapat digeser horizontal saat kolom tidak muat.
+- Test dan pemeriksaan visual belum dijalankan; build sebelumnya berhasil sebelum penyesuaian ini.
+
+
+## 2026-11-27 — Perbaikan scroll layout Data Saham
+
+- Menghapus aturan layout khusus Data Saham yang menyembunyikan overflow sehingga area konten dapat digulir seperti halaman lain.
+- Build frontend berhasil; test ditunda sesuai aturan proyek dan pemeriksaan visual belum dilakukan.
+
+
+## 2026-11-27 — Tanggal default riwayat saham
+
+- Filter riwayat harga penutupan menggunakan tanggal kemarin hingga hari ini berdasarkan zona waktu Jakarta, termasuk setelah reset.
+- Build frontend berhasil; test ditunda sesuai aturan proyek.
+
+
+## 2026-11-27 — Tampilan tab Data Saham
+
+- Menghapus garis bawah pada tab BEI EOD dan Riwayat & Analisis; tab aktif ditandai dengan latar tema.
+- Test dan pemeriksaan visual belum dijalankan.
+
+
+## 2026-11-27 — Garis bawah teks tab Data Saham
+
+- Menghilangkan dekorasi garis bawah dari tombol tab yang sebelumnya masih mengikuti gaya global.
+- Build frontend dan git diff --check berhasil; test ditunda sesuai aturan proyek dan pemeriksaan visual belum dilakukan.
+
+
+## 2026-11-27 — Audit integrasi Data Saham
+
+- Memeriksa kontrak endpoint, pagination dan sumber grafik; memperbaiki retry BEI EOD agar mengulangi refresh atau offset yang gagal.
+- Frontend: 8 test lulus, dependency check dan build berhasil. Backend: 106 test lulus, 23 dilewati dengan koneksi database dummy; tidak mengakses database pengguna. Browser QA dan uji integrasi database terisolasi belum dilakukan.
+
+
+## 2026-11-27 — Status sumber pada Screener
+
+- Screener menampilkan loading, sumber kosong, penolakan izin, dan kegagalan pemuatan sumber beserta tombol coba lagi; form dinonaktifkan saat sumber tidak tersedia.
+- Build frontend dan 8 test frontend yang tersedia lulus; test tersebut tidak mencakup interaksi Screener. Pemeriksaan browser dan integrasi database tetap belum dilakukan.
+
+
+## 2026-11-27 — Impor BEI EOD dan filter tanggal
+
+- Memvalidasi 20 workbook pengguna untuk 19 tanggal; mengimpor 18 tanggal baru, mempertahankan data 25 November yang sudah ada. Database memuat 18.063 baris pada 19 tanggal 2–26 November. Dua puluh file unduhan termasuk duplikat dihapus sesuai permintaan pengguna.
+- Menambahkan filter tanggal perdagangan pada tab BEI EOD; perbarui memuat kembali tanggal terbaru.
+- Build frontend dan 8 test frontend lulus; pemeriksaan visual filter belum dilakukan.
+
+
+## 2026-11-27 — Posisi filter tanggal BEI EOD
+
+- Menempatkan tanggal BEI EOD dan filter perdagangan di sisi kanan judul, dengan susunan yang membungkus pada layar kecil.
+- Build frontend dan pemeriksaan diff berhasil; pemeriksaan visual belum dilakukan.
+
+
+## 2026-11-27 — Label tanggal BEI EOD
+
+- Menghapus teks BEI EOD dan tanggal di samping filter; filter tanggal tetap tersedia. Test dan pemeriksaan visual tidak dijalankan untuk perubahan teks ini.
+
+
+## 2026-11-27 — Label tombol tanggal terbaru
+
+- Mengganti label Perbarui menjadi Tanggal terbaru agar fungsi memuat data tersimpan lebih jelas. Test dan pemeriksaan visual tidak dijalankan untuk perubahan label ini.
+
+
+## 2026-11-27 — Ikon tanggal terbaru
+
+- Mengganti label tombol tanggal terbaru dengan ikon refresh dan label aksesibilitas. Test dan pemeriksaan visual tidak dijalankan untuk perubahan tampilan ini.
+
+
+## 2026-11-27 — Riwayat dan Analisis lebih ringkas
+
+- Merapikan panel, simbol, dan jarak filter; memperjelas perbedaan sumber historis dan BEI EOD serta menampilkan status dan retry saat sumber gagal dimuat.
+- Build frontend dan pemeriksaan diff berhasil; pemeriksaan visual belum dilakukan.
+
+
+## 2026-11-27 — Ukuran ikon refresh
+
+- Memperkecil ikon refresh dan tombol tanggal terbaru. Test dan pemeriksaan visual tidak dijalankan untuk perubahan tampilan ini.
+
+
+## 2026-11-27 — Huruf kapital pencarian BEI EOD
+
+- Kode saham pada pencarian BEI EOD otomatis menjadi huruf kapital saat diketik. Test dan pemeriksaan visual tidak dijalankan untuk perubahan kecil ini.
+
+
+## 2026-11-27 — Tinggi tombol filter tanggal
+
+- Menyamakan tinggi tombol refresh dan Tampilkan tanggal pada BEI EOD. Test dan pemeriksaan visual tidak dijalankan untuk perubahan tampilan ini.
+
+
+## 2026-11-27 — Tinggi kolom tanggal
+
+- Menyamakan tinggi input tanggal dengan tombol Tampilkan tanggal dan refresh. Test dan pemeriksaan visual tidak dijalankan untuk perubahan tampilan ini.
+
+
+## 2026-11-27 — Penanda tanggal BEI EOD
+
+- Menambahkan endpoint tanggal tersimpan dengan otorisasi market dan pagination; tanggal tersedia ditampilkan sebagai tombol pada filter BEI EOD.
+- Test frontend 9 lulus, test endpoint backend 3 lulus, build frontend berhasil. Tampilan visual belum diperiksa.
+
+
+## 2026-11-27 — Penanda di kalender BEI EOD
+
+- Mengganti deretan tanggal tersedia dengan kalender yang menampilkan bintang merah pada tanggal yang memiliki data BEI EOD.
+- Build frontend dan pemeriksaan diff berhasil; pemeriksaan visual dan interaksi kalender belum dilakukan.
+
+
+## 2026-11-27 — Ukuran kalender BEI EOD
+
+- Memperkecil kalender tanggal dan jarak antar tanggal. Test dan pemeriksaan visual tidak dijalankan untuk perubahan tampilan ini.
+
+
+## 2026-11-27 — Latar tanggal tersedia
+
+- Mengganti bintang pada kalender BEI EOD dengan latar bertema untuk tanggal yang memiliki data, serta menonjolkan tanggal terpilih. Test dan pemeriksaan visual belum dijalankan.
+
+
+## 2026-11-27 — Konsistensi tinggi filter BEI EOD
+
+- Menyamakan tinggi kolom pencarian kode saham, pemilih tanggal, tombol tampilkan dan refresh. Test dan pemeriksaan visual belum dijalankan.
+
+
+## 2026-11-27 — Tinggi kontrol mengikuti pencarian
+
+- Mengembalikan tinggi alami kolom pencarian dan menyesuaikan tinggi kontrol tanggal mengikuti ukuran teks dan padding yang sama. Pemeriksaan visual belum dilakukan.
+
+
+## 2026-11-27 — Tampilan kolom tanggal
+
+- Mengembalikan tampilan kolom tanggal dengan ikon kalender sambil mempertahankan penanda data pada kalender. Pemeriksaan visual belum dilakukan.
+
+
+## 2026-11-27 — Riwayat BEI, kode bursa dan kalender
+
+- Riwayat harga dapat membaca ringkasan BEI EOD yang diimpor; indikator tetap memakai histori provider dan tidak dihitung dari ringkasan BEI. Menghapus panel kode bursa tersimpan dan pesan awal sesuai permintaan.
+- Menyeragamkan label dan kapitalisasi kolom kode bursa pada menu terkait. Kalender reusable dipakai di filter BEI EOD dan riwayat; penanda khusus sumber BEI EOD dan warna menggunakan token tema.
+- Build frontend dan 9 test frontend lulus; database dibaca tanpa perubahan untuk memeriksa BBCA pada 25–26 November. Pemeriksaan visual dark/light dan interaksi belum dilakukan; kalender menu lain belum diseragamkan.
+
+
+## 2026-11-27 — Pemilihan tanggal BEI EOD
+
+- Memperbaiki kondisi tombol tanggal yang keliru dinonaktifkan ketika batas tanggal kosong. Build frontend dan pemeriksaan diff berhasil; interaksi browser belum diperiksa.
+
+
+## 2026-11-27 — Keterangan filter riwayat
+
+- Menghapus dua kalimat pengantar filter riwayat sesuai permintaan. Test dan pemeriksaan visual tidak dijalankan untuk perubahan teks ini.
+
+
+## 2026-11-27 — Pembukaan dan perubahan riwayat
+
+- Menambahkan pembukaan, penutupan dan keterangan naik/turun pada tabel riwayat; nilai yang tidak tersedia tidak diperkirakan.
+- Build frontend dan pemeriksaan diff berhasil; test dan pemeriksaan visual belum dilakukan untuk perubahan ini.
+
+
+## 2026-11-27 — Filter riwayat bulanan
+
+- Filter riwayat default dan reset memakai tanggal 1 sampai akhir bulan berjalan berdasarkan waktu Jakarta, dengan BEI EOD sebagai sumber awal.
+- Build frontend dan pemeriksaan diff berhasil; pemeriksaan visual belum dilakukan.
+
+
+## 2026-11-27 — Tampilan perubahan harga
+
+- Perubahan harga riwayat ditampilkan sebagai angka bertanda positif atau negatif dengan warna status, dan nol netral. Test serta pemeriksaan visual belum dijalankan.
+
+
+## 2026-11-27 — Keterangan perubahan harga
+
+- Mengembalikan keterangan Naik, Turun, atau Tetap pada perubahan harga sesuai permintaan. Test dan pemeriksaan visual tidak dijalankan.
+
+
+## 2026-11-27 — Layout filter dan grafik riwayat
+
+- Menempatkan filter riwayat di kiri dan grafik di kanan, bertumpuk pada layar kecil; tabel tetap di bawah. Kalender tidak lagi dibungkus label yang dapat mengganggu interaksi.
+- Build frontend dan pemeriksaan diff berhasil; pemeriksaan visual belum dilakukan.
+
+
+## 2026-11-27 — Perataan filter dan grafik
+
+- Menyamakan perataan dan tinggi area filter dan kartu grafik riwayat; tampilan layar kecil tetap bertumpuk. Pemeriksaan visual belum dilakukan.
+
+
+## 2026-11-27 — Perataan judul riwayat dan grafik
+
+- Menempatkan judul riwayat di kartu filter agar sejajar dengan judul grafik di sebelah kanan. Pemeriksaan visual belum dilakukan.
+
+
+## 2026-11-27 — Bingkai riwayat
+
+- Menghapus kartu luar yang membungkus filter dan grafik riwayat, serta mempertahankan format tabelnya. Pemeriksaan visual belum dilakukan.
+
+
+## 2026-11-27 — Perataan kartu riwayat
+
+- Menghapus margin atas bawaan form agar tepi kartu filter dan grafik sejajar. Pemeriksaan visual belum dilakukan.
+
+
+## 2026-11-27 — Ukuran teks filter tanggal
+
+- Menyamakan ukuran dan ketebalan teks kolom tanggal dengan kolom filter riwayat lainnya. Pemeriksaan visual belum dilakukan.
+
+
+## 2026-11-27 — Keterangan perubahan harga
+
+- Meringkas keterangan perubahan harga pada tabel riwayat. Test dan pemeriksaan visual tidak dijalankan untuk perubahan teks ini.
+
+
+## 2026-11-27 — Penutupan sebelumnya
+
+- Mengganti kolom pembukaan riwayat menjadi penutupan sebelumnya, dihitung dari penutupan dikurangi selisih BEI bila tersedia; sumber lain tetap ditandai tidak tersedia.
+- Build frontend dan 9 test BEI EOD berhasil; pemeriksaan visual belum dilakukan.
+
+
+## 2026-11-27 — Tab Data Saham saat refresh
+
+- Menyimpan tab Data Saham yang aktif pada sesi browser agar tetap terbuka setelah refresh.
+- Build frontend dan pemeriksaan diff berhasil; interaksi browser belum diperiksa.
+
+
+## 2026-11-27 — Standar pesan validasi form
+
+- Menampilkan pesan validasi bahasa Indonesia sebagai teks kecil di bawah input browser dan dropdown wajib; pesan terkait dihubungkan ke field untuk aksesibilitas.
+- Build frontend dan 11 test frontend lulus; tampilan dan interaksi seluruh form belum diperiksa melalui browser.
+
+
+## 2026-11-27 — Kolom pembukaan riwayat
+
+- Mengganti kolom penutupan sebelumnya menjadi pembukaan; nilai yang belum tersimpan ditampilkan tidak tersedia. Test dan pemeriksaan visual tidak dijalankan.
+
+
+## 2026-11-27 — Acuan pembukaan riwayat
+
+- Mengembalikan perhitungan penutupan dikurangi selisih BEI sebagai acuan penutupan sebelumnya, dengan keterangan pada judul kolom agar tidak disalahartikan sebagai harga pembukaan aktual. Test dan pemeriksaan visual belum dijalankan.
+
+
+## 2026-11-27 — Penyimpanan workbook BEI
+
+- Memindahkan 19 workbook dari Downloads ke data/import/bei-downloads sesuai permintaan, tanpa impor ulang. Workbook bernama 9 dan 10 November memiliki hash identik dan perlu diverifikasi sebelum dipakai sebagai data tanggal berbeda.
+
+
+## 2026-11-27 — Koreksi workbook 10 November
+
+- Mengganti workbook 10 November di folder data dengan unduhan baru; file lama disimpan sebagai duplikat 9 November. Perbandingan read-only menunjukkan 945/945 baris dan nilai yang disimpan cocok dengan workbook baru; tidak perlu impor ulang.
+
+
+## 2026-11-27 — Salinan unduhan BEI
+
+- Menghapus salinan 9 November dari Downloads setelah hash cocok dengan file di folder data proyek; file proyek dipertahankan.
+
+
+## 2026-11-27 — Harga pembukaan BEI EOD
+
+- Menambah migrasi 034 untuk Open Price, memperbarui importer dan API, serta mengisi hanya harga pembukaan kosong dari 19 workbook yang sesuai. Nilai nol dianggap tidak tersedia; data harga lain tetap dipertahankan.
+- Backup development backups/pre_bei_open_20261127_052705.dump diverifikasi sebelum migrasi. Hasil: 11.488 harga terisi dari 18.063 baris; endpoint AADI 26 November mengembalikan 10450 sesuai Excel. Test backend terkait 12 lulus dan build frontend berhasil; pemeriksaan visual belum dilakukan.
+- IHSG belum tersedia dalam workbook ringkasan saham dan belum ada penyimpanan nilai indeks yang terverifikasi; tidak dibuat angka sintetis.
+
+
+## 2026-11-27 — Modal detail BEI EOD
+
+- Merapikan modal detail dengan ringkasan penutupan dan selisih, kelompok harga dan aktivitas, serta layout layar kecil berbasis token tema.
+- Build frontend dan 11 test frontend lulus; pemeriksaan visual dark/light dan responsif belum dilakukan.
+
+
+## 2026-11-27 — Volume lot pada detail BEI EOD
+
+- Modal detail menampilkan volume dalam lot (volume saham dibagi 100), tanpa mengubah data tersimpan. Build frontend berhasil; pemeriksaan visual belum dilakukan.
+
+
+## 2026-11-27 — Panel IHSG dan ringkasan dashboard
+
+- Menambahkan panel IHSG di samping grafik saham dengan status data belum tersedia dan tautan ringkasan indeks resmi. Menghapus teks tanggal dan instruksi geser pada ringkasan saham sesuai permintaan.
+- Build frontend berhasil; data IHSG belum terhubung dan pemeriksaan visual belum dilakukan.
+
+
+## 2026-11-27 — Pencarian saham dashboard
+
+- Menyejajarkan pencarian kode bursa dengan judul ringkasan saham; pada layar kecil pencarian membungkus ke baris berikutnya. Pemeriksaan visual belum dilakukan.
+
+
+## 2026-11-27 — Tombol cari dan posisi jumlah saham
+
+- Menyeragamkan warna tombol pencarian menggunakan token tema dan memindahkan jumlah saham dimuat ke kiri pencarian dashboard. Build sebelum pemindahan posisi berhasil; pemeriksaan visual belum dilakukan.
+
+
+## 2026-11-27 — Ringkasan dashboard
+
+- Menghapus tampilan Daftar Pantauan dan Status Data dari dashboard tanpa menghapus data pengguna. Build frontend berhasil; pemeriksaan visual belum dilakukan.
+
+
+## 2026-11-27 — Tabel BEI EOD dashboard
+
+- Menyamakan kolom tabel dashboard dengan Data Saham, memakai 10 baris tanggal terbaru dan modal detail yang sama, serta menyediakan tautan ke data lengkap.
+- Build frontend dan 11 test frontend lulus; pemeriksaan visual belum dilakukan.
+
+
+## 2026-11-27 — Favorit pada dashboard
+
+- Menambahkan tombol bintang di tabel Data Saham untuk mengelola favorit akun. Kartu saham dan tabel dashboard sekarang menggunakan favorit sesi aktif; kode yang belum memiliki data BEI terbaru tetap ditampilkan tanpa harga.
+- Data favorit dimuat melalui endpoint terautentikasi yang sudah ada; saham berikutnya dimuat bertahap. Build frontend dan 12 test frontend lulus; pemeriksaan visual dan pengujian login langsung belum dilakukan.
+
+
+## 2026-11-27 — Tombol favorit dan saran isian
+
+- Memperkecil tombol favorit dan menonaktifkan autocomplete pada form serta input yang dirender aplikasi. Beberapa browser dapat mengabaikan pengaturan autocomplete.
+- Build frontend dan pemeriksaan diff berhasil; pemeriksaan visual dan perilaku autofill browser belum dilakukan.
+
+
+## 2026-11-27 — BEI EOD untuk Market Intelligence
+
+- Menambahkan pembacaan ringkasan BEI EOD untuk pemilihan sumber sinyal dan cakupan harga, dengan batas waktu impor, minimal 50 observasi, serta pemeriksaan konflik sumber. Publikasi BEI hari ini menghasilkan 945 NO SIGNAL; data 19 tanggal belum memenuhi 50 observasi. Panel regime dan trading plan ATR belum memakai data BEI.
+- Build frontend berhasil sebelum penyesuaian teks panel regime; sintaks Python dan diff frontend diperiksa. Test ditunda sesuai instruksi pengguna; pemeriksaan visual belum dilakukan.
+
+
+## 2026-11-27 — Bantuan unduh BEI manual
+
+- Menyiapkan launcher dan alat bantu di Downloads untuk membuka halaman BEI dan memeriksa nama file yang sudah ada di Downloads atau arsip proyek. Unduhan tetap manual; hari libur belum diketahui dan akses otomatis sebelumnya ditolak 403.
+- Sintaks PowerShell diperiksa; test dan pemeriksaan visual ditunda. Tidak ada unduhan atau impor data dilakukan.
+
+
+## 2026-11-27 — Skrip AutoHotkey unduh IDX
+
+- Menyiapkan skrip AutoHotkey v2 dan panduan di Downloads untuk mengendalikan Chrome, kalibrasi posisi, memeriksa file stabil, melewati file hasil yang ada, dan mencatat status. Kegagalan meminta keputusan operator; tanggal libur dan isi file belum diverifikasi otomatis.
+- Validasi sintaks AutoHotkey berhasil. Test unduh, isi workbook, STOP dan resume ditunda karena belum ada persetujuan eksplisit untuk test; belum ada klaim unduhan berhasil.
+
+
+## 2026-11-27 — Aktivasi Chrome pada AutoHotkey IDX
+
+- Memperbaiki deteksi jendela Chrome menggunakan WinGetList dan aktivasi sebelum kalibrasi atau klik. Tombol kalibrasi mengaktifkan Chrome dan meminta penempatan mouse sebelum F8/F9.
+- Pemeriksaan sintaks AutoHotkey v2 /Validate berhasil; interaksi Chrome dan unduhan belum diuji.
+
+
+## 2026-11-27 — Perulangan tanggal unduh IDX
+
+- Mempertahankan format YYYYMMDD setelah penambahan tanggal di skrip AutoHotkey agar proses melanjutkan hari berikutnya setelah unduh atau melewati file.
+- Validasi sintaks AutoHotkey berhasil; unduhan beberapa tanggal belum diuji sesuai aturan persetujuan test.
+
+
+## 2026-11-27 — Pemeriksaan tanggal unduhan IDX
+
+- Log dan nama unduhan menunjukkan tanggal 2 Januari berulang ketika tanggal lain diminta. Menghentikan skrip yang aktif; menambahkan pembacaan kembali kolom tanggal dan pemeriksaan tanggal nama file sebelum disalin. File duplikat tidak dihapus.
+- Validasi sintaks AutoHotkey berhasil; perilaku halaman dan unduhan belum diuji, dan pemeriksaan kolom dapat berhenti jika browser tidak mendukung penyalinan.
+
+
+## 2026-11-27 — Penanganan log unduhan IDX terkunci
+
+- Skrip AutoHotkey membuat file log baru jika log utama tidak dapat ditulis, serta menampilkan lokasi log bila keduanya gagal. Penyebab kunci yang dilaporkan pengguna belum dapat dipastikan.
+- Validasi sintaks AutoHotkey berhasil; skenario file terkunci belum diuji.
+
+
+## 2026-11-27 — Panel histori IHSG
+
+- Panel dashboard membaca histori ^JKSE yang tersimpan melalui endpoint harga, menampilkan penutupan, perubahan dari sumber yang sama, tanggal, waktu sumber dan impor; state kosong dan error tersedia. Tidak ada data indeks ^JKSE di database saat pemeriksaan sehingga nilainya belum tampil; sumber data indeks masih perlu ditentukan.
+- Build frontend berhasil sebelum penyesuaian teks kosong; pemeriksaan diff berhasil dengan peringatan line ending pada file lain. Test dan pemeriksaan visual ditunda.
+
+
+## 2026-11-27 — Referensi BEI di menu lain
+
+- Market Intelligence memakai penutupan dan selisih BEI EOD untuk breadth historis, dengan cutoff waktu impor; SMA dan label regime tidak dipaksakan. Dropdown filter diberi ruang agar muncul di bawah kontrol.
+- Portofolio dan Paper Trading dapat memuat referensi penutupan BEI untuk posisi; data tidak mengubah valuasi, transaksi, atau input order. Sumber, tanggal dan waktu impor ditampilkan; harga yang tidak ada tidak diisi.
+- Build frontend, sintaks Python, dan pemeriksaan diff berhasil. Test ditunda sesuai instruksi pengguna; integrasi backend dan visual responsif/dark/light belum diperiksa.
+
+
+## 2026-11-27 — Detail sinyal Market Intelligence
+
+- Memindahkan detail sinyal ke baris penuh di bawah saham dan menetapkan lebar kolom agar tabel tetap stabil. Setiap baris dapat dibuka atau ditutup secara terpisah; scroll horizontal tersedia saat layar sempit.
+- Build frontend dan pemeriksaan diff berhasil; test dan pemeriksaan visual responsif belum dilakukan.
+
+
+## 2026-11-27 — Pagination sinyal Market Intelligence
+
+- Menampilkan 10 sinyal per halaman dengan navigasi sebelumnya/berikutnya; seluruh baris dapat diklik untuk membuka alasan di bawahnya dan tombol alasan tetap dapat diakses melalui keyboard.
+- Build frontend dan pemeriksaan diff berhasil. Test ditunda sesuai instruksi pengguna; pemeriksaan visual dan interaksi browser belum dilakukan.
+
+## 2026-11-27 ? Audit pemetaan sumber data
+
+- Menginventarisasi semua rute/menu, sumber, endpoint, tabel dan celah; hasil dalam DATA_SOURCE_MAPPING_AUDIT_2026-11-27.md. Mencatat konflik penggunaan BEI untuk sinyal serta keterbatasan izin Yahoo.
+- POC read-only sekali untuk ^JKSE, BBCA.JK dan BBRI.JK: daily dan 5 menit tersedia dalam sampel setelah sesi; latency dan hak penggunaan tidak terbukti. Hasil disimpan di YAHOO_PROVIDER_POC_2026-11-27.json; tidak ada data provider dimasukkan ke database.
+- Memperbaiki pemetaan ^JKSE pada adapter Yahoo tanpa mengaktifkan ingestion; test unit mock 3 lulus, build frontend berhasil. Suite penuh tidak dijalankan karena database test dinonaktifkan; QA browser belum dilakukan.
+
+## 2026-11-27 ? Histori IHSG Yahoo untuk penggunaan pribadi
+
+- Atas permintaan pengguna mengambil data Yahoo, mengimpor 240 bar ^JKSE dari 26 November 2025 hingga 26 November 2026 ke market_close sebagai historis; sumber yahoo.finance. Tidak ada pemanggilan terjadwal. Penanda source_timestamp tengah malam bukan waktu publikasi, dashboard menyebut waktu publikasi tidak tersedia.
+- Mengizinkan ^JKSE khusus adapter Yahoo pada CLI dan mengecualikannya dari daftar/sumber saham serta snapshot screener; data BEI tetap terpisah. Dashboard memakai endpoint historis yang ada.
+- Pemeriksaan read-only membuktikan 240 bar, harga terbaru 5242.171875 tanggal 26 November dan 0 snapshot screener untuk indeks. Build frontend, sintaks Python dan diff terkait berhasil; test otomatis dan pemeriksaan login/visual belum dijalankan. Ketentuan akses otomatis dan redistribusi Yahoo tetap perlu diperhatikan.
+
+## 2026-11-27 — Grafik historis IHSG
+
+- Menampilkan grafik penutupan hingga 100 sesi IHSG terbaru dari sumber yang sama pada panel dashboard; tanggal pasar, sumber dan waktu impor tetap ditampilkan sebagai data historis.
+- Build frontend dan pemeriksaan diff berhasil. Test otomatis dan pemeriksaan visual/responsif belum dilakukan sesuai instruksi proyek.
+
+## 2026-11-27 ? Daftar saham umum dashboard
+
+- Mengganti daftar dan tabel favorit pada dashboard dengan ringkasan seluruh saham BEI EOD terbaru yang dimuat bertahap; pencarian memakai kode saham pada tanggal yang sama. Data favorit akun tidak dihapus.
+- Data tetap historis; jalur quote tertunda Yahoo/realtime belum diimplementasikan. Build frontend dan pemeriksaan diff berhasil sebelum penambahan label tanggal terakhir; test otomatis serta pemeriksaan visual belum dilakukan.
+
+## 2026-11-27 ? Dashboard saham Yahoo dan posisi IHSG
+
+- Mengimpor histori Yahoo BBCA dan BBRI, masing-masing 240 bar sampai 26 November 2026, dan memperbarui snapshot sumber Yahoo. Dashboard membaca histori Yahoo tersimpan untuk kartu, tabel dan grafik saham; kode yang belum memiliki histori Yahoo ditandai tidak tersedia. Tidak ada data BEI yang ditimpa.
+- Menukar posisi grafik IHSG dan saham; label historis, sumber, tanggal serta waktu impor tetap ditampilkan. Pembaruan Yahoo otomatis dan quote realtime belum tersedia.
+- Build frontend dan pemeriksaan diff berhasil; pemeriksaan database read-only memverifikasi 240 bar per simbol. Test otomatis dan visual browser belum dilakukan.
+
+## 2026-11-27 ? Filter rentang grafik dashboard
+
+- Menambahkan pilihan hari ini, kemarin, 3, 7, 14 dan 30 hari kalender WIB pada grafik IHSG dan saham. Grafik memakai data penutupan historis yang tersedia dan menampilkan keadaan kosong jika tanggal tidak tersedia.
+- Build frontend dan pemeriksaan diff berhasil; test dan pemeriksaan visual/responsif belum dilakukan.
+
+## 2026-11-27 ? Filter terpisah per grafik
+
+- Memindahkan filter waktu ke masing-masing grafik IHSG dan saham, dengan pilihan rentang yang dapat diatur secara terpisah menggunakan komponen bersama. Data tetap penutupan historis dalam hari kalender WIB.
+- Build frontend dan pemeriksaan diff berhasil; test otomatis serta pemeriksaan visual belum dilakukan.
+
+## 2026-11-27 ? Tampilan grafik harian dan perataan dashboard
+
+- Menampilkan penutupan tunggal sebagai nilai bertanggal dengan penjelasan keterbatasan intraday; tombol rentang tidak lagi bergaris bawah. Menyamakan lebar panel dan menyelaraskan filter serta area grafik IHSG dan saham.
+- Build frontend dan pemeriksaan diff berhasil; test otomatis dan pemeriksaan visual/responsif belum dilakukan.
+
+## 2026-11-27 ? Tanggal dan grafik kosong dashboard
+
+- Menampilkan tanggal WIB pada tombol Hari ini dan Kemarin; pada rentang tanpa data, bidang grafik tetap tampil dengan keterangan kosong tanpa membuat nilai harga.
+- Build frontend dan pemeriksaan diff berhasil; test otomatis serta pemeriksaan visual belum dilakukan.
+
+## 2026-11-27 ? Grafik untuk satu hari dan data kosong
+
+- Mengembalikan satu penutupan harian sebagai satu titik grafik dengan keterangan bahwa data intraday belum ada. Rentang tanpa data memakai garis putus-putus sebagai penanda kosong tanpa nilai harga.
+- Build frontend dan pemeriksaan diff berhasil; test otomatis dan pemeriksaan visual belum dilakukan.
+
+## 2026-11-27 ? Riwayat 30 sesi hingga tanggal acuan
+
+- Pilihan Hari ini dan Kemarin pada grafik menampilkan hingga 30 observasi penutupan terbaru sampai tanggal acuan, beserta tanggal data terakhir. Tidak ada interpolasi atau data intraday sintetis.
+- Build frontend dan pemeriksaan diff berhasil; test otomatis dan pemeriksaan visual belum dilakukan.
+
+## 2026-11-27 ? Acuan ringkasan IHSG
+
+- Ringkasan penutupan dan perubahan IHSG mengikuti tanggal akhir filter grafik; tanggal sesi pembanding ditampilkan. Pilihan Hari ini/Kemarin tetap menampilkan hingga 30 observasi historis tersimpan.
+- Dibandingkan secara read-only data Yahoo 26 November dan 25 November: selisih 44,558105 poin atau sekitar 0,86%. Build frontend dan pemeriksaan diff berhasil; test otomatis dan visual belum dilakukan.
+
+## 2026-11-27 ? Hapus filter Kemarin
+
+- Menghapus pilihan Kemarin dari filter grafik IHSG dan saham; histori tetap dipertahankan.
+- Build frontend dan pemeriksaan diff berhasil; test otomatis dan pemeriksaan visual belum dilakukan.
+
+## 2026-11-27 ? Acuan Hari ini pada grafik
+
+- Filter Hari ini hanya menggunakan data tanggal kalender saat ini di WIB; ringkasan IHSG tidak memakai penutupan tanggal sebelumnya sebagai nilai hari ini. Jika data belum tersedia, grafik dan status kosong ditampilkan.
+- Build frontend dan pemeriksaan diff berhasil; test otomatis serta pemeriksaan visual belum dilakukan.
+
+## 2026-11-27 ? Grafik kosong tanpa garis putus-putus
+
+- Menghapus garis putus-putus pada grafik kosong; keterangan data tidak tersedia tetap ditampilkan. Build, test dan pemeriksaan visual tidak dijalankan untuk perubahan tampilan kecil ini.
+
+## 2026-11-27 ? Garis putus-putus grafik dashboard
+
+- Menyembunyikan garis grid dan garis kursor putus-putus pada grafik IHSG dan saham di dashboard; titik dan tooltip data tetap tersedia. Grafik di menu lain tidak diubah.
+- Build frontend dan pemeriksaan diff berhasil; pemeriksaan visual dan test otomatis belum dilakukan.
+
+## 2026-11-27 ? Label Hari ini
+
+- Menghapus tanggal dari teks tombol Hari ini pada kedua grafik tanpa mengubah rentang tanggal WIB. Build frontend dan pemeriksaan diff berhasil; test dan pemeriksaan visual belum dilakukan.
+
+## 2026-11-27 ? Grafik dashboard hari ini
+
+- Menjadikan Hari ini pilihan awal grafik IHSG dan saham serta menghapus garis pada bidang grafik kosong. Keterangan data kosong tetap tersedia.
+- Build frontend dan pemeriksaan diff berhasil; test otomatis dan pemeriksaan visual belum dilakukan.
+
+## 2026-11-27 ? Dashboard BEI dan grafik Api.co.id
+
+- Mengembalikan daftar dan tabel BEI EOD terbaru untuk seluruh saham yang tersedia, dengan pemuatan bertahap dan pencarian pada tanggal yang sama. Grafik saham memakai seri historis api.co.id yang tersimpan saja; sumber, tanggal pasar dan waktu impor ditampilkan dan data hilang tidak diganti. Panel IHSG tetap terpisah.
+- Tidak ada pengambilan provider atau perubahan data pada tugas ini. Build frontend dan pemeriksaan diff berhasil; test otomatis serta pemeriksaan visual belum dilakukan.
+
+## 2026-11-27 ? Label ringkasan dashboard
+
+- Menghapus label tanggal historis dari header ringkasan saham dashboard; informasi sumber dan tanggal tetap tersedia pada data/tabel. Build, test dan pemeriksaan visual tidak dijalankan untuk perubahan tampilan kecil.
+
+## 2026-11-27 ? Tabel BEI pada dashboard
+
+- Menghapus panel tabel Data saham BEI EOD dari dashboard; data yang tersimpan dan menu Data Saham tetap tersedia. Build, test, dan pemeriksaan visual tidak dijalankan untuk perubahan tampilan kecil.
+
+## 2026-11-27 ? Panel sinyal dashboard
+
+- Menghapus panel Sinyal emiten dan request ringkasan sinyal dari dashboard; data sinyal dan menu Market Intelligence tetap dipertahankan.
+- Build frontend dan pemeriksaan diff berhasil; test otomatis serta pemeriksaan visual belum dilakukan.
+
+## 2026-11-27 - Sinkronisasi IHSG Yahoo
+
+- Mengimpor satu bar IHSG (^JKSE) tanggal 27 November 2026 dari Yahoo Finance ke data historis; penutupan 5338.457031, waktu pengambilan 19:30 WIB. Data berstatus historical dan bukan jaminan realtime.
+- Sinkronisasi dijalankan satu kali secara manual; pembaruan harian otomatis belum diaktifkan. Tidak ada test yang dijalankan.
+
+## 2026-11-28 - Alert impor data dashboard
+
+- Dashboard memeriksa tanggal saham BEI EOD dan IHSG Yahoo secara terpisah untuk 30 hari kalender terakhir, setelah batas 17.30 WIB untuk hari berjalan. Menggunakan endpoint tersimpan dengan otorisasi yang sudah ada, tanpa memanggil provider atau mengubah database.
+- Kalender 2026 dari Peng-00171/BEI.POP/09-2025 dan tanggal 2027 dari pengumuman BEI Peng-00169/BEI.POP/09-2026 beserta koreksi Peng-00171/BEI.POP/09-2026; lampiran 2027 tidak dapat diakses langsung (403), tanggal dicocokkan dengan publikasi IDXChannel. Perubahan libur harus diperbarui manual; tahun lain diberi status belum diperiksa.
+- Keberadaan tanggal tidak membuktikan kelengkapan impor. Alert hanya tampil saat dashboard dibuka atau diperbarui, bukan notifikasi latar belakang. Build frontend dan git diff --check berhasil; test, pemeriksaan izin, dan pemeriksaan visual responsif belum dilakukan karena pengujian belum disetujui. Dokumen PROJECT_CONTEXT.md pada path yang diminta tidak ditemukan.
+
+## 2026-11-28 - Badge alert impor dashboard
+
+- Meringkas panel status impor menjadi badge di atas dashboard; warna merah menandakan data belum diimpor atau status belum pasti, dan badge dapat dibuka untuk melihat rincian tanggal serta memeriksa ulang. Logika pemeriksaan tidak diubah.
+- Build frontend dan git diff --check berhasil. Test otomatis dan pemeriksaan visual responsif belum dilakukan karena pengujian belum disetujui.
+
+## 2026-11-28 - Impor BEI EOD di Data Saham
+
+- Menambahkan form validasi dan impor manual CSV/XLSX di menu Data Saham. Backend memerlukan sesi, origin yang diizinkan, dan permission role.manage; setiap baris baru disimpan secara atomik dan data yang sudah ada tidak ditimpa.
+- Input dibatasi 5 MB dan 10.000 baris, satu tanggal serta kolom BEI utama. XLSX dengan rumus, makro, objek terbenam atau tautan eksternal ditolak; file tidak dieksekusi dan file sementara dihapus. Validasi format tidak membuktikan asal file. Tidak ada migrasi atau impor data otomatis.
+- Build frontend, pemeriksaan sintaks Python dan git diff --check berhasil. Test otomatis, verifikasi permission terisolasi, dan pemeriksaan visual responsif belum dijalankan karena fase pengujian belum disetujui.
+
+## 2026-11-28 - Tombol impor pada filter tanggal
+
+- Memindahkan impor BEI EOD ke tombol sejajar dengan filter tanggal dan refresh; tanggal pilihan menjadi acuan validasi file dan tetap ditampilkan setelah impor. Tinggi tombol disamakan.
+- Build frontend dan diff check dijalankan; test otomatis dan pemeriksaan visual responsif belum dilakukan karena pengujian belum disetujui.
+
+## 2026-11-28 - Jarak tombol Data Saham
+
+- Menyamakan jarak kontrol tanggal, tombol Import, dan refresh; mengubah teks tombol menjadi Import. Git diff --check berhasil. Build dan test tidak dijalankan untuk perubahan tampilan kecil; pemeriksaan visual belum dilakukan.
+
+## 2026-11-28 - Diagnosa file impor BEI
+
+- Memeriksa secara read-only file Ringkasan Saham-20261127.xlsx di Downloads: 945 baris saham, kolom kode/penutupan/volume/frekuensi tersedia, dan workbook tidak menunjukkan formula atau objek khusus. Penyebab error impor belum dipastikan; pesan frontend diperjelas untuk menampilkan rincian validasi dan status HTTP.
+- Tidak ada impor atau penulisan database. Test tidak dijalankan sesuai instruksi pengguna.
+
+## 2026-11-28 - Diagnosa HTTP 500 impor BEI
+
+- Pemeriksaan baca-saja terhadap file Ringkasan Saham-20261127.xlsx menghasilkan 945 baris valid dan nol ditolak; kolom database open_price tersedia. Belum ada perubahan data dan sumber HTTP 500 belum diketahui.
+- Menambahkan catatan jenis dan lokasi error di backend tanpa menyimpan isi file, cookie, atau kredensial. Sintaks Python dan diff check berhasil; test otomatis tidak dijalankan karena belum disetujui. Perlu hasil percobaan pengguna untuk diagnosis lanjutan.
+
+## 2026-11-28 - Penugasan Super Admin lokal
+
+- Atas permintaan pemilik akun, menambahkan role super_admin pada akun lokal yang dimaksud tanpa menghapus role user. Perubahan dicatat dalam role_audit sebagai operasi lokal dengan actor kosong; izin role.manage telah diperiksa. Tidak ada test yang dijalankan.
+
+## 2026-11-28 - Penambahan role Admin dan Analyst
+
+- Atas permintaan pemilik akun, menambahkan role admin dan analyst pada akun lokal yang sama. Role user dan super_admin tetap ada; perubahan dicatat di role_audit sebagai operasi lokal dengan actor kosong. Tidak ada test yang dijalankan.
+
+## 2026-11-28 - Tampilan sesuai permission dan hasil impor
+
+- Menyamakan daftar permission untuk menu dan akses halaman; menyembunyikan tombol import, favorit, notifikasi, pengaturan, dan aksi penulisan portofolio/paper ketika izin terkait tidak tersedia. Backend tetap memeriksa izin secara mandiri.
+- Merapikan rincian tanggal dan jumlah baris valid/ditolak pada preview impor serta tombol simpan. Build dan diff check frontend diperiksa; test otomatis, pengujian kombinasi permission dan tampilan responsif ditunda sesuai instruksi pengguna.
+
+## 2026-11-28 - Tutup pesan import
+
+- Menambahkan tombol tutup pada hasil pemeriksaan, kesalahan, dan konfirmasi import tanpa perlu memuat ulang halaman. Diff check diperiksa; build dan test tidak dijalankan untuk perubahan tampilan kecil ini.
+
+## 2026-11-28 - Validasi tanggal dalam file BEI
+
+- Preview dan penyimpanan import menu Data Saham kini memerlukan tanggal pilihan yang sama dengan tanggal terbaru pada kolom Tanggal Perdagangan Terakhir di file; tanggal emiten yang lebih lama diperbolehkan. File tanpa kolom atau tanggal yang dapat diverifikasi ditolak. Validasi ini tidak membuktikan keaslian file atau tanggal ekspor yang terpisah.
+- Menambahkan aturan kontrak endpoint pada dokumentasi. Data lama tidak diubah. Sintaks Python dan diff check berhasil; test otomatis tidak dijalankan karena belum disetujui.
+
+## 2026-11-28 - Tampilan Riwayat dan Analisis
+
+- Merapikan hierarki dan jarak filter, panel grafik, tabel riwayat, serta tampilan layar kecil di tab Data Saham. Warna mengikuti token tema dan scroll tabel tetap berada di dalam panel; logika data dan analisis tidak diubah.
+- Build frontend dan diff check diperiksa. Test otomatis dan pemeriksaan visual lintas ukuran layar belum dilakukan sesuai instruksi pengguna.
+
+## 2026-11-28 - Tampilan awal riwayat saham
+
+- Memadatkan filter awal pada layar lebar agar filter dan area grafik lebih mudah terlihat dalam satu layar. Tabel hanya muncul setelah filter menghasilkan data dan memiliki scroll internal dengan header tetap terlihat.
+- Build frontend dan diff check diperiksa; test otomatis serta pemeriksaan visual lintas ukuran layar belum dilakukan karena pengujian belum disetujui.
+
+## 2026-11-28 - Urutan filter riwayat
+
+- Menyusun kode saham dan sumber pada baris pertama, serta tanggal awal dan akhir pada baris kedua untuk layar lebar. Layar kecil tetap menumpuk kontrol agar tidak meluap. Diff check diperiksa; build, test, dan pemeriksaan visual tidak dijalankan untuk perubahan tampilan kecil.
+
+## 2026-11-28 - Pertahankan dua baris filter
+
+- Memperbaiki prioritas CSS agar filter tetap dua kolom pada layar di atas 600px; kode dan sumber di baris pertama, kedua tanggal di baris kedua. Diff check diperiksa; build, test dan pemeriksaan visual belum dilakukan.
+
+## 2026-11-28 - Ukuran field sumber riwayat
+
+- Menyamakan tinggi, padding, sudut dan teks field sumber dengan kode dan tanggal pada filter riwayat saja. Diff check diperiksa; build, test dan pemeriksaan visual belum dijalankan.
+
+## 2026-11-28 - Kembalikan ukuran field
+
+- Mengembalikan ukuran field filter riwayat ke kondisi sebelum penyeragaman terakhir atas permintaan pengguna. Diff check diperiksa; build, test dan pemeriksaan visual tidak dijalankan.
+
+## 2026-11-28 - Ukuran sumber mengikuti kode bursa
+
+- Menyesuaikan ukuran dropdown sumber dengan field kode bursa tanpa mengubah field tanggal. Diff check diperiksa; build, test dan pemeriksaan visual belum dijalankan.
+
+## 2026-11-28 - Larangan import BEI pada akhir pekan
+
+- Menu Data Saham memberi keterangan hari libur sebelum pemilihan file untuk tanggal Sabtu/Minggu. Backend dan CLI menolak import BEI EOD dengan tanggal pasar akhir pekan, termasuk ketika request dikirim langsung. Data yang tersimpan tidak diubah dan tanggal lama tetap dapat dilihat.
+- Libur bursa pada hari kerja belum diblokir oleh validasi ini. Build frontend, pemeriksaan sintaks Python dan diff check berhasil; test otomatis dan pemeriksaan visual belum dijalankan karena belum disetujui.
+
+## 2026-11-28 - Dropdown sumber riwayat
+
+- Memisahkan dropdown sumber dari elemen label yang meneruskan klik kembali ke tombol dropdown setelah pilihan dipilih; label aksesibilitas tetap tersedia. Diff check diperiksa; build, test dan pemeriksaan visual belum dijalankan.
+
+## 2026-11-28 - Penggantian data BEI EOD dari file unduhan
+
+- Atas permintaan pengguna, memvalidasi 218 file di data/import/bei-downloads berdasarkan tanggal perdagangan terakhir, memeriksa baris dan duplikat, lalu mengganti isi bei_eod_summary dalam satu transaksi. Hasil setelah commit: 209184 baris, 218 tanggal, 2026-01-02 sampai 2026-11-27, tanpa tanggal akhir pekan.
+- Cadangan tabel sebelumnya (19008 baris) tersimpan di backups/bei_before_reload_20261128_150904.csv; skrip operasi dan staging tersimpan di folder backups. Tidak ada tabel lain yang di-truncate. Ditambahkan dukungan format bulan Agt pada parser tanggal. Test otomatis tidak dijalankan sesuai instruksi.
+
+## 2026-11-28 - Badge status impor dashboard
+
+- Menyembunyikan badge saat data impor tersedia; peringatan data yang belum diimpor atau status belum pasti tetap muncul. Diff check diperiksa; build, test, dan pemeriksaan visual belum dijalankan.
+
+## 2026-11-28 - Grafik saham dashboard memakai BEI EOD
+
+- Mengganti sumber grafik saham yang dipilih di dashboard dari api.co.id menjadi riwayat penutupan BEI EOD yang sudah tersimpan, termasuk label, status kosong, tanggal pasar dan waktu impor. Grafik IHSG tetap terpisah.
+- Build frontend dan diff check diperiksa; test otomatis dan pemeriksaan visual belum dijalankan karena belum disetujui.
+
+## 2026-11-28 - Format angka grafik
+
+- Memformat nilai tooltip dan label akhir grafik dengan pemisah angka Indonesia serta maksimal dua desimal. Data sumber tetap tidak berubah. Diff check diperiksa; build, test dan pemeriksaan visual belum dijalankan.
+
+## 2026-11-28 - Posisi waktu pembaruan dashboard
+
+- Memindahkan waktu pembaruan halaman ke samping tombol Perbarui dan menghapus ikon tombol; penataan dapat membungkus pada layar kecil. Build dan diff check diperiksa; test otomatis dan pemeriksaan visual belum dilakukan.
+
+## 2026-11-28 - Stabilitas hasil pencarian saham dashboard
+
+- Menonaktifkan scroll horizontal dan pergeseran hover pada ticker ketika hanya satu saham tampil dan tidak ada halaman berikutnya. Diff check diperiksa; build, test, dan pemeriksaan visual belum dijalankan.
+
+## 2026-11-28 - Nilai dan warna grafik dashboard
+
+- Menampilkan nilai terakhir yang tersedia dalam rentang grafik IHSG dan BEI EOD di samping filter. Warna nilai dan grafik mengikuti perbandingan dengan penutupan sebelumnya yang tersimpan; ditampilkan netral saat pembanding belum tersedia dan tanpa angka ketika rentang kosong.
+- Build frontend dan diff check diperiksa; test otomatis serta pemeriksaan visual dark/light dan responsif belum dilakukan karena pengujian belum disetujui.
+
+## 2026-11-28 - Indikator perubahan IHSG
+
+- Menghapus teks Naik/Turun pada nilai grafik dan memindahkan angka perubahan IHSG bertanda ke samping filter; tanggal pembanding tetap dijelaskan. Diff check diperiksa; build, test, dan pemeriksaan visual belum dilakukan.
+
+## 2026-11-28 - Ringkasan teks panel IHSG
+
+- Menghapus teks pembanding, historis/sumber, dan waktu impor yang diminta dari bawah grafik IHSG. Data sumber dan timestamp tetap tersimpan; diff check diperiksa, build dan test belum dijalankan.
+
+## 2026-11-28 - Label tanggal grafik IHSG
+
+- Menyembunyikan angka harga di samping tanggal akhir grafik IHSG; tanggal dan nilai utama tetap ada. Diff check diperiksa; build, test, dan pemeriksaan visual belum dilakukan.
+
+## 2026-11-28 - Label filter grafik
+
+- Menghapus teks Hari kalender WIB dari komponen filter grafik; perhitungan tanggal tetap sama. Diff check diperiksa; build, test, dan pemeriksaan visual belum dilakukan.
+
+## 2026-11-28 - Sumber dan tautan grafik dashboard
+
+- Menampilkan sumber historis aktual pada IHSG, meringkas sumber BEI EOD tanpa tanggal pasar dan waktu impor, serta menambahkan tautan ringkasan indeks BEI pada panel saham dengan ukuran mengikuti panel IHSG. Data provenance tetap tersedia di backend.
+- Build frontend dan diff check diperiksa; test otomatis dan pemeriksaan visual belum dilakukan.
+
+## 2026-11-28 - Judul grafik saham
+
+- Mengubah judul grafik saham BEI EOD menjadi huruf kapital. Diff check diperiksa; build dan test tidak dijalankan untuk perubahan teks kecil.
+
+## 2026-11-28 - Keterangan grafik saham
+
+- Menghapus frasa bukan harga realtime dari deskripsi grafik sesuai permintaan; data tetap ditandai historis. Diff check diperiksa; build dan test tidak dijalankan untuk perubahan teks kecil.
+
+## 2026-11-28 - Tanda baca keterangan grafik
+
+- Menghapus titik di akhir keterangan grafik saham. Build dan test tidak dijalankan untuk perubahan teks kecil.
+
+## 2026-11-28 - Perataan grafik dan tautan saham
+
+- Menyamakan ruang filter, grafik, dan posisi keterangan pada panel IHSG dan BEI EOD. Tautan grafik saham membuka Data Saham dengan kode dan tanggal titik terakhir pada rentang terpilih; jika rentang kosong, memakai tanggal BEI terbaru yang tersimpan.
+- Build frontend dan diff check diperiksa; test otomatis dan pemeriksaan visual responsif belum dilakukan karena pengujian belum disetujui.
+
+## 2026-11-28 - Cegah pemuatan ulang grafik berulang
+
+- Mengabaikan klik berulang pada saham yang sama saat grafik memuat atau sudah selesai; saham lain tetap dapat dipilih, tombol Perbarui tetap memuat ulang, dan pemilihan ulang setelah error dapat mencoba kembali. Status pilihan ditambahkan untuk aksesibilitas.
+- Build dan diff check frontend diperiksa; test otomatis dan pemeriksaan visual belum dilakukan.
+
+## 2026-11-28 - Loading bar grafik dashboard
+
+- Menambahkan indikator loading di tengah area grafik IHSG dan saham saat data dimuat, tanpa menampilkan persentase palsu. Mendukung preferensi pengurangan animasi dan status aksesibilitas. Build dan diff check diperiksa; test otomatis dan pemeriksaan visual belum dilakukan.
+
+## 2026-11-28 - Tautan sumber ringkasan saham BEI
+
+- Mengarahkan tautan grafik saham ke halaman Ringkasan Saham resmi BEI di tab baru, bukan menu Data Saham internal. Pemilihan tanggal/kode pada situs BEI tidak diatur otomatis. Diff check diperiksa; build, test dan pemeriksaan visual belum dilakukan.
+
+## 2026-11-28 - Label sumber saat mengganti saham
+
+- Menjaga label sumber BEI EOD tetap terlihat ketika grafik berpindah saham dan sedang memuat. Diff check diperiksa; build, test dan pemeriksaan visual belum dilakukan.
+
+## 2026-11-28 - Stabilitas area grafik saham
+
+- Menyamakan ruang dan posisi loading, pesan kosong, error, serta grafik saham; ruang keterangan disiapkan agar bagian sumber tidak meloncat saat saham diganti. Build dan diff check diperiksa; test otomatis dan pemeriksaan visual belum dilakukan.
+
+## 2026-11-28 - Animasi grafik dashboard
+
+- Menambahkan animasi gambar garis saat grafik IHSG atau BEI EOD muncul dan saat periode atau saham berubah, tanpa mengubah data. Animasi dinonaktifkan untuk preferensi reduced motion. Build frontend dan diff check diperiksa; test otomatis dan pemeriksaan visual belum dilakukan.
+
+## 2026-11-28 - Animasi ringkasan saham
+
+- Menambahkan animasi kemunculan kartu dan menggambar ulang garis mini ketika saham dipilih, termasuk saat harga tetap. Nilai tidak dianimasikan sebagai data baru; preferensi reduced motion dihormati. Build dan diff check diperiksa; test otomatis dan pemeriksaan visual belum dilakukan.
+
+## 2026-11-28 - Animasi berjalan ringkasan saham
+
+- Mengganti animasi mini chart menjadi sorotan yang berjalan berulang pada garis penutupan yang ada. Mempertahankan elemen grafik mini saat saham dipilih agar animasi kartu lain tidak dimulai ulang. Angka tetap historis dan tidak ada harga baru buatan; reduced motion tetap didukung. Build dan diff check diperiksa; test dan pemeriksaan visual belum dilakukan.
+
+## 2026-11-28 - Animasi ringkasan historis
+
+- Mengganti sorotan grafik mini yang terus bergerak menjadi animasi gambar sekali saat kartu muncul, lalu grafik diam; kartu lain tidak dibuat ulang ketika memilih saham. Reduced motion tetap didukung. Build dan diff check diperiksa; test dan pemeriksaan visual belum dilakukan.
+
+## 2026-11-28 - Gelombang dekoratif ringkasan saham
+
+- Menambahkan gelombang dekoratif berulang pada kartu ringkasan, terpisah dari garis harga historis. Elemen kartu tetap dipertahankan saat pilihan saham berubah; reduced motion didukung. Build dan diff check diperiksa; test dan pemeriksaan visual belum dilakukan.
+
+## 2026-11-28 - Gelombang berkelanjutan pada grafik mini
+
+- Memindahkan gelombang dekoratif berulang ke area grafik mini agar terlihat jelas dan tetap berjalan saat saham dipilih; garis data historis tetap terpisah. Preferensi reduced motion tetap didukung. Build dan diff check diperiksa; test dan pemeriksaan visual belum dilakukan.
+
+## 2026-11-28 - Kembalikan garis ringkasan saham
+
+- Menghapus gelombang dekoratif dan animasi garis mini; menampilkan kembali garis penutupan utuh tanpa perubahan data. Diff check diperiksa; build, test dan pemeriksaan visual belum dilakukan.
+
+## 2026-11-28 - Label kartu ringkasan saham
+
+- Menghapus label Sebelumnya ke penutupan pada kartu BEI EOD. Diff check diperiksa; build dan test tidak dijalankan untuk perubahan teks kecil.
+
+## 2026-11-28 - Keterangan ringkasan saham
+
+- Mengganti keterangan grafik mini BEI EOD menjadi Perubahan harian. Diff check diperiksa; build dan test tidak dijalankan untuk perubahan teks kecil.
+
+## 2026-11-28 - Warna grafik saham BEI
+
+- Warna grafik dan angka saham BEI kini memprioritaskan perubahan harian yang dilaporkan pada baris BEI untuk tanggal grafik; bila perubahan tidak tersedia, pembanding historis digunakan jika tersedia. Penurunan merah, kenaikan hijau, dan tanpa perubahan/pembanding netral. Build dan diff check diperiksa; test otomatis dan pemeriksaan visual belum dilakukan.
+
+## 2026-11-28 - Warna grafik sesuai rentang
+
+- Warna dan indikator IHSG/BEI pada filter 3, 7, 14, dan 30 hari dihitung dari titik pertama hingga terakhir yang tersedia di rentang kalender terpilih. Rentang dengan kurang dari dua titik bersifat netral; filter Hari ini tetap memakai pembanding penutupan sebelumnya. Build dan diff check diperiksa; test dan pemeriksaan visual belum dilakukan.
+
+## 2026-11-28 - Nilai awal dan akhir grafik BEI
+
+- Menampilkan harga titik pertama dan terakhir yang benar-benar digambar pada grafik saham BEI untuk memperjelas pembanding warna periode. Grafik IHSG mempertahankan label tanggal sesuai permintaan sebelumnya. Build dan diff check diperiksa; test otomatis dan pemeriksaan visual belum dilakukan.
+
+## 2026-11-28 - Rentang grafik mengikuti impor BEI terbaru
+
+- Filter grafik saham BEI EOD menggunakan tanggal impor BEI terbaru sebagai akhir rentang hari kalender. Tombol Hari ini pada grafik BEI diganti menjadi Terbaru karena tanggal data bisa bukan hari ini; grafik IHSG tetap memakai tanggal kalender saat ini. Tidak membuat data saat tanggal tidak tersedia.
+- Build dan diff check frontend diperiksa; test otomatis dan pemeriksaan visual belum dilakukan karena pengujian belum disetujui.
+
+## 2026-11-28 - Filter grafik berdasarkan tanggal data bursa
+
+- Filter saham BEI kini memilih 3, 7, 14, atau 30 tanggal perdagangan terbaru yang terimpor hingga tanggal BEI terakhir, bukan hari kalender. Jika sebagian data saham atau tanggal bursa kurang, keterangan ditampilkan. Filter IHSG menggunakan sejumlah tanggal penutupan IHSG yang tersimpan; tombol Terbaru tidak diklaim sebagai realtime.
+- Pemeriksaan database read-only: ABMM 14 tanggal mulai 2026-11-10 sampai 2026-11-27. Build dan diff check diperiksa; test otomatis serta pemeriksaan visual belum dijalankan.
+
+## 2026-11-28 - Grafik Terbaru dua penutupan
+
+- Filter Terbaru IHSG dan BEI menampilkan dua penutupan terakhir yang tersimpan jika tersedia; perubahan dan warna mengikuti titik yang tergambar. Jika hanya satu data tersedia, tetap satu titik tanpa membuat harga atau data intraday. Tanggal acuan saham tetap tanggal BEI terbaru. Build dan diff check diperiksa; test otomatis dan pemeriksaan visual belum dilakukan.
+
+## 2026-11-28 - Posisi ikon sumber di Data Saham
+
+- Menyamakan bidang posisi ikon panah sumber dengan ikon filter tanggal di halaman Data Saham, tanpa mengubah BaseSelect global. Diff check diperiksa; build, test, dan pemeriksaan visual belum dilakukan.
+
+
+## 2026-11-28 - Sumber saham BEI saja dan Yahoo khusus IHSG
+
+- Sesuai instruksi pengguna, menghapus 240 bar API.co.id, 480 bar saham Yahoo, serta 3 snapshot indikator. Backup pra-penghapusan: `backups/retired_sources_20261128_111436.json`; file dibaca ulang sebelum DELETE, penghapusan dalam satu transaksi. Menjaga 209184 bar BEI dan 241 bar IHSG; ledger dan data akun tidak disentuh.
+- Migrasi `035_bei_source_policy` diterapkan setelah cleanup: menghapus tabel kosong `user_market_provider_preference` dan menambahkan constraint harga eksternal khusus Yahoo ^JKSE. Downgrade memulihkan struktur preferensi, bukan data yang dihapus; pemulihan observasi perlu backup terpisah. Tabel bersama tidak dijatuhkan.
+- API.co.id ditolak sebelum request/kuota; Yahoo hanya menerima IHSG. CLI default Yahoo dan menolak simbol selain ^JKSE. Field pengaturan lama dipertahankan sebagai respons kompatibilitas yang nonaktif; tidak dapat mengaktifkan provider kembali.
+- Menghapus opsi provider saham, menu Perbandingan Sumber, dan state provider frontend. Sumber harga saham discovery/status menggunakan BEI. Form backtest baru diganti status belum tersedia; riwayat tetap ada karena engine belum dimigrasikan.
+- Screener BEI baru memakai endpoint terpisah dengan otorisasi/origin yang sama: filter harga, perubahan harian, nilai transaksi, frekuensi, volume relatif dan tren/breakout penutupan 20 sesi. Query dibatasi 21 tanggal impor; tidak mencampur data, mengarang histori atau menghitung indikator OHLC. Endpoint screener lama 410. Detail kontrak dan rumus pada `docs/bei-eod-summary.md`.
+- Validasi: build frontend berhasil sebelum penyesuaian terakhir (diulang pada akhir pekerjaan), compile Python berhasil, inspeksi database read-only membuktikan revision 035, jumlah BEI/IHSG tetap, snapshot kosong dan tabel preferensi lama terhapus. Test otomatis, endpoint integration, pengujian permission dan browser dark/light/responsif tidak dijalankan karena fase test belum disetujui. File PROJECT_CONTEXT.md tidak ditemukan pada direktori acuan; memakai README dan dokumen sumber lokal yang tersedia. Tidak menambahkan dependency.
+
+- Menghapus pilihan sumber saham dari Pengaturan Sumber, Data Saham, state Pinia, serta menu/route Perbandingan Sumber. Adapter API.co.id menolak pemanggilan dan adapter Yahoo menolak simbol selain ^JKSE. Discovery sumber harga kini membaca BEI; status impor pasar juga membaca BEI.
+- Screener BEI baru memisahkan query repository dari endpoint/model dan menyediakan pagination 50 saham, filter harga/perubahan/nilai/frekuensi/rasio volume, return dan breakout penutupan 20 sesi. SQL hanya membaca 21 tanggal BEI hingga tanggal pilihan, tanpa ML/provider atau harga buatan; bukan snapshot indikator OHLC. Riwayat kurang menghasilkan NULL dan tidak lolos filter yang memerlukan metrik tersebut.
+- Form backtest baru ditangguhkan dengan keterangan karena engine lama belum disesuaikan; riwayat tetap dapat diakses. Engine valuasi/paper/backtest tidak diam-diam diarahkan ke input eksekusi baru. Endpoint screener lama menjadi 410 setelah pemeriksaan origin/sesi/permission; field respons pengaturan lama dipertahankan sebagai kompatibilitas tetap tanpa opsi aktivasi.
+- Validasi: compileall Python dan diff check berhasil; SQL EXPLAIN read-only diterima PostgreSQL (29 node rencana). Build frontend berhasil sebelum penyesuaian akhir state loading; build akhir dicatat berikutnya. Tidak menjalankan test otomatis karena pengguna mensyaratkan persetujuan eksplisit. Browser/mobile/tablet/dark/light dan integrasi endpoint belum diuji. Folder acuan ../idx-stock-analyzer-codex tidak tersedia, sehingga memakai dokumentasi repo backend yang ada.
+
+- Build akhir frontend berhasil (1829 modul, 11,72 detik). Sintaks repository screener terpisah juga diperiksa dengan compileall. Tidak menjalankan automated test maupun browser QA.
+
+
+## 2026-11-28 - Filter riwayat harga mendatar
+
+- Mengubah layout tab Riwayat & Analisis di Data Saham menjadi kartu filter selebar konten, dengan grafik di bawahnya. Kode saham, tanggal awal/akhir, dan tombol sejajar pada desktop; tablet dua kolom dan mobile satu kolom. Sumber BEI dipindahkan ke keterangan kartu agar tidak mengambil kolom filter.
+- Perubahan terbatas pada layout `src/pages/Stocks.vue`, tanpa mengubah pengambilan data/perhitungan. Test otomatis dan pemeriksaan visual responsif/dark-light belum dijalankan karena fase pengujian belum disetujui; hasil build dan diff check dicatat setelah validasi.
+- Validasi akhir: build frontend berhasil dan `git diff --check` berhasil (peringatan line ending berasal dari file lain yang sudah berubah). Test otomatis dan pemeriksaan browser tidak dijalankan.
+
+
+## 2026-11-28 - Grafik riwayat harga lebih ringkas
+
+- Membatasi grafik riwayat Data Saham ke lebar 600px, rata tengah dan tetap mengikuti lebar layar kecil; SVG mempertahankan proporsi dengan tinggi sekitar 240px pada lebar maksimal. Kartu grafik tetap di bawah filter. Perubahan scoped di Stocks.vue tanpa mengubah grafik halaman lain.
+- Diff check diperiksa; build, test otomatis, dan pemeriksaan visual tidak dijalankan untuk perubahan CSS kecil ini.
+
+
+## 2026-11-28 - Tinggi tombol filter riwayat
+
+- Menyamakan tinggi tombol Terapkan filter dan Reset dengan pemilih tanggal pada kartu riwayat Data Saham menjadi 38px menggunakan aturan scoped bersama dan border-box.
+- Diff check diperiksa; build, test otomatis dan pemeriksaan visual tidak dijalankan untuk perubahan CSS kecil.
+
+
+## 2026-11-28 - Koreksi ukuran tombol filter
+
+- Mengembalikan tinggi alami field tanggal dengan menghapus override 38px. Tombol Terapkan filter dan Reset mengikuti typography filter yang sama, padding vertikal 8px dan border 1px; menghapus minimum tinggi tombol agar tombol yang memendek mengikuti field, bukan field diperbesar.
+- Diff check diperiksa; build, test dan pemeriksaan visual belum dijalankan untuk koreksi CSS kecil.
+
+
+## 2026-11-28 - Tinggi tombol mengikuti ikon tanggal
+
+- Memperbaiki tombol filter yang lebih pendek: minimum tinggi tombol dihitung dari maksimum tinggi baris/ikon kalender 15px, ditambah padding vertikal 16px dan border 2px. Field tanggal tetap memakai tinggi alaminya tanpa override. Tinggi minimal hasil rumus 33px; bisa mengikuti line-height font yang lebih tinggi.
+- Diff check diperiksa; build, test dan pengukuran browser tidak dijalankan.
+
+
+## 2026-11-28 - Global control sizing via Tailwind
+
+- At user request, installed local Tailwind v4 and Vite integration (development dependencies; 18 packages added, no CDN). Added the framework theme/utilities entry and centralized global field/button sizing in App.vue using literal Tailwind descendant utilities with `px-3 py-2` and important modifiers to override legacy scoped padding.
+- Regular fields/buttons use 8px vertical / 12px horizontal padding; single-line controls share a content/icon-aware minimum height and auto height. Icon-only buttons, calendar cells/navigation, overlays and non-text inputs preserve their specialized geometry. Removed local sizing overrides from Stocks.vue. Legacy page layout CSS remains; this work concerns global control sizing.
+- Updated FRONTEND_ARCHITECTURE.md with conventions and dependency benefit/cost. npm install completed with 0 reported vulnerabilities. No automated tests or browser/responsive/theme checks run because test approval remains outstanding; build and diff verification are recorded after completion below.
+
+- Validasi akhir: build frontend berhasil (1830 modul); diff check frontend/backend berhasil. Styling halaman masih CSS lama; Tailwind saat ini hanya menangani ukuran kontrol global. Migrasi seluruh styling belum dilakukan.
+
+
+## 2026-11-28 - Migrasi seluruh deklarasi stylesheet ke Tailwind
+
+- Menindaklanjuti permintaan pengguna agar seluruh styling memakai Tailwind tanpa mengubah tampilan: mengonversi 2934 deklarasi pada main.css dan 17 file Vue yang memiliki style lokal ke utility Tailwind melalui @apply; setiap stylesheet mereferensikan entry Tailwind lokal. Selector/scoping, breakpoint, nilai asli, dan urutan deklarasi dipertahankan. Ini menggunakan Tailwind @apply pada selector lama, bukan memindahkan seluruh selector ke atribut class template.
+- Token tema dan keyframes tetap dipertahankan. Percobaan build pertama menolak @apply di keyframes; keyframes dikembalikan utuh lalu build diperbaiki. Named utility yang menghasilkan property berbeda dari sumber diganti arbitrary-property utility agar tidak terjadi perubahan nilai. Backup kode styling sebelum konversi tersedia di backups/tailwind_styles_before_migration_20261128.json.
+- Validasi statis: kompilasi pembanding atas 18 stylesheet menunjukkan 949 aturan setara setelah normalisasi penggabungan selector berdampingan dan duplikat keyframes identik. Tidak tersisa deklarasi presentasi biasa di luar custom-property token dan keyframes pada stylesheet yang dimigrasikan. Ini bukan bukti kesetaraan visual browser.
+- Build akhir frontend berhasil (1830 modul, 10,91 detik). Diff check diperiksa. Test otomatis, pemeriksaan visual mobile/tablet/desktop, dark/light dan integrasi browser belum dijalankan karena pengujian memerlukan persetujuan. Tidak ada perubahan backend runtime/database atau logika bisnis pada migrasi styling ini. FRONTEND_ARCHITECTURE.md diperbarui.
+
+
+## 2026-11-28 - Perapian Fundamental dan judul Data Saham
+
+- Mempertahankan menu Fundamental sesuai permintaan perbaikan menu/tabel. Memisahkan kartu status data, filter, ringkasan, skor jika tersedia, dan tabel riwayat. Filter nonaktif ketika belum ada laporan; kosong, loading, error/retry serta permission denied ditangani terpisah. Tidak menampilkan nilai buatan atau menganggap BEI EOD berisi data laporan keuangan.
+- Menambahkan FundamentalMetricTable reusable, composable useFundamentals untuk orkestrasi service/state, serta helper format angka desimal dan waktu WIB/tautan sumber. Tabel menyediakan header semantik, perataan angka, format Indonesia dan overflow internal. Pagination hanya memuat riwayat; retry mempertahankan filter yang telah diterapkan. Styling perubahan baru langsung menggunakan class Tailwind dan design token.
+- Menindaklanjuti instruksi tambahan: menghapus teks Riwayat berasal dari ringkasan perdagangan BEI yang diimpor dari Data Saham dan menggunakan heading reusable yang sama pada judul bagian BEI EOD seperti kartu Riwayat & Analisis, dengan margin bawah disesuaikan melalui Tailwind.
+- File utama: frontend src/pages/Fundamental.vue, src/components/fundamental/FundamentalMetricTable.vue, src/composables/useFundamentals.js, src/shared/fundamental.js, src/pages/Stocks.vue. Dokumentasi FUNDAMENTAL_IMPORT.md diperbarui. Tidak mengubah kontrak API, database, permission, atau perhitungan fundamental backend.
+- Validasi: build frontend berhasil (1833 modul, 10,69 detik), node --check pada kedua modul JavaScript baru berhasil, diff check berhasil. Sesudah build hanya import Vue yang tidak digunakan dihapus. Test otomatis dan pemeriksaan browser/responsif/dark-light belum dijalankan karena pengujian belum disetujui.
+
+## 2026-11-28 - Tampilan filter Data Saham
+
+- Menyamakan padding dan bentuk kartu filter Riwayat dan Analisis dengan panel BEI EOD, serta warna label FILTER DATA dan DATA BURSA EFEK INDONESIA dengan MARKET DATA menggunakan token tema.
+- Build frontend berhasil. Test otomatis ditunda sesuai aturan proyek; pemeriksaan visual, responsif dan tema belum dilakukan.
+
+
+## 2026-11-28 - Keterangan riwayat harga
+
+- Menghapus frasa bukan harga realtime dari catatan tabel Riwayat dan Analisis sesuai permintaan pengguna. Keterangan data historis dan arti perubahan tetap tersedia.
+- Perubahan teks saja; test, build dan pemeriksaan visual tidak dijalankan.
+
+
+## 2026-11-28 - Penggantian catatan riwayat
+
+- Mengganti seluruh catatan tabel Riwayat dan Analisis menjadi Ringkasan pergerakan harga saham pada periode yang dipilih.
+- Perubahan teks saja; test, build dan pemeriksaan visual tidak dijalankan.
+
+
+## 2026-11-28 - Perbaikan halaman Fundamental kosong
+
+- Memulihkan import computed dari Vue yang dipakai emptyMessage di Fundamental.vue; import yang hilang menyebabkan setup gagal dan halaman kosong.
+- Build frontend berhasil; diff check diperiksa. Test otomatis dan pemeriksaan browser belum dijalankan.
+
+
+## 2026-11-28 - Penyamaan layout Fundamental dan Data Saham
+
+- Memakai class bersama market-data-page pada kedua halaman untuk lebar maksimum, padding luar, jarak judul/kartu, padding kartu 14px, radius 8px dan warna judul/label berbasis token. Fundamental mengikuti acuan Data Saham.
+- Build frontend dan diff check diperiksa. Test otomatis serta pemeriksaan browser/responsif/tema belum dilakukan.
+
+
+## 2026-11-28 - Label judul menu
+
+- Menambahkan label eyebrow pada Screener, Sumber Data dan halaman informasi sumber saham. Menu lainnya sudah memiliki label dengan gaya hijau bersama.
+- Perubahan markup teks; test, build dan pemeriksaan visual belum dijalankan.
+
+
+## 2026-11-28 - Label Screener
+
+- Mengganti label judul Screener menjadi STOCK SCREENER. Perubahan teks saja; test/build tidak dijalankan.
+
+
+## 2026-11-28 - Teks filter Screener
+
+- Mengganti Saring menjadi Filter pada pengantar Screener dan menghapus judul Filter saham sesuai permintaan pengguna.
+- Diff check diperiksa; test/build dan pemeriksaan visual tidak dijalankan untuk perubahan teks.
+
+
+## 2026-11-28 - Posisi kalender Screener
+
+- Meratakan popup tanggal Screener ke sisi kiri field agar melebar ke kanan dan tidak masuk area sidebar ketika field sempit.
+- Build berhasil; diff check diperiksa. Test otomatis dan pemeriksaan browser belum dijalankan.
+
+
+## 2026-11-28 - Judul Dashboard mengikuti Data Saham
+
+- Menggunakan page-heading, intro dan market-data-page bersama pada Dashboard agar ukuran judul, warna label, jarak dan posisi mengikuti Data Saham.
+- Build berhasil; diff check diperiksa. Test otomatis dan pemeriksaan browser belum dijalankan.
+
+
+## 2026-11-28 - Tombol navigasi Fundamental
+
+- Mengubah tampilan Lihat Data Saham dan Buka Screener BEI menjadi tombol utama/sekunder menggunakan token tema, dengan hover dan fokus keyboard. Navigasi tetap memakai RouterLink.
+- Diff check diperiksa; test/build dan pemeriksaan visual belum dijalankan untuk perubahan tampilan kecil.
+
+
+## 2026-11-28 - Warna header tabel Fundamental
+
+- Menyamakan latar header tabel ringkasan dan riwayat metrik dengan tabel riwayat Data Saham menggunakan token app-bg, menggantikan accent-soft.
+- Diff check diperiksa; test/build dan pemeriksaan visual belum dijalankan untuk perubahan warna kecil.
+
+
+## 2026-11-28 - Font tombol Fundamental
+
+- Memperkecil font tombol Lihat Data Saham dan Buka Screener BEI menjadi text-xs.
+- Diff check diperiksa; test/build dan pemeriksaan visual belum dijalankan untuk perubahan ukuran font kecil.
+
+
+## 2026-11-28 - Font aksi filter Fundamental
+
+- Memperkecil font tombol Terapkan filter dan Reset menjadi text-xs agar sama dengan tombol navigasi Fundamental.
+- Diff check diperiksa; test/build dan pemeriksaan visual belum dijalankan untuk perubahan font kecil.
+
+
+## 2026-11-28 - Field sumber laporan kosong
+
+- Mengganti span Belum ada laporan dengan input disabled berlabel agar mengikuti ukuran dan padding kontrol global 8px/12px.
+- Diff check diperiksa; test/build dan pemeriksaan visual belum dijalankan.
+
+
+## 2026-11-28 - Tampilan tombol filter Fundamental
+
+- Memperkuat utility border/latar/warna/ukuran font dan no-underline pada button Terapkan filter dan Reset agar tidak ditimpa aturan button global tanpa layer.
+- Diff check diperiksa; test/build dan pemeriksaan visual belum dijalankan.
+
+
+## 2026-11-28 - Padding Screener
+
+- Menggunakan market-data-page pada Screener agar padding luar, lebar maksimum, jarak judul/kartu dan padding kartu mengikuti Fundamental dan Data Saham.
+- Diff check diperiksa; test/build dan pemeriksaan visual belum dijalankan untuk perubahan class layout.
+
+
+## 2026-11-28 - Layout bersama seluruh menu
+
+- Menerapkan market-data-page pada Portofolio, Risiko, Paper, Backtest, Kalender, Akun, Audit, Pengguna, Model, Sumber Data, Berita dan Analisis Pasar. Padding luar/kartu, lebar dan jarak header mengikuti Data Saham; mendukung variasi header berita/analisis.
+- Build berhasil; diff check diperiksa. Test otomatis dan pemeriksaan browser/responsif/tema belum dijalankan.
+
+
+## 2026-11-28 - Urutan hari kalender
+
+- Mengubah MarketDatePicker bersama menjadi Minggu sampai Sabtu dan menyesuaikan posisi tanggal awal bulan. Berlaku pada seluruh pemakai komponen.
+- Diff check diperiksa; test otomatis belum disetujui, build dan pemeriksaan visual belum dijalankan.
+
+
+## 2026-11-28 - Hasil awal Screener
+
+- Sebelumnya halaman berada dalam idle sampai tombol dijalankan. Sekarang setelah tanggal tersedia, halaman otomatis meminta hasil tanpa batas filter pada tanggal terbaru. Tidak meminta hasil jika tanggal kosong atau gagal dimuat.
+- Build berhasil; diff check diperiksa. Test otomatis, respons API terautentikasi dan pemeriksaan browser belum dijalankan; ketersediaan baris backend belum diverifikasi.
+
+
+## 2026-11-28 - Keterangan tanggal hasil Screener
+
+- Merapikan keterangan menjadi Tanggal perdagangan dengan format tanggal Indonesia, pemisah titik tengah dan font text-xs.
+- Diff check diperiksa; test/build dan pemeriksaan visual belum dijalankan.
+
+
+## 2026-11-28 - Perapian kontrol Screener
+
+- Menata filter dalam grid responsif 1/2/4 kolom, menyamakan minimum tinggi field tanggal/input/tombol dan typography. Checkbox dipisahkan dalam area opsi dengan label di samping serta ukuran konsisten. Tombol aksi memakai tampilan utama tanpa underline; padding kontrol mengikuti aturan global.
+- Build berhasil; diff check diperiksa. Test otomatis dan pemeriksaan browser/responsif/tema belum dijalankan.
+
+
+## 2026-11-28 - Posisi tombol Screener
+
+- Memindahkan tombol Jalankan Screener sebaris dengan opsi checkbox di sisi kanan, menggunakan flex wrap untuk layar sempit.
+- Diff check diperiksa; build sebelumnya berhasil sebelum perubahan posisi ini. Test dan pemeriksaan visual belum dijalankan.
+
+
+## 2026-11-28 - Catatan Screener lebih sederhana
+
+- Menyederhanakan catatan periode, kebutuhan histori 20 sesi, data kosong dan penyesuaian aksi korporasi.
+- Diff check diperiksa; test/build dan pemeriksaan visual tidak dijalankan untuk perubahan teks.
+
+
+## 2026-11-28 - Ukuran catatan Screener
+
+- Memperkecil catatan hasil Screener menjadi text-xs, mengikuti keterangan tanggal.
+- Diff check diperiksa; test/build dan pemeriksaan visual tidak dijalankan untuk perubahan font kecil.
+
+
+## 2026-11-28 - Tabel hasil Screener
+
+- Menyamakan font 0.8rem, padding sel 10/12px dan latar header dengan tabel riwayat Data Saham; meratakan kolom angka ke kanan, menonjolkan simbol dan memberi hover berbasis token. Scroll horizontal tetap di tabel, region dapat difokuskan lewat keyboard.
+- Build berhasil; diff check diperiksa. Test otomatis dan pemeriksaan browser/responsif/tema belum dijalankan.
+
+
+## 2026-11-28 - Pagination hasil Screener
+
+- Membatasi tampilan 10 baris per halaman dengan helper chunkPage/chunkPageNumbers yang juga dipakai Data Saham. Tetap mengambil 50 baris per chunk sesuai kontrak backend; navigasi lokal dalam chunk, mengambil chunk lain saat diperlukan, filter tetap dipertahankan. Pagination bernomor, status halaman aktif serta tombol sebelumnya/berikutnya mengikuti Data Saham. Retry mengingat offset permintaan yang gagal.
+- Build berhasil; diff check diperiksa. Test otomatis dan pemeriksaan browser/API terautentikasi belum dijalankan.
+
+
+## 2026-11-28 - Border kolom Screener
+
+- Menambahkan garis vertikal antar kolom header dan isi tabel Screener menggunakan token line; border luar tetap dipakai.
+- Diff check diperiksa; test/build dan pemeriksaan visual belum dijalankan untuk perubahan border kecil.
+
+
+## 2026-11-28 - Kartu pembungkus tabel Screener
+
+- Mengoreksi interpretasi border: menghapus garis vertikal antar kolom dan menambahkan kartu luar tabel dengan border token line, padding 14px dan radius 8px. Isi tabel dipertahankan.
+- Diff check diperiksa; test/build dan pemeriksaan visual belum dijalankan.
+
+
+## 2026-11-28 - Satu kartu hasil Screener
+
+- Menghapus kartu tambahan di dalam panel hasil; judul, tabel dan pagination kembali berada dalam satu kartu seperti Data Saham.
+- Diff check diperiksa; test/build dan pemeriksaan visual belum dijalankan.
+
+
+## 2026-11-28 - Border tabel dan card Screener
+
+- Menetapkan border eksplisit scoped pada pembungkus tabel hasil dan card luarnya. Tabel memakai radius 9px serta scroll horizontal seperti Data Saham; tidak menambah card bersarang atau garis antar kolom.
+- Build berhasil; diff check diperiksa. Test dan pemeriksaan visual browser belum dijalankan.
+
+
+## 2026-11-28 - Border input Screener
+
+- Menetapkan border scoped pada input filter dan card pembungkus, menggunakan token tema serta fokus keyboard. Padding tetap mengikuti aturan kontrol global.
+- Diff check diperiksa; test/build dan pemeriksaan visual belum dijalankan untuk perubahan border kecil.
+
+
+## 2026-11-28 - Border solid filter Screener
+
+- Mengganti border scoped card, field dan pembungkus tabel dengan deklarasi eksplisit 1px solid token line agar seluruh sisi memiliki style garis yang pasti.
+- Diff check diperiksa; test/build dan pemeriksaan visual belum dijalankan.
+
+
+## 2026-11-28 - Border area field Screener
+
+- Menetapkan border kotak solid pada fieldset filter dengan radius dan padding 14px, serta memperkuat border semua sisi input agar tidak tertimpa utility lain.
+- Build berhasil; diff check diperiksa. Test otomatis dan pemeriksaan visual belum dijalankan.
+
+
+## 2026-11-28 - Padding baris Data Saham
+
+- Mengubah padding sel header/isi tabel Data Saham menjadi 8px vertikal dan 12px horizontal; selector khusus mengatasi aturan tabel global.
+- Diff check diperiksa; test/build dan pemeriksaan visual tidak dijalankan untuk perubahan padding kecil.
+
+
+## 2026-11-28 - Padding tabel Data Saham 6px
+
+- Mengubah padding vertikal header/isi tabel Data Saham dari 8px menjadi 6px; horizontal tetap 12px.
+- Diff check diperiksa; test/build dan pemeriksaan visual tidak dijalankan untuk perubahan padding kecil.
+
+
+## 2026-11-28 - Padding seluruh tabel
+
+- Memusatkan padding th/td seluruh tabel menjadi 6px vertikal dan 12px horizontal pada stylesheet global dengan prioritas di atas aturan lokal, termasuk tabel dalam dialog.
+- Build berhasil; diff check diperiksa. Test otomatis dan pemeriksaan browser belum dijalankan.
+
+
+## 2026-11-28 - Koreksi padding hasil Screener
+
+- Menghapus utility padding important lokal 10px pada header/sel hasil Screener yang mengalahkan aturan global akibat urutan cascade layer important. Tabel kini mengikuti padding global 6px/12px.
+- Diff check diperiksa; test/build dan pemeriksaan visual belum dijalankan.
+
+
+## 2026-11-28 - Tinggi teks tabel Screener
+
+- Menetapkan line-height normal pada tabel hasil Screener agar tidak mewarisi tinggi baris Tailwind yang berbeda dari tabel Data Saham. Padding tetap 6px/12px.
+- Diff check diperiksa; test/build dan pemeriksaan browser belum dijalankan.
+
+
+## 2026-11-28 - Perapian card dan tabel Portofolio
+
+- Menyamakan card Portofolio dan rincian komponennya dengan pola Data Saham/Screener: border luar, padding 14px, radius 8px; tabel memakai pembungkus berborder tersendiri, header app-bg, font 0.8rem/line-height normal, hover tema dan padding sel global 6px/12px.
+- Form ditata grid responsif 1/2/3 kolom dengan border area filter, field berborder dan tombol ringkas tanpa underline. Warna aksi pembatalan dipertahankan. Tidak mengubah API atau alur pencatatan.
+- Build berhasil sebelum pengecualian selector warna reverse-btn terakhir; diff check diperiksa. Test otomatis dan pemeriksaan browser/responsif/tema belum dijalankan.
+
+
+## 2026-11-28 - Field Portofolio full width
+
+- Menjadikan form Portofolio satu kolom di semua ukuran layar dan label/field memenuhi lebar card.
+- Diff check diperiksa; test/build dan pemeriksaan visual belum dijalankan.
+
+
+## 2026-11-28 - Koreksi interpretasi field Portofolio
+
+- Mengembalikan grid form responsif setelah klarifikasi bahwa permintaan menyangkut pemilihan saham, tanggal, lot dan biaya, bukan field satu kolom. Kontrak transaksi saat ini belum menyimpan tanggal perdagangan atau rincian biaya; keputusan perilaku diperlukan sebelum perubahan kontrak.
+- Test/build belum dijalankan.
+
+
+## 2026-11-28 - Transaksi Portofolio dengan rentang BEI
+
+- Menambahkan PortfolioTradeForm dan useTradeMarket: memilih tanggal BEI tersimpan, mencari/memilih kode saham dari data tanggal itu, menampilkan low/high dan penutupan serta sumber. Harga transaksi diisi pengguna dalam rentang harian; tidak otomatis memakai penutupan. Loading, empty, error/retry dan permission denied tersedia; respons lama diabaikan dan cache dibatasi empat tanggal.
+- Memasukkan jumlah lot utuh (100 saham/lot), nominal total biaya aplikasi/broker dan preview nilai transaksi/biaya/total kas menggunakan BigInt dua desimal. Validasi form mencakup rentang, kas, posisi jual dan fee; payload uang tetap string. Konfirmasi dan idempotency transaksi dipertahankan; form direset setelah berhasil. Pengguna tanpa market.view tetap memiliki form manual lama.
+- Tanggal pilihan hanya acuan harga di UI, tidak disimpan sebagai tanggal transaksi; kontrak backend tidak diubah. Validasi range UI bukan kontrol backend; validasi saldo/posisi dan authorization backend tetap berlaku. Tarif biaya, tick-size, corporate action dan transaksi historis backend belum ditambahkan. FRONTEND_ARCHITECTURE.md diperbarui.
+- Build akhir berhasil (1839 modul); node --check pada modul baru dan diff check berhasil. Test otomatis tidak dijalankan karena belum disetujui; browser/responsif/dark-light dan integrasi penyimpanan terautentikasi belum diperiksa.
+
+
+## 2026-11-28 - Form saham saat membuat Portofolio
+
+- Mengoreksi penempatan sesuai klarifikasi: form pilihan tanggal/saham, rentang harga, harga beli, lot dan biaya kini muncul langsung pada Buat portofolio. Kode saham menjadi nama portofolio; modal awal sebesar pembelian ditambah biaya, lalu pembelian awal dicatat. Form transaksi untuk akun yang dibuka tetap tersedia.
+- Menggunakan dua endpoint yang sudah ada tanpa mengubah kontrak: create lalu trade. Jika trade gagal, akun yang berhasil dibuat dan request_id dipertahankan di memori halaman untuk tombol Lanjutkan pembelian awal; tidak menghapus akun atau menciptakan ulang saat retry. Bukan transaksi backend atomik; pending tidak bertahan setelah navigasi/reload. Tanggal tetap acuan harga, bukan tanggal transaksi tersimpan.
+- Build akhir berhasil (1839 modul), diff check berhasil. Test otomatis belum disetujui; pemeriksaan browser, responsif/tema serta alur create/trade terautentikasi belum dilakukan. FRONTEND_ARCHITECTURE.md diperbarui.
+
+
+## 2026-11-28 - Fee Stockbit otomatis
+
+- Mengikuti tarif yang diberikan pengguna: beli 0,15% dan jual 0,25% termasuk PPh final 0,1%. Fee form Portofolio berbasis BEI dihitung otomatis dari nilai transaksi, read-only, tanpa menambahkan PPh lagi. Preview dan payload memakai fee yang sama; total modal/potongan kas ikut diperbarui.
+- Perhitungan BigInt dengan pembulatan half-up dua desimal. Tidak mengubah transaksi lama, kontrak API atau form manual fallback tanpa akses pasar. Tarif berasal dari instruksi pengguna, tidak diverifikasi ke broker.
+- Build berhasil; node --check dan diff check diperiksa. Test otomatis dan pemeriksaan browser/penyimpanan belum dijalankan.
+
+
+## 2026-11-28 - Label Fee
+
+- Mengganti label Fee Stockbit menjadi Fee tanpa mengubah tarif atau perhitungan.
+- Diff check diperiksa; test/build tidak dijalankan untuk perubahan teks.
+
+
+## 2026-11-28 - Placeholder form Portofolio
+
+- Memperjelas pencarian/pilihan saham dan jumlah lot; contoh harga mengikuti harga terendah saham pada tanggal pilihan.
+- Diff check diperiksa; test/build dan pemeriksaan visual tidak dijalankan untuk perubahan placeholder.
+
+
+## 2026-11-28 - Enam field Buat Portofolio
+
+- Menyusun enam field form Buat Portofolio dalam satu baris pada layar lebar (xl); breakpoint kecil tetap satu/dua kolom.
+- Diff check diperiksa; test/build dan pemeriksaan visual belum dijalankan.
+
+
+## 2026-11-28 - Satu field saham Portofolio
+
+- Menghapus input pencarian terpisah; pemilihan kode memakai satu field Saham dari daftar BEI tanggal pilihan. Form pembuatan menjadi lima kolom di layar lebar.
+- Diff check diperiksa; test/build dan pemeriksaan visual belum dijalankan.
+
+
+## 2026-11-28 - Pencarian seluruh select
+
+- Menambahkan filter pencarian label/nilai pada BaseSelect bersama dengan fokus input saat buka, hasil kosong, navigasi keyboard dan scroll opsi aktif. Pilihan tersimpan tidak berubah karena pencarian; opsi disabled tidak bisa dipilih.
+- Mengganti dua select native tersisa di Paper dan PositionTrailing dengan BaseSelect; tidak ada select native tersisa pada file Vue. Kontrak service dan alur bisnis tidak berubah. FRONTEND_ARCHITECTURE.md diperbarui.
+- Build berhasil (1839 modul) dan diff check diperiksa. Test otomatis belum disetujui; interaksi keyboard/screen reader, browser, responsif dan tema belum diuji langsung.
+
+
+## 2026-11-28 - Field tetap sejajar setelah memilih saham
+
+- Memindahkan blok informasi rentang harga setelah seluruh field transaksi. Blok col-span-full tidak lagi memutus baris tanggal/saham/harga/lot/fee ketika saham dipilih.
+- Diff check diperiksa; test/build dan pemeriksaan visual belum dijalankan untuk pemindahan markup.
+
+
+## 2026-11-28 - Konsistensi tampilan saat refresh
+
+- Menemukan wrapper menu-card di AppLayout membuat selector app-content > market-data-page tidak cocok lagi. Mengubah aturan layout bersama agar tetap menjangkau halaman di dalam wrapper.
+- Menghapus override AppLayout yang meratakan panel menjadi border-top saja dan menghapus border kiri/kanan, padding serta latar card. Card kini mengikuti gaya halaman yang sudah disepakati, tanpa bergantung pada urutan stylesheet lazy halaman.
+- Memindahkan status loading/error saham setelah semua field Portofolio agar tidak memutus baris field saat refresh/pemuatan tanggal. Penerapan tema tersimpan dipindahkan sebelum mount aplikasi.
+- Build berhasil sebelum perubahan urutan applyTheme terakhir; node --check main.js dan diff check berhasil. Test otomatis belum disetujui; gejala refresh belum direproduksi/diukur di browser, dan pemeriksaan visual/responsif/tema masih tertunda.
+
+
+## 2026-11-28 - Screener menunggu aksi pengguna
+
+- Menghapus pemuatan hasil otomatis saat halaman dibuka/refresh. Hanya tanggal yang dimuat saat mount; hasil tetap idle hingga Jalankan Screener diklik.
+- Diff check diperiksa; test/build dan pemeriksaan browser belum dijalankan untuk perubahan lifecycle kecil.
+
+
+## 2026-11-28 - Font petunjuk Screener
+
+- Memperkecil petunjuk Pilih filter, lalu jalankan screener menjadi text-xs mengikuti catatan lainnya.
+- Diff check diperiksa; test/build tidak dijalankan untuk perubahan font kecil.
+
+
+## 2026-11-28 - Font keterangan Fundamental
+
+- Memperkecil tiga keterangan ketersediaan laporan, waktu acuan WIB dan pencarian setelah impor menjadi text-xs.
+- Diff check diperiksa; test/build tidak dijalankan untuk perubahan font kecil.
+
+
+## 2026-11-28 - Font pengantar filter riwayat
+
+- Memperkecil keterangan Pilih saham dan rentang tanggal. Sumber: BEI EOD. menjadi text-xs.
+- Diff check diperiksa; test/build tidak dijalankan untuk perubahan font kecil.
+
+
+## 2026-11-28 - Hierarki judul seluruh menu
+
+- Menyamakan label eyebrow seperti GRAFIK HARGA dengan MARKET DATA: ukuran 0.65rem, bobot 800, line-height 1.3 dan warna teal. Judul h1/h2/h3 memakai bold. Pengantar halaman dan subjudul/keterangan panel menjadi text-xs lewat aturan bersama dalam app-content.
+- Build berhasil; diff check diperiksa. Test otomatis dan pemeriksaan browser/responsif/tema belum dijalankan.
+
+
+## 2026-11-28 - Label field dan kolom global
+
+- Menambahkan aturan global label/legend/header tabel serta label tanggal stock-filter-field menjadi text-xs dan bold, termasuk Kode saham. Berlaku dalam app-content seluruh menu.
+- Diff check diperiksa; test/build dan pemeriksaan visual tidak dijalankan untuk perubahan typography kecil.
+
+
+## 2026-11-28 - Satu card input Screener
+
+- Menghapus border dan padding fieldset bagian dalam filter Screener; card luar dan border masing-masing input tetap tersedia.
+- Diff check diperiksa; test/build dan pemeriksaan visual tidak dijalankan untuk perubahan style kecil.
+
+
+## 2026-11-28 - Label Data Saham
+
+- Menghapus label FILTER DATA dan GRAFIK HARGA pada tab Riwayat dan Analisis sesuai permintaan.
+- Diff check diperiksa; test/build tidak dijalankan untuk penghapusan teks.
+
+
+## 2026-11-28 - Loading bar global
+
+- Menambahkan GlobalLoading dan shared/loading: indikator progress di tengah viewport mengikuti counter request fetch API satu origin serta perpindahan route. Counter dibersihkan pada respons/error/navigasi pengganti agar redirect tidak menyisakan loading. Pelacakan fetch selesai saat header diterima, tidak menunggu parsing body.
+- Memasang tracker sebelum mount; indikator ditunda 150ms agar request cepat tidak berkedip, memakai token tema, status aksesibel dan prefers-reduced-motion. Tidak menghalangi klik atau mengganti loading/error lokal. FRONTEND_ARCHITECTURE.md diperbarui.
+- Build akhir berhasil (1842 modul); node --check modul loading/router dan diff check diperiksa. Test otomatis belum disetujui; browser, navigasi/redirect terautentikasi dan tampilan responsif/tema belum diperiksa langsung.
+
+
+## 2026-11-28 - Spinner global mengikuti FDS
+
+- Membaca referensi D:/Office/FDS/fds-jateng/fds-fe-new/src/components/ui/GlobalLoadingBar.vue. Mengganti progress bar/kartu menjadi spinner berputar 22px dan Memuat data di tengah layar, overlay tipis blur 1px, fade 0,18 detik dan rotasi 0,7 detik. Warna memakai token aplikasi; reduced-motion dipertahankan. Overlay mengikuti referensi dan menahan klik saat tampil.
+- Build berhasil; diff check diperiksa. Test otomatis serta pemeriksaan browser/tema belum dijalankan.
+
+
+## 2026-11-28 - Tampilkan halaman sekaligus setelah loading awal
+
+- Memisahkan render dan visibilitas: route/layout tetap mounted untuk menjalankan request awal, tetapi tidak terlihat sampai request selesai dan idle 150ms, nextTick serta font siap. Spinner berada di luar konten yang disembunyikan. Perubahan route mengulang fase ini; request lanjutan tidak menyembunyikan halaman yang sudah tampil.
+- Pelacakan loading mencakup pembacaan body respons API (json/text/blob/arrayBuffer/formData), bukan hanya header; finally membersihkan counter jika parsing gagal. Clone/stream tidak dilacak. Dokumentasi arsitektur diperbarui.
+- Build akhir berhasil (1842 modul), node --check loading.js dan diff check diperiksa. Test otomatis belum disetujui; sinkronisasi tampilan/refresh dan navigasi langsung belum diverifikasi di browser.
+
+
+## 2026-11-28 - Skeleton loading awal
+
+- Menambahkan AppLoadingSkeleton untuk placeholder sidebar/header, judul, card field dan tabel saat menunggu halaman awal siap. Menyesuaikan layar kecil, sidebar collapsed, token dark/light dan reduced-motion. Halaman asli tetap mounted di balik skeleton dan ditampilkan setelah siap.
+- Spinner global disembunyikan selama skeleton awal; aktivitas API setelah halaman terbuka tetap memakai spinner. Skeleton bersifat bersama/generik, belum spesifik untuk tiap halaman.
+- Build berhasil (1844 modul); diff check diperiksa. Test otomatis belum disetujui; pemeriksaan browser, responsif dan dark/light belum dijalankan.
+
+
+## 2026-11-28 - Jarak skeleton lebih longgar
+
+- Memperbesar padding konten/card skeleton, jarak antarfield/card serta padding baris tabel placeholder.
+- Diff check diperiksa; test/build dan pemeriksaan visual tidak dijalankan untuk perubahan spacing kecil.
+
+
+## 2026-11-28 - Dropdown menutup setelah memilih
+
+- Mencegah default activation label dan bubbling klik pada opsi BaseSelect. Opsi berupa div di dalam label sebelumnya dapat meneruskan aktivasi ke trigger sehingga dropdown terbuka kembali setelah choose menutupnya. Perbaikan berlaku global.
+- Build berhasil; diff check diperiksa. Test otomatis dan reproduksi klik di browser belum dijalankan.
+
+
+## 2026-11-28 - Batas panjang input harga Portofolio
+
+- Mengubah field harga menjadi text/inputmode decimal dengan maxlength 5 agar batas karakter berlaku pada ketik/paste; format angka dan validasi rentang low/high tetap digunakan. Menambahkan validasi panjang di form sebagai pemeriksaan tambahan.
+- Diff check diperiksa; test/build dan pemeriksaan browser belum dijalankan untuk perubahan atribut input.
+
+
+## 2026-11-28 - Contoh jumlah lot
+
+- Mengganti placeholder jumlah lot menjadi Contoh: 1 lot.
+- Diff check diperiksa; test/build tidak dijalankan untuk perubahan teks.
+
+
+## 2026-11-28 - Ringkasan perhitungan transaksi
+
+- Merapikan jumlah saham, nilai transaksi, biaya dan total menjadi empat kotak responsif dengan angka tabular, pemisah ribuan Indonesia dan satuan saham. Total diberi penekanan menggunakan token accent/blue; angka panjang dapat membungkus tanpa overflow.
+- Build berhasil; diff check diperiksa. Test otomatis dan pemeriksaan browser/responsif/tema belum dijalankan.
+
+
+## 2026-11-28 - Warna ringkasan transaksi seragam
+
+- Menghapus penekanan biru khusus total potongan kas agar seluruh kotak ringkasan memakai warna yang sama.
+- Diff check diperiksa; test/build tidak dijalankan untuk perubahan warna kecil.
+
+
+## 2026-11-28 - Panel informasi harga pilihan
+
+- Merapikan kode saham/tanggal dalam header panel; rentang harga, penutupan dan sumber disusun sebagai tiga kolom responsif. Tanggal memakai format Indonesia dan source bei.public.eod ditampilkan sebagai BEI EOD. Typography text-xs dan token tema konsisten.
+- Build berhasil; diff check diperiksa. Test otomatis dan pemeriksaan browser/responsif/tema belum dijalankan.
+
+
+## 2026-11-28 - Posisi tanggal saham pilihan
+
+- Mendekatkan tanggal ke kode saham pada header panel harga dengan menghapus justify-between.
+- Diff check diperiksa; test/build tidak dijalankan untuk perubahan jarak kecil.
+
+
+## 2026-11-28 - Rincian modal konfirmasi Portofolio
+
+- Merapikan konfirmasi pembuatan menjadi rincian per baris: jumlah lot/saham, harga per saham, nilai pembelian, fee dan total modal awal. Angka memakai pemisah ribuan Indonesia dan format rupiah melalui helper presisi yang sama.
+- Mendukung newline pesan modal dengan whitespace-pre-line. Seluruh tombol modal termasuk Ya, buat dan Batal diberi no-underline important agar aturan button global tidak memberi garis bawah.
+- Build berhasil sebelum penambahan no-underline terakhir; diff check diperiksa. Test otomatis dan pemeriksaan browser belum dijalankan.
+
+
+## 2026-11-28 - Ukuran tombol modal konsisten
+
+- Menyamakan semua tombol aksi SweetAlert (konfirmasi/batal/deny) dengan ukuran tombol menu: padding 8px/12px, tinggi otomatis dengan minimum berbasis line-height/ikon, radius 8px, font text-xs dan tanpa underline. Aturan di stylesheet modal karena elemen modal dirender di luar wrapper App.
+- Diff check diperiksa; test/build dan pemeriksaan visual tidak dijalankan untuk perubahan ukuran tombol kecil.
+
+
+## 2026-11-28 - Portofolio saya sebagai tabel langsung
+
+- Menghapus card pembungkus daftar Portofolio saya dan mempertahankan tabel berborder langsung dengan nama, modal awal, kas tersedia dan aksi Buka. Nominal memakai format rupiah, header tetap tampil ketika kosong, serta pagination dan scroll horizontal dipertahankan.
+- Build berhasil; diff check diperiksa. Test otomatis serta pemeriksaan browser/responsif belum dijalankan.
+
+
+## 2026-11-28 - Dua card Portofolio
+
+- Mengembalikan card luar Portofolio saya, sehingga form Buat portofolio dan tabel daftar tampil sebagai dua card terpisah.
+- Diff check diperiksa; test/build tidak dijalankan untuk perubahan class. Permintaan Edit/Hapus masih menunggu klarifikasi cakupan edit dan penanganan riwayat; endpoint terkait belum tersedia.
+
+
+## 2026-11-28 - Hapus Portofolio dari tabel
+
+- Menambahkan tombol Hapus dengan izin portfolio.manage dan DELETE endpoint terautorisasi, origin check serta ownership scope. Penghapusan berupa penanda archive_portfolio pada audit yang sudah ada, bukan penghapusan ledger/schema. Row lock menyerialisasi archive dan mutasi; retry idempotent. Daftar mengecualikan arsip sebelum pagination; guard owned menolak akses/mutasi baru pada arsip termasuk trailing.
+- Membersihkan rincian terpilih setelah hapus dan memperbaiki halaman terakhir yang kosong. Konfirmasi dibuat ringkas tanpa ikon besar; pesan berhasil berupa teks status sederhana. Helper confirmAction mendukung opsi compact secara kompatibel. Dokumentasi arsitektur diperbarui.
+- Memperluas test_portfolio untuk origin/ownership, penghapusan berulang, blok mutasi setelah arsip dan retensi saldo/ledger; test belum dijalankan karena izin pengujian belum diberikan. Build frontend berhasil sebelum koreksi specificity ukuran modal compact terakhir; syntax Python via ast.parse dan diff check berhasil. Tidak menjalankan migrasi atau mengubah data aktif. Browser/API terautentikasi belum diverifikasi. Permintaan Edit masih menunggu cakupan.
+
+
+## 2026-11-28 - Portofolio terpadu, modal dan riwayat
+
+- Menyatukan daftar/form/rincian di card Portofolio saya. Tambah saham membuka form pembelian awal; aksi per akun membuka beli tambahan atau jual. Klik baris membuka rincian/riwayat tanpa tombol Riwayat; action buttons tidak memicu toggle baris. Tool kas/posisi/analisis lama tetap tersedia sebagai detail lipat.
+- Menambahkan opt-in with_market pada API daftar dengan otorisasi market.view tambahan: modal posisi, nilai saham, untung/rugi belum terealisasi dan total nilai termasuk kas, memakai satu tanggal BEI terbaru. Perhitungan Decimal dan provenance dipertahankan; harga hilang tidak dianggap nol. Tampilan membedakan modal awal dengan biaya posisi, dan menjelaskan P/L belum dikurangi fee jual.
+- Memisahkan riwayat beli/jual ke PortfolioTransactions, masing-masing pagination 10 baris dan filter side backend sebelum pagination. Entri pembatalan tetap diberi status; aksi pembatalan memakai alur audit lama.
+- Menambahkan dropdown Ubah nama saja dan PATCH terotorisasi/ownership/row lock dengan audit rename. Ukuran tombol mengikuti aturan global, warna edit/delete dibedakan dengan token; hapus memiliki konfirmasi danger dan modal hasil sukses/gagal global yang ringkas.
+- Mengisolasi grid field transaksi agar kolom tidak bergeser oleh status/ringkasan, menyamakan font/line-height kontrol, mempertahankan konten saat refresh daftar, dan meratakan judul serta seluruh header/isi tabel Portofolio ke kiri sesuai koreksi pengguna.
+- Build frontend berhasil (1846 modul) sebelum perubahan text-right menjadi text-left terakhir; syntax Python via ast.parse, node --check modul service/alert dan diff check diperiksa. Test integrasi diperluas untuk rename/isolation dan filter riwayat tetapi belum dijalankan karena belum disetujui. Valuasi BEI baru, backend API dan interaksi browser/responsif/tema belum diuji langsung. Tidak menjalankan migrasi/perubahan data aktif.
+
+
+## 2026-11-28 - Stabilitas rincian posisi/kas/analisis
+
+- Menambahkan scrollbar-gutter stable pada area scroll layout agar lebar halaman tidak berubah ketika rincian panjang dibuka. Menonaktifkan scroll anchoring pada rincian Portofolio dan membatasi lebar wrapper/card/tabel di bagian analisis; form rincian memakai grid responsif dengan minimum lebar kolom nol.
+- Build berhasil (1846 modul); diff check diperiksa. Test otomatis belum disetujui dan pergeseran visual belum direproduksi/diukur langsung di browser.
+
+
+## 2026-11-28 - Loading lokal klik portofolio dan label Tambah Lot
+
+- Mengganti rangkaian spinner global saat klik baris dengan loading lokal untuk details, transactions, cash history dan audit. Tracker fetch mendukung globalLoading false yang tidak dikirim ke server. Rincian lama tetap mounted dan tertutup skeleton inert ketika memuat; pemuatan pertama menyediakan area placeholder. Sequence guard mengabaikan respons detail lama.
+- Mengganti label aksi Tambah saham/lot dan judul formnya menjadi Tambah Lot.
+- Build frontend diperiksa; node --check loading/service dan diff check berhasil. Test otomatis belum disetujui; glitch klik belum direproduksi/diukur langsung di browser. Dokumentasi arsitektur diperbarui.
+
+
+## 2026-11-28 - Tombol tabel lebih kecil
+
+- Mengecualikan tombol di dalam tabel dari sizing kontrol global App. Menambahkan sizing aksi tabel bersama: padding 4px/8px, font 0.7rem, line-height 1.25, minimum tinggi 26px dan radius 6px. Tombol favorit ikon dan pemicu detail simbol mempertahankan ukuran khususnya. Warna aksi tidak berubah.
+- Build berhasil; diff check diperiksa. Test otomatis dan pemeriksaan visual browser belum dijalankan.
+
+
+## 2026-11-28 - Hover data dan tombol
+
+- Menambahkan hover/focus-within baris tabel berbasis accent-soft. Tombol shell aplikasi, tombol modal dan tautan bertampilan tombol mendapat sorotan ringan brightness/ring tanpa perubahan posisi. Tombol disabled dan sidebar overlay dikecualikan; opsi dropdown tetap memakai hover komponen bersama. Transisi mengikuti prefers-reduced-motion.
+- Build berhasil sebelum perluasan selector tombol ke shell terakhir; diff check diperiksa. Test otomatis dan pemeriksaan browser/tema belum dijalankan.
+
+
+## 2026-11-28 - Hover tombol lebih ringan
+
+- Menghapus ring box-shadow hover tombol dan melembutkan brightness menjadi 0.96; hover tidak lagi menambah garis tebal di luar tombol.
+- Diff check diperiksa; test/build tidak dijalankan untuk perubahan hover kecil.
+
+
+## 2026-11-28 - Ukuran editor nama Portofolio
+
+- Memberi tombol Simpan perubahan/Batal class ui-button-compact yang mengikuti ukuran aksi tabel 4px/8px, font 0.7rem dan minimum tinggi 26px; mengecualikannya dari sizing tombol besar App. Field nama memakai line-height lebih lega sehingga minimum tinggi global mengikuti sekitar 39px tanpa mengubah padding 8px/12px.
+- Build berhasil; diff check diperiksa. Test otomatis dan pemeriksaan browser belum dijalankan.
+
+
+## 2026-11-28 - Ukuran aksi Ubah dan Hapus
+
+- Menetapkan ui-button-compact secara eksplisit pada tombol Ubah dan Hapus di tabel Portofolio, sama seperti aksi editor nama.
+- Diff check diperiksa; test/build tidak dijalankan untuk perubahan class kecil.
+
+
+## 2026-11-28 - Warna Tambah Lot dan Jual
+
+- Menambahkan varian tombol buy hijau/teal dan sell biru menggunakan token tema serta latar tipis seperti Ubah/Hapus. Tombol Tambah Lot dan Jual memakai class compact secara eksplisit.
+- Diff check diperiksa; test/build dan pemeriksaan visual belum dijalankan untuk perubahan warna kecil.
+
+
+## 2026-11-28 - Menghapus edit nama Portofolio
+
+- Mengoreksi interpretasi Ubah: menghapus tombol/form edit nama, service rename dan endpoint PATCH beserta schema/repository terkait. Nama pembuatan baru tetap mengikuti kode saham. Tidak mengubah nama/data lama atau menghapus audit historis.
+- Build berhasil; syntax Python via ast.parse dan diff check berhasil. Test otomatis dan pemeriksaan browser belum dijalankan. Dokumentasi arsitektur diperbarui untuk menandai implementasi rename sebelumnya tidak berlaku lagi.
+
+
+## 2026-11-28 - Typography analisis dan form trailing
+
+- Menyamakan typography rincian Posisi, kas, dan analisis: judul bagian 0.98rem bold, subjudul text-sm bold, keterangan/label/input/tombol text-xs; tabel tetap 0.8rem dengan padding global.
+- Form Trailing stop posisi memakai tiga field dan satu tombol dalam satu baris pada xl; breakpoint kecil satu/dua kolom. Typography/line-height kontrol disamakan agar tingginya sejajar. Aturan grid Portofolio umum tidak lagi menimpa trailing-form.
+- Build akhir berhasil (1847 modul); diff check diperiksa. Test otomatis dan pemeriksaan browser/responsif/tema belum dijalankan.
+
+
+## 2026-11-28 - Ukuran field Tambah saham konsisten
+
+- Menyamakan input, trigger select dan pemilih tanggal pada form tambah/beli/jual menjadi text-xs, line-height 1.5, box-border, radius 8px dan lebar penuh kolom. Dengan padding global 8px/12px, tinggi minimum seluruh kontrol mengikuti 36px. Memperbaiki tombol submit flex agar tidak meregang selebar form. Susunan kolom dipertahankan.
+- Build berhasil (1847 modul); diff check diperiksa. Test otomatis dan pemeriksaan browser belum dijalankan.
+
+
+## 2026-11-28 - Tombol buat portofolio sejajar field
+
+- Memindahkan submit ke grid field transaksi: satu baris pada desktop, susunan responsif pada layar kecil. Tombol mengikuti lebar kolom saham dan tinggi minimum 36px dengan teks satu baris.
+- Test/build dan pemeriksaan visual belum dijalankan; test menunggu persetujuan pengguna. PROJECT_CONTEXT.md tidak ditemukan di lokasi acuan.
+
+
+## 2026-11-28 - Tinggi input transaksi dan pencarian select
+
+- Menetapkan min-height 38px dan padding eksplisit pada kontrol transaksi serta pencarian BaseSelect agar input harga/lot/fee dan pencarian tidak tampak kecil dibanding trigger saham.
+- Diff check dijalankan. Test/build dan pemeriksaan visual belum dijalankan; test belum mendapat persetujuan.
+
+
+## 2026-11-28 - Pencarian select lebih ringkas
+
+- Mengecilkan pencarian BaseSelect menjadi tinggi minimum 32px dengan padding 6px/10px sesuai permintaan pengguna.
+- Diff check dijalankan; test/build dan pemeriksaan browser belum dijalankan.
+
+
+## 2026-11-28 - Saham dan jenis otomatis pada Tambah Lot/Jual
+
+- Form transaksi posisi memakai saham portofolio (posisi pertama, atau nama kode saham saat posisi kosong); pilihan saham hanya tersedia saat membuat portofolio. Jenis otomatis dari tombol Tambah Lot/Jual.
+- Saham tetap terpilih setelah ganti tanggal; jika data harga tidak tersedia submit dinonaktifkan dan pesan ditampilkan. Grid transaksi disesuaikan menjadi lima kolom.
+- Diff check dijalankan; test/build dan pemeriksaan visual belum dijalankan (test belum disetujui).
+
+
+## 2026-11-28 - Akses Atur kas sebelum transaksi
+
+- Memindahkan form mutasi kas yang sudah ada ke awal detail portofolio sebelum Tambah Lot/Jual dan mengganti judul menjadi Atur kas. Pengguna dapat mencatat setoran sendiri; validasi saldo dan ledger tetap berlaku.
+- Diff check diperiksa; test/build dan browser belum dijalankan.
+
+
+## 2026-11-28 - Toggle Atur kas
+
+- Tombol Atur kas di kiri Tambah saham membuka/menutup form dan riwayat kas pada detail portofolio. Saat belum memilih portofolio, tampil petunjuk memilih baris tabel.
+- Diff check dijalankan; test/build dan pemeriksaan browser belum dijalankan.
+
+
+## 2026-11-28 - Kas global per pengguna tanpa tabel baru
+
+- Menambahkan GET /api/v1/portfolios/wallet dan POST /wallet/cash-entries dengan autentikasi, permission serta scope pengguna. Kas global menjumlah saldo ledger portofolio milik user termasuk arsip; modal bersih dihitung dari opening cash + setoran - penarikan, tanpa dividen.
+- Membeli saham memakai kas global melalui pasangan transfer ledger internal atomik bila saldo tersebar di portofolio lama. Semua penulis kas memakai advisory transaction lock per user. Transfer internal tidak dapat dibatalkan terpisah. Tidak menghapus data lama, menambah tabel/dependency, atau menjalankan migrasi.
+- Saldo lama digabung secara agregat tanpa mengubah modal historis. Bila user belum punya portofolio, mutasi pertama memakai record Kas akun di tabel portfolio yang sama, ditandai audit dan disembunyikan dari daftar saham. Pembelian baru tidak lagi membuat modal otomatis.
+- UI Atur kas di kiri Tambah saham: toggle panel lebar penuh dengan tinggi sesuai isi, jenis + nominal + Simpan; referensi hanya untuk dividen. Saldo kas dan total modal ditampilkan sekali per user; kolom kas/modal awal per saham dihapus.
+- Build frontend berhasil (1847 modul) sebelum penyesuaian terakhir lebar responsif; syntax Python dan diff check berhasil. Test otomatis termasuk isolasi user, concurrency, idempotensi dan rekonsiliasi belum dijalankan karena belum mendapat persetujuan pengguna. Browser/tema/responsif belum diperiksa.
+
+
+- Validasi akhir: build frontend setelah penyesuaian lebar penuh berhasil (1847 modul); pemeriksaan syntax Python akhir berhasil.
+
+
+## 2026-11-28 - Saldo wajib sebelum tambah saham
+
+- Mengganti istilah kas menjadi saldo pada halaman portofolio dan form transaksi. Saat saldo nol, Tambah saham membuka Atur saldo dengan jenis Tambah saldo dan petunjuk pengisian. UI tetap ringkas dan lebar penuh.
+- Backend create_portfolio memeriksa saldo user di bawah lock sebelum membuat portofolio tanpa modal; transaksi beli tetap memeriksa kecukupan saldo global secara atomik. Identifier cash dan kontrak field API dipertahankan untuk kompatibilitas.
+- Test otomatis dan pemeriksaan browser belum dijalankan karena pengujian belum disetujui.
+
+
+## 2026-11-28 - Standar ukuran tombol aksi global
+
+- Memusatkan token ukuran tombol aksi: min-height 26px, height auto, padding 4px/8px, font .7rem semibold, line-height 1.25, radius 6px. Diterapkan pada ui-button, action, submit dan tombol dialog. Lebar mengikuti layout/teks; kontrol select/tanggal/ikon tetap memakai ukuran komponen.
+- Test otomatis dan pemeriksaan browser belum dijalankan; test belum disetujui.
+
+
+## 2026-11-28 - Batalkan ukuran tombol aksi global
+
+- Sesuai koreksi pengguna, menghapus override/token ukuran global yang baru ditambahkan dan mengembalikan ui-button ke ukuran sebelumnya. Ukuran compact 26px tetap berlaku pada aksi tabel.
+- Diff check dijalankan; test/build dan pemeriksaan browser tidak diulang untuk pengembalian CSS ini.
+
+
+## 2026-11-28 - Kontrol form global sinkron
+
+- Standar global input teks/angka/tanggal/pencarian, native select, BaseSelect dan MarketDatePicker: tinggi 38px, padding 8px/10px, font .82rem, line-height 20px, radius 8px. Tombol aksi/form mengikuti tinggi minimum 38px; aksi tabel tetap 26px. Textarea memakai tinggi minimum dua baris kontrol; checkbox/radio/range/file/color tetap sesuai fungsi.
+- Ukuran pencarian select kini mengikuti standar input global sesuai permintaan terbaru. Design tokens dipusatkan di main.css; warna dan lebar mengikuti komponen.
+- Test otomatis dan pemeriksaan browser/responsif/tema belum dijalankan; test belum disetujui.
+
+
+## 2026-11-28 - Komponen kontrol reusable dan refaktor Tailwind
+
+- Menambah BaseInput (native input/textarea, v-model dan modifiers, event/attributes/validity/focus diteruskan) dan BaseButton (standard/compact serta default/primary/danger/buy/sell/edit). Keduanya diregistrasikan sebagai primitive aplikasi di main.js. Input form/pencarian dan tombol aksi menu dipindahkan ke komponen; kontrol checkbox/file serta tombol ikon dan navigasi khusus tetap native sesuai fungsi.
+- BaseSelect menggunakan BaseInput untuk pencarian dan token tinggi yang sama pada trigger; pemeriksaan keyboard target diperbarui ke element native. MarketDatePicker memakai ukuran kontrol bersama.
+- Memindahkan 232 aturan selector sederhana ke utility Tailwind dalam template di seluruh halaman/komponen. Menormalisasi 2357 arbitrary property utilities ke bentuk utility Tailwind. Menghapus override ukuran per halaman pada pemakaian BaseInput/BaseButton agar ukuran berasal dari komponen.
+- main.css menjadi entry 8 baris yang mengimpor tokens/foundation/layout/dashboard/news/pages/controls. Aturan kompleks untuk tema, selector turunan, responsif, state dan animasi tetap memakai CSS berbasis Tailwind @apply. Reset native ditempatkan pada layer base agar tidak menimpa utility komponen. Tidak menambah dependency atau mengubah kontrak API.
+- Build frontend berhasil (1849 modul) sebelum pembersihan terakhir utility ukuran; diff check diperiksa. Test otomatis/v-model runtime, keyboard dropdown, pemeriksaan browser, dark/light dan breakpoint belum dijalankan karena fase test belum disetujui. PROJECT_CONTEXT.md tidak tersedia pada lokasi acuan.
+
+
+- Validasi akhir setelah pembersihan utility ukuran: npm run build berhasil (1849 modul) dan git diff --check pada src berhasil. Pengujian runtime/browser tetap ditunda.
+
+
+## 2026-11-28 - Satu stylesheet global style.css
+
+- Menggabungkan token, foundation, layout, dashboard, news, pages, controls, Tailwind entry dan tema alert ke src/assets/styles/style.css. main.js mengimpor satu stylesheet global. File modul CSS dan entry main.css/tailwind.css lama dihapus; referensi Tailwind pada SFC diarahkan ke style.css. Utility komponen tetap di template; aturan scoped SFC yang sudah ada tetap berada pada komponennya.
+- Mengikuti koreksi pengguna: tidak memakai berkas global CSS terpisah per modul. Test otomatis dan pemeriksaan browser belum dijalankan.
+
+
+- Penyelesaian konsolidasi: 24 blok style SFC juga dipindah ke style.css. Selector scoped dikompilasi dengan namespace data-v-ui yang diterapkan pada template agar aturan antar-komponen tetap terisolasi. Tidak ada lagi file CSS lain atau blok style SFC di src. Build sebelumnya berhasil; validasi akhir dijalankan setelah penyesuaian namespace.
+
+
+- Validasi akhir: build berhasil (1824 modul), namespace selector sesuai template, src hanya memiliki satu file CSS, dan diff check lolos. Pengujian otomatis dan browser belum dijalankan.
+
+
+## 2026-11-28 - Border pemilih tanggal
+
+- Menetapkan border 1px solid dengan token --line secara eksplisit pada .market-date-trigger di style.css agar outline pemilih tanggal konsisten dengan kontrol form lain dan tidak bergantung pada utility border di template.
+- Diff check dijalankan; test otomatis dan pemeriksaan browser belum dijalankan.
+
+
+## 2026-11-28 - Tinggi kontrol global 32px
+
+- Mengubah --control-height ke 32px dan padding vertikal ke 5px (line-height 20px + padding 10px + border 2px). BaseInput, BaseSelect, pemilih tanggal dan tombol standar mengikuti token; tombol aksi tabel tetap compact.
+- Diff check dijalankan. Test/build dan browser tidak diulang untuk perubahan token ukuran ini.
+
+
+## 2026-11-28 - Hapus underline pemilih tanggal
+
+- Menonaktifkan text-decoration pada trigger dan tombol kalender melalui .market-date-picker button di style.css.
+- Diff check dijalankan; test/build dan browser tidak diulang untuk perubahan dekorasi ini.
+
+
+## 2026-11-28 - Rincian tabel portofolio
+
+- Menambah kolom jumlah lot, rata-rata beli termasuk fee, harga penutupan BEI dan persentase untung/rugi berjalan; tabel menjadi 9 kolom termasuk aksi. Tetap memakai scroll internal dan ukuran tombol compact.
+- API list with_market menambahkan total_quantity, position_count, average_buy_price, closing_price dan unrealized_pnl_percent secara kompatibel tanpa mengubah field lama. Semua agregasi tetap dibatasi user pemilik. Nilai uang/persentase dihitung Decimal; rata-rata/harga per saham hanya tersedia untuk satu simbol aktif agar tidak mencampur harga saham berbeda.
+- Test otomatis dan pemeriksaan browser belum dijalankan karena belum ada persetujuan pengujian.
+
+
+## 2026-11-28 - Kompatibilitas rincian posisi dan warna P/L
+
+- Diagnosis read-only melalui repository terbaru: dua baris portofolio memiliki seluruh field tambahan. Respons API/proses yang digunakan browser belum dapat dikonfirmasi; port 8000 juga digunakan relay WSL dan Portainer.
+- Service frontend melengkapi field baru yang belum dikirim endpoint list dari detail posisi pemilik yang sudah tersedia, dengan maksimum empat request paralel. Tidak mengganti nilai null yang sengaja dikirim backend atau mengarang harga pasar. Perhitungan rata-rata dan persentase menggunakan BigInt sen/rupiah dengan pembulatan half-up.
+- Nominal dan persentase untung/rugi: positif memakai --market-up, negatif --market-down, nol netral, data kosong muted.
+- Test otomatis dan pemeriksaan browser belum dijalankan; diagnosis database hanya membaca agregat tanpa mengubah data.
+
+
+## 2026-11-28 - Reset saldo dan portofolio atas permintaan pengguna
+
+- Pengguna meminta reset langsung tanpa backup. Akun target dicocokkan secara unik berdasarkan saldo/modal yang dilaporkan, dikunci per user, dan seluruh portofolio lamanya diarsipkan dengan audit reset_portfolio. Ledger historis tetap disimpan; tidak mengubah akun/user lain atau data pasar.
+- Wallet summary, sumber pendanaan pembelian, dan pemeriksaan saldo sebelum pembuatan portofolio mengecualikan record reset. Setoran berikutnya memulai saldo baru melalui ledger baru, tanpa tabel/migrasi baru.
+- Operasi reset selesai atomik. Verifikasi read-only: saldo 0, modal bersih 0, portofolio aktif 0. Syntax Python dan diff check dijalankan; test otomatis/browser tidak dijalankan.
+
+
+## 2026-11-28 - Hapus underline kontrol interaktif global
+
+- Menemukan reset button lama memakai text-decoration underline. Mengganti default menjadi no-underline dan menetapkan tombol, select, summary, role button/combobox/option tanpa underline di style.css.
+- Diff check dijalankan; test otomatis dan pemeriksaan browser belum dijalankan.
+
+
+## 2026-11-28 - Focus ring tipis dan rapat
+
+- Focus outline kontrol global menjadi 1px dengan offset 0 dan warna tema 65%; shadow fokus bertumpuk dinonaktifkan. BaseInput/BaseButton mengikuti ukuran outline tersebut; indikator keyboard tetap terlihat.
+- Diff check dijalankan; test otomatis dan pemeriksaan browser belum dijalankan.
+
+
+## 2026-11-28 - Kartu ringkasan saldo dan modal
+
+- Mengganti teks ringkasan saldo/modal menjadi dua kartu compact dengan ikon Wallet/Landmark, aksen teal/biru dari token tema, nominal tabular dan latar tipis. Grid satu kolom di mobile dan dua kolom mulai sm; nominal panjang dapat membungkus agar tidak overflow.
+- Menggunakan utility Tailwind di template tanpa stylesheet atau dependency baru. Diff check dijalankan; test otomatis dan browser belum dijalankan.
+
+
+## 2026-11-28 - Ringkas petunjuk tambah saham
+
+- Menghapus paragraf saldo yang berulang dan meringkas petunjuk menjadi pemilihan tanggal/saham, harga sesuai rentang bursa, serta 1 lot = 100 saham. Petunjuk transaksi posisi menyesuaikan saham yang sudah ditetapkan.
+- Diff check dijalankan; test/build dan browser tidak diulang untuk perubahan teks.
+
+
+## 2026-11-28 - Dropdown tidak menggeser halaman
+
+- Mengganti scrollIntoView pada BaseSelect dengan pengaturan scrollTop lokal menu, memperhitungkan area pencarian sticky. Membuka, memilih dan menutup dropdown menggunakan focus preventScroll agar halaman/tabel tidak ikut bergeser.
+- Diff check dijalankan; test otomatis dan pemeriksaan browser belum dijalankan.
+
+
+- Menambahkan scrollbar-gutter stable pada app-content dan menu BaseSelect, serta containment scroll dropdown. Berlaku lintas menu melalui style.css dan komponen bersama, sehingga muncul/hilang scrollbar tidak mengubah lebar konten.
+
+
+## 2026-11-28 - Rapikan dropdown jenis saldo
+
+- Jenis saldo menggunakan BaseSelect tanpa pencarian dan centang; opsi aktif ditandai latar token accent-soft. Menambah props searchable/showCheck (default true) agar perilaku dropdown lain tetap kompatibel.
+- Diff check dijalankan; test otomatis dan browser belum dijalankan.
+
+
+## 2026-11-28 - Lebar jenis saldo dan arrow dropdown
+
+- Kolom Jenis saldo berbagi ruang penuh dengan nominal, menggantikan lebar tetap 160px. Trigger BaseSelect memakai grid minmax(0,1fr) + 6px untuk memisahkan label dan arrow; arrow menjadi 6px dengan stroke 1.5px agar lebih ringkas dan tidak terpotong.
+- Diff check dijalankan; test otomatis dan browser belum dijalankan.
+
+
+## 2026-11-28 - Kembalikan lebar form, rapikan isi dropdown
+
+- Mengembalikan lebar Jenis saldo ke 160px pada sm sesuai preferensi pengguna. Menghapus reserved scrollbar gutter dari menu BaseSelect agar opsi memakai lebar menu; scrollbar-gutter halaman tetap stable. Menu menahan overflow horizontal dan scroll tetap lokal. Arrow 6px dipertahankan.
+- Diff check dijalankan; test/build dan browser tidak diulang untuk penyesuaian CSS ini.
+
+
+## 2026-11-28 - Hilangkan double scrollbar saat dropdown terbuka
+
+- Memindahkan menu BaseSelect melalui Teleport ke body dengan posisi fixed mengikuti field. Menu dibatasi viewport, dapat membuka ke atas bila ruang bawah tidak cukup, dan mengikuti resize/scroll/visual viewport. Keyboard, pencarian, klik luar dan scroll lokal disesuaikan untuk menu yang dipindah.
+- Shell aplikasi menahan scroll body dan memakai app-content sebagai scroll utama (min-height 0); login tetap dapat scroll normal. Dengan posisi fixed dropdown tidak memperluas scroll area halaman. Semua aturan global tetap di style.css.
+- Diff check dijalankan; test otomatis, pemeriksaan browser/keyboard dan mobile viewport belum dijalankan karena test belum disetujui.
+
+
+## 2026-11-28 - Skeleton, sidebar dan typography tab riwayat
+
+- Mendesain ulang AppLoadingSkeleton dengan geometri shell asli (topbar, sidebar expanded/collapsed), field 32px, baris menu 36px, tabel lebih compact, serta susunan dashboard/login yang sesuai konteks. Menggunakan utility Tailwind dan pulse yang menghormati reduced motion.
+- Menyamakan navigasi sidebar pada token baris 36px/ikon 18px, padding/label rapi dan mode collapsed berpusat. Tombol ikon header/menu mengikuti kontrol global 32px.
+- Menghapus controlSizing lama di App.vue yang menimpa ukuran primitive. Ukuran kini berasal dari komponen dan token global.
+- Tab Riwayat pembelian/penjualan ditegaskan text-xs dengan tinggi kontrol global dan padding yang sesuai.
+- Diff check dijalankan; test otomatis dan pemeriksaan browser/responsif/dark-light belum dijalankan karena belum ada persetujuan fase test.
+
+
+## 2026-11-28 - Koreksi sidebar: skeleton mengikuti layout asli
+
+- Menghapus override sidebar/header yang ditambahkan pada perubahan skeleton: baris menu, ikon, padding dan tombol asli kembali memakai CSS sebelumnya. Skeleton menggunakan struktur sidebar-brand/sidebar/nav yang sama sehingga mengikuti ukuran sidebar sebenarnya, termasuk mode collapsed; perubahan hanya pada placeholder.
+- Penghapusan override controlSizing lama tetap berlaku untuk primitive form global. Test otomatis/browser belum dijalankan.
+
+
+## 2026-11-28 - Hapus permanen transaksi salah input atas permintaan pengguna
+
+- Menambah DELETE /api/v1/portfolios/{portfolio_id}/transactions/{transaction_id} dengan ReversalInput, autentikasi/permission/CSRF dan scope pemilik. Endpoint reversal lama tetap kompatibel.
+- Penghapusan transaksi aktif memakai koreksi saldo/posisi yang sama dengan reversal dalam satu transaksi database dan lock pengguna/portofolio. Transaksi lanjutan per simbol dan kecukupan saldo tetap diperiksa. Baris pembalik dihapus terlebih dahulu lalu transaksi asal agar self-FK RESTRICT tetap valid. Transaksi yang sudah dibatalkan dapat dihapus bersama pasangan pembalik tanpa koreksi saldo dua kali.
+- Request idempotent dicatat pada audit delete_transaction; snapshot koreksi dan alasan tetap tersimpan untuk audit. Permintaan pengguna mengizinkan penghapusan baris transaksi untuk salah input; tidak melakukan penghapusan massal atau menghapus data langsung tanpa memilih transaksi.
+- UI menggunakan tombol Hapus dan dialog alasan yang menjelaskan penghapusan permanen serta koreksi saldo/posisi. Mutasi saldo tetap menggunakan pembatalan ledger lama.
+- Build frontend, syntax Python dan diff check berhasil. Test transaksi/database, user isolation, retry dan rollback belum dijalankan karena fase pengujian belum disetujui; pemeriksaan browser juga belum dijalankan.
+
+
+## 2026-11-28 - Skeleton mengikuti susunan konten
+
+- Mengoreksi skeleton konten yang terlalu rapat: header memakai struktur page-heading/eyebrow/h1/intro yang sama, panel memakai margin 20px/padding 22px, tabel memakai elemen table/th/td sehingga mengikuti padding tabel global.
+- Portofolio menampilkan placeholder tombol, dua kartu saldo dan tabel 9 kolom; Data Saham menampilkan tab, pencarian dan tabel; dashboard memiliki kartu/chart dengan ruang sesuai fungsi. Sidebar asli tidak diubah.
+- Diff check dijalankan; browser/responsif/dark-light dan test otomatis belum dijalankan.
+
+
+## 2026-11-28 - Perjelas konfirmasi hapus transaksi
+
+- Dialog memakai Pembelian/Penjualan, jumlah lot/saham dan harga rupiah. Memperjelas transaksi dihapus permanen, saldo/posisi dikembalikan dan hanya catatan penghapusan audit yang tersimpan tanpa ikut perhitungan.
+- Diff check dijalankan; test/build dan browser tidak diulang untuk perubahan teks.
+
+
+## 2026-11-28 - Ringkas dialog hapus transaksi
+
+- Menghapus penjelasan audit dari dialog konfirmasi sesuai permintaan; teks hanya menjelaskan transaksi dihapus dan saldo/jumlah saham dikembalikan. Perilaku backend tetap sama.
+- Diff check dijalankan; test/build dan browser tidak diulang untuk perubahan teks.
+
+
+## 2026-11-28 - Ringkas toast hapus transaksi
+
+- Toast sukses penghapusan hanya menampilkan Transaksi dihapus. Toast memakai backdrop false dan container kecil di pojok kanan atas tanpa blur/background/pointer blocking halaman. Lebar maksimum 320px, padding ringkas, ikon 20px dan teks-xs; konfirmasi tetap dialog terpisah.
+- Diff check dijalankan; test otomatis dan browser belum dijalankan.
+
+
+## 2026-11-28 - Koreksi ukuran toast yang masih melebar
+
+- Menghapus aturan ukuran toast yang bertumpuk dan menggantinya dengan satu blok khusus body.swal2-toast-shown di style.css. Container dan popup memakai width max-content, max-width 320px/viewport, padding 10px/12px, grid ikon20px/teks/tutup18px; ukuran modal tidak ikut berlaku. SweetAlert toast width auto disetel eksplisit.
+- Toast singkat mengikuti lebar teks; teks panjang dapat membungkus. Diff check dijalankan; pemeriksaan browser dan test otomatis belum dijalankan.
+
+
+## 2026-11-28 - Notifikasi hasil aksi global seragam
+
+- Menambah GlobalNotification dengan satu template Vue/Tailwind untuk sukses/gagal/warning/info, warna berbasis token, ukuran mengikuti isi maksimum 320px, close, dismiss otomatis dan pause saat hover/fokus. Tetap satu style.css; dialog konfirmasi memakai SweetAlert, toast hasil aksi memakai komponen Vue agar tidak terkena CSS popup pihak ketiga.
+- Menyatukan showToast/showSuccess/showError/showWarning/showInfo dan alias result dialog ke notification service. Mount sekali di App.vue. Satu notifikasi aktif; API lama tetap Promise yang selesai saat notifikasi ditutup.
+- InstallApiNotifications memberi feedback seragam pada mutasi API same-origin, dengan opt-out globalNotification=false. Pesan spesifik manual menggantikan fallback otomatis (debounce/revision), mutasi beruntun memakai hasil terakhir. Status 400/409/422/429 menjadi warning, kegagalan lain error; AbortError tidak memunculkan notifikasi. Endpoint login/logout/preview/evaluasi tidak memunculkan sukses CRUD generik.
+- Validasi form native juga memberi warning global sekali pada field pertama. Styling toast SweetAlert lama dihapus agar tidak bertumpuk. Dialog konfirmasi tidak berubah.
+- Build berhasil sebelum pembersihan terakhir; diff check diperiksa. Test otomatis, integrasi mutasi, deduplikasi dan pemeriksaan browser/dark-light/mobile belum dijalankan karena fase test belum disetujui.
+
+
+## 2026-11-28 - Notifikasi di kanan atas section
+
+- Memindahkan host GlobalNotification dari body/App ke menu-card AppLayout dan halaman login. Toast berada di kanan atas area konten; wrapper sticky tinggi nol menjaga posisi terlihat saat scroll tanpa mendorong layout. Lebar dibatasi section (maksimum 320px), bukan pojok viewport.
+- Service notifikasi dan varian warna tetap global. Diff check dijalankan; test otomatis/browser belum dijalankan.
+
+
+## 2026-11-28 - Portofolio kosong otomatis hilang setelah hapus transaksi terakhir
+
+- Setelah penghapusan transaksi, backend memeriksa tidak ada transaksi tersisa dan tidak ada posisi saham positif. Jika kosong, portofolio diarsipkan dalam transaksi database yang sama dan response menambahkan portfolio_archived. Saldo tetap masuk agregat saldo user; tidak dibuang bersama daftar saham.
+- Retry penghapusan tetap idempotent meskipun portofolio sudah diarsipkan: ownership/lock tetap diperiksa, audit request dibaca sebelum pengecekan status arsip.
+- Frontend menutup detail portofolio yang kosong, membersihkan state dan me-refresh tabel/saldo tanpa meminta detail record yang sudah diarsipkan. Pagination mundur jika halaman terakhir kosong.
+- Syntax Python dan diff check lolos. Test otomatis/database/browser belum dijalankan karena fase pengujian belum disetujui.
+
+
+## 2026-11-28 - Pisahkan hapus salah input dan riwayat penjualan
+
+- Sesuai keputusan pengguna, DELETE portofolio kini membatalkan seluruh transaksi efektif: pengembalian total beli+fee dan penarikan hasil jual bersih dihitung Decimal, saldo/posisi dikoreksi atomik di bawah lock pengguna/portofolio, lalu riwayat transaksi, posisi dan trailing portofolio dihapus. Pasangan transaksi yang sudah dibalik tidak dikoreksi dua kali. Operasi ditolak bila pembatalan hasil penjualan menyebabkan saldo global negatif.
+- Setoran/penarikan/dividen serta transfer internal merupakan ledger saldo user yang independen; tetap dipertahankan. Record portfolio lama disembunyikan dengan arsip dan dipertahankan sebagai atribusi saldo/audit, sehingga dana user tidak hilang dan tidak memerlukan tabel/migrasi baru. Tidak menghapus data pengguna pada sesi ini; perubahan berlaku ketika pemilik memilih Hapus dan mengonfirmasi.
+- Endpoint list menambah query view=all|active|history (default all menjaga caller lama). View active mengecualikan posisi yang habis dijual; history menampilkan portofolio habis dijual dengan lot terjual, total biaya pembelian, hasil jual bersih, realized P/L, tanggal jual UTC yang ditampilkan WIB. Penjualan parsial tetap aktif. Histori finansial memerlukan portfolio.view dan tidak meminta data pasar.
+- UI menambah tab Portofolio aktif/Riwayat portofolio, otomatis memilih Riwayat setelah seluruh saham dijual, dan menghapus pesan lama yang menyatakan riwayat salah input tetap tampil.
+- Warna P/L disatukan melalui profitColor: positif hijau --market-up, negatif merah --market-down, nol netral. Berlaku untuk nominal/persentase aktif, riwayat portofolio, riwayat penjualan dan ringkasan analisis; utility important mencegah warna tertimpa CSS tabel.
+- Menambah regression cases database test khusus (penjualan parsial/penuh, isolasi user, idempotensi, refund reversal tanpa duplikasi, penolakan saldo negatif) dan menyesuaikan ekspektasi delete pada test lama. Test tidak dijalankan karena fase pengujian belum disetujui. Syntax Python, frontend build dan diff check diperiksa; pemeriksaan browser/dark-light/mobile dan integrasi database masih tertunda.
+
+
+## 2026-11-28 - Total/sisa/terjual, gabung pembelian simbol sama, dan loading tidak mengganggu
+
+- Tabel aktif dan riwayat menampilkan Total lot, Lot sisa, Lot terjual. API menambah bought_quantity/sold_quantity/remaining_quantity: total beli dan jual dihitung dari transaksi efektif (bukan reversal/pasangan yang sudah dibatalkan), sisa dari posisi aktif. Formatter lot menggunakan BigInt, termasuk pecahan lot historis. API non-market juga menyediakan jumlah karena merupakan data pribadi pemilik, bukan data pasar.
+- Kompatibilitas frontend hanya mengambil detail/riwayat berpaginasi ketika field tambahan belum ada; tidak menebak total lot dari posisi tersisa. Maksimum empat portofolio diproses paralel, tanpa request provider tambahan.
+- Menambah POST /api/v1/portfolios/purchases (TradeInput, hanya BUY). Operasi atomik memilih posisi aktif dengan simbol sama untuk user, atau membuat record baru bila belum ada. Lock pengguna, pengurangan saldo, penambahan posisi/cost basis, request-id dan pencatatan trade berada di transaksi yang sama. Setiap pembelian tetap menjadi riwayat sendiri; rata-rata beli mengikuti cost basis tertimbang termasuk fee. Pembelian setelah seluruh saham dijual membuka siklus baru agar riwayat lama tetap utuh. Tidak menambahkan tabel atau field broker.
+- Idempotensi pembelian menggunakan audit yang bertahan setelah koreksi; retry transaksi yang telah dihapus/dibatalkan ditolak, bukan membuat pembelian kembali. Saldo tidak cukup melakukan rollback termasuk record portofolio baru. Endpoint lama tetap tersedia; UI Tambah saham memakai endpoint atomik, menggantikan pembuatan portofolio dan pembelian dua langkah.
+- Diagnosis read-only menemukan nol kelompok simbol aktif duplikat; tidak menjalankan migrasi atau penggabungan historis terhadap data pengguna.
+- Menghapus overlay GlobalLoading dan teks Memuat data yang menutupi halaman saat interaksi. Tracker loading menghitung seluruh request API awal (termasuk request lama dengan globalLoading=false) dan pembacaan response; App menunggu request, font, serta nextTick sebelum menampilkan halaman awal. Setelah siap, klik/ubah/hapus tidak menutupi halaman atau mengganti seluruh konten dengan skeleton. Loading lokal/busy state tetap berlaku. Styling overlay tidak terpakai dibersihkan dari style.css.
+- Menambah regression cases untuk jumlah lot, pembelian berulang, rata-rata tertimbang, isolasi user, pembelian bersamaan/retry, siklus baru setelah jual penuh dan rollback saldo tidak cukup. Test tidak dijalankan karena fase pengujian belum disetujui.
+
+
+- Detail Portofolio kini mengambil detail/ledger/audit serta halaman awal riwayat beli dan jual dalam satu Promise.all, lalu menampilkan state ready sekaligus. PortfolioTransactions memakai prefetched tradeHistory dari parent agar tidak muncul loading susulan/setengah data setelah klik baris; caller lain tetap mendapat fallback pemuatan mandiri.
+
+
+- Skeleton Portofolio ikut diperbarui untuk dua tab dan tabel aktif 11 kolom (termasuk tiga kolom lot). Sidebar asli tidak diubah.
+
+
+- Validasi akhir: npm run build berhasil (1826 modul), syntax Python/JavaScript dan diff check lolos. Test integrasi/concurrency/database serta pemeriksaan browser/responsif tetap belum dijalankan; tidak mengklaim perilaku runtime teruji.
+
+
+## 2026-11-28 - Buka/tutup form memakai data yang sudah dimuat
+
+- Menemukan form transaksi di-remount oleh v-if dan cache harian hanya hidup per instance, sehingga tanggal/daftar saham diminta ulang. Form Tambah saham kini lazy-mount sekali lalu v-show untuk buka/tutup; state form tetap ada sampai simpan berhasil/reset versi.
+- Menambah queryCache memori dengan penggabungan in-flight request, TTL, clone per consumer, batas 128 entry, invalidasi versi dan penolakan response lama setelah invalidasi. Tidak menyimpan data pribadi ke localStorage.
+- Cache service Portofolio (60 detik) dibersihkan setelah mutasi berhasil; snapshot detail (maksimum 20) menggunakan versi cache yang sama agar buka kembali langsung menampilkan data tanpa request/loading ulang. Halaman awal BUY/SELL diambil dari ledger yang sudah lengkap (<20 rows), tidak meminta ulang dua endpoint yang isinya sama; ledger besar tetap berpaginasi.
+- Tanggal/page/hari BEI berbagi cache 5 menit di service dan useTradeMarket dapat mengisi refs langsung dari data yang tersedia. Import commit dan refresh eksplisit Data Saham menginvalidasi market/valuasi; gagal request tidak disimpan.
+- Login/logout/perubahan autentikasi, clear session, force profile refresh dan kegagalan 401/403 membersihkan cache, termasuk respons in-flight agar tidak masuk ke sesi berikutnya. Semua authorization tetap di backend.
+- Menambah regression cases cache untuk deduplikasi, isolasi salinan data, invalidasi response lama, pergantian sesi, TTL dan retry error. Test belum dijalankan karena fase pengujian belum disetujui.
+
+
+- Validasi akhir perubahan cache: build frontend berhasil (1827 modul), JavaScript syntax dan diff check lolos. Cache dibersihkan sebelum dan sesudah mutasi autentikasi agar request dari masa transisi sesi tidak tersimpan. Regression tests cache belum dijalankan; request count dan tampilan browser belum diverifikasi langsung.
+
+
+## 2026-11-28 - Reuse data seluruh menu
+
+- Menambahkan transport API cache global pada seluruh service same-origin: GET JSON dan POST query murni Screener/Risk dengan parameter/body sama dideduplikasi dan dipakai ulang selama sesi. Respons error/invalid JSON/non-JSON/no-store/file besar tidak disimpan; respons independen untuk setiap consumer. Auth me/profile dan readiness tetap ke backend. Cache memori terbatas 128 entry, bukan localStorage; default tanpa TTL otomatis sesuai permintaan load sekali sampai invalidasi/refresh/eviction.
+- Mutasi POST/PUT/PATCH/DELETE selalu dikirim; invalidasi mengikuti domain/dependensi (market ke valuasi/registry/status, portofolio ke saldo/notifikasi/risk, paper, setting sumber, admin, dll.). Preview impor dan query Screener/Risk tidak dianggap penyimpanan dan tidak memicu toast Data disimpan. Hanya perubahan tema tidak membuang cache harga/portofolio.
+- Seluruh 16 menu menggunakan CachedMenuPage/KeepAlive (maksimum 20 halaman). State dan data tetap ada saat pindah menu; aktivasi ulang hanya membuat ulang halaman yang dependensi datanya berubah. Halaman cache valid tidak menampilkan skeleton awal lagi. Keluar akun membuang layout beserta semua halaman cache; versi sesi mencegah respons lama masuk ke akun baru.
+- Menambahkan Perbarui data halaman di header untuk invalidasi dan reload eksplisit. Tombol refresh Dashboard, Berita, Analisis Pasar dan Data Saham tetap memaksa data baru. Profile/theme store memperhatikan versi cache agar refresh tidak memakai preferensi Pinia lama.
+- Dropdown tanggal/select serta dialog saham ditutup ketika halaman dinonaktifkan agar overlay tidak tertinggal saat KeepAlive. Input sandi Akun dibersihkan ketika meninggalkan halaman; data profil/sesi tetap reusable.
+- Notifikasi tidak diminta ulang hanya karena membuka popover. Pembaruan WebSocket/pemulihan koneksi tetap mengambil data baru; polling 30 detik hanya fallback ketika WebSocket tidak tersambung, bukan bersamaan dengannya. Perubahan notifikasi yang benar-benar terdeteksi menginvalidasi cache terkait.
+- Menambah regression cases transport cache lintas query, mutasi, POST read-only, auth/no-store/fresh bypass, error paralel dan pergantian sesi; juga kesiapan halaman berdasarkan dependensi. Test belum dijalankan karena fase pengujian belum disetujui.
+
+
+- Pemeriksaan statis cakupan router: 16/16 menu memiliki pemetaan dependensi cache. JavaScript syntax dan diff check lolos. Notifikasi sementara dibersihkan saat clear session; respons data lama dan halaman KeepAlive tidak dibawa ke akun berikutnya. Regression tests transport/page cache ditulis namun belum dijalankan. Pemeriksaan jumlah request aktual, browser, tema dan breakpoint belum dijalankan.
+
+
+- Build akhir setelah integrasi cache seluruh menu berhasil: 1830 modul. Tidak menjalankan test suite atau mengklaim pengukuran Network/browser sudah dilakukan.
+
+
+
+## 2026-11-29 - Hapus kalkulator pada detail Portofolio
+
+- Portfolio.vue menghapus trailing calculator, input sumber/hitung valuasi, Portfolio Intelligence, performa dan risiko historis beserta state, handler, dan request khususnya. Bagian detail berganti judul menjadi Posisi dan catatan; harga BEI, posisi tercatat, transaksi dan audit tetap tersedia.
+- Penghitungan saldo/ledger backend dan P/L daftar portofolio tetap mengikuti perilaku yang ada; tidak mengubah API, database, atau data pengguna. Komponen trailing tetap dipakai Paper Trading.
+- Validasi: npm.cmd run build berhasil (1830 modul); git diff --check untuk Portfolio.vue berhasil. Test tidak dijalankan karena belum ada persetujuan eksplisit; pemeriksaan browser, tema dan responsive belum dilakukan. PROJECT_CONTEXT.md tidak ditemukan pada lokasi acuan maupun pencarian file di direktori induk.
+
+
+## 2026-11-29 - Perbaikan retry dan error pada menu utama
+
+- PortfolioTransactions.vue menyimpan retryOffset per tab BUY/SELL agar Coba lagi memuat halaman yang gagal, bukan offset terakhir yang berhasil.
+- shared/fundamental.js menambahkan fundamentalAsOf untuk konversi datetime-local presisi menit/detik ke UTC dengan zona WIB eksplisit. services/market.js memakai helper untuk ketiga endpoint fundamental; Fundamental.vue menyesuaikan tampilan waktu dan input presisi detik. Tampilan waktu tetap memakai formatter toleran input invalid.
+- Dashboard.vue membersihkan pesan error profil saat pemuatan ulang. Stocks.vue membedakan respons 403 daftar tanggal dari error umum dan membuang penanda tanggal lama; MarketDatePicker.vue menampilkan permission-denied state.
+- Tidak mengubah kontrak API, authorization backend atau database. Screener tidak diubah karena review sebelumnya belum menemukan bug yang terbukti.
+- Build frontend berhasil (1830 modul); diff perubahan sesi ditinjau. Test suite dan pemeriksaan browser/dark-light/responsive belum dijalankan karena fase pengujian belum disetujui. Tidak tersedia script lint/formatter/typecheck terpisah pada konfigurasi proyek.
+
+
+## 2026-11-29 - Audit dan pengujian lima menu setelah izin eksplisit
+
+- Pengguna menyetujui pengujian Portofolio, Screener, Fundamental, Dashboard dan Data Saham. Menjalankan node --test tests/*.test.js: 33 test lulus, termasuk 9 regression tests baru pada main-menu-logic.test.js dan menu-components.test.js. Test komponen mengeksekusi setup SFC asli dengan compiler Vue dan mock service, bukan browser/DOM penuh.
+- Ditemukan cache seluruh menu selalu terhapus oleh loadProfile(true) saat navigasi. stores/session.js kini tetap mengambil profil terbaru saat force, tetapi hanya membuang cache jika identitas atau himpunan permission berubah. Backend tetap memeriksa authorization. Regression test memeriksa reuse untuk profil sama dan invalidasi ketika permission/identitas berganti.
+- Memperbaiki impor .js pada service/shared/store yang diakses test Node. Bei-eod tests kini membersihkan cache antar kasus dan sebelum simulasi perubahan respons sehingga mock tidak saling mencemari.
+- Backend tanpa database: 26 test terpilih lulus untuk route EOD/issuer, parsing impor, batas perhitungan risiko/indikator, dan test_main_menu_logic.py baru (validasi/rentang harga, batas pagination 0/50/51, serialisasi Decimal dan null Screener). Proses memakai environment test dengan URL dummy port 1, bukan database aplikasi.
+- Run backend awal menghasilkan 22 lulus dan 11 gagal pada test_signal_boundaries_and_missing_values / test_signal_exact_score_boundaries di test_validation_risk_edges.py. Semua gagal pada fixture tanpa close_price (KeyError sebelum assertion sinyal). Tidak mengubah business logic sinyal atau menyesuaikan assertion untuk membuatnya lulus. Pada run terpilih terakhir 11 kasus ini dikecualikan secara eksplisit; kegagalan awal tetap belum diselesaikan.
+- Konfigurasi TEST_DATABASE_URL terisolasi belum tersedia. Test ledger/concurrency/isolasi pengguna berbasis database belum dijalankan; tidak melakukan migrasi, setup database, atau mutasi data pengguna. Pengujian browser end-to-end, tema dan breakpoint juga belum dilakukan. Hasil ini tidak membuktikan seluruh lima menu bebas bug.
+
+
+## 2026-11-29 - Rapikan input dan uji Kalkulator Risiko
+
+- Risk.vue memakai grup modal/harga, batas posisi, dan fee/slippage dengan grid 1/2/4 kolom serta design tokens dan BaseInput/BaseButton yang ada. Persentase menggantikan input fraksi pada tampilan; nilai awal tetap ekuivalen (1%, 20%, 0.15%, 0.25%, 0.1%). Hasil memakai formatter rupiah, anggaran alokasi, pesan nol lot, dan tombol Reset.
+- shared/riskInput.js memvalidasi batas sesuai schema backend dan mengubah persen ke fraksi enam desimal memakai BigInt. Nominal tetap string, koma/titik desimal didukung, pemisah ribuan tidak diterima. API dan business logic Risk Engine tidak berubah.
+- composables/useRiskCalculator.js memisahkan state/request dari view; menolak submit ganda, tidak mengirim input invalid, menghapus hasil/error lama saat edit, dan mengabaikan response yang parameternya sudah berubah. Ada loading, invalid, error, permission-denied dan ready states.
+- tests/risk.test.js: 5 test baru lulus untuk konversi/validasi, kas nol, integer, stop, submit ganda, respons lama, denial/recovery dan reset. Seluruh frontend node --test tests/*.test.js: 38 lulus.
+- tests/test_risk_calculator_unit.py: 23 test lulus untuk hitungan nominal yang diketahui, seluruh limiting factors, nol lot, fee/slippage, batas schema, invariants dan route 401/403/origin/422/sukses dengan auth mock. Proses memakai URL test dummy port 1; tidak menghubungi database aplikasi atau provider. Test integrasi akun/database asli belum dijalankan karena database test belum dikonfigurasi.
+- Build frontend berhasil (1832 modul); syntax JavaScript dan diff diperiksa. Pengujian browser, dark/light dan viewport mobile/tablet/laptop/desktop belum dilakukan; responsive grid ditinjau dari kode. README dan arsitektur diperbarui. Tidak menambah dependency atau melakukan migrasi.
+
+
+## 2026-11-29 - Perjelas nama dan label Hitung Jumlah Lot
+
+- Mengganti judul halaman, sidebar dan router menjadi Hitung Jumlah Lot; label modal/harga/batas rugi disederhanakan. Fee, slippage dan saham per lot masuk Pengaturan lanjutan yang dapat dibuka; otomatis terbuka saat validasi gagal agar input dapat diperbaiki. API, nilai default dan rumus tetap sama.
+- Menolkan margin/padding legend dan menetapkan text-left agar judul kelompok sejajar dengan input. Validasi build dan test frontend Risiko dijalankan; pemeriksaan visual browser belum dilakukan.
+
+- Catatan hasil Hitung Jumlah Lot diringkas: estimasi memakai biaya/selisih harga tetap, belum memperhitungkan portofolio/kondisi pasar, dan kerugian aktual bisa lebih besar. Perubahan teks saja; diff check dijalankan, test/build tidak diulang.
+
+
+## 2026-11-29 - Latihan Trading dan kembalikan nama Kalkulator Risiko
+
+- Atas permintaan pengguna, sidebar/router/judul risiko kembali menjadi Kalkulator Risiko, dengan label input sederhana tetap dipertahankan. Paper Trading berganti nama tampilan menjadi Latihan Trading; route /paper dan kontrak backend tetap sama.
+- Paper.vue merapikan akun, posisi, transaksi dan histori memakai grid responsive, design tokens dan formatter rupiah. Form akun dibuka dengan tombol; pengaturan teknis masuk lanjutan. Persen menggantikan fraksi di tampilan, jumlah lot dikonversi sesuai lot_size akun, nominal menerima titik/koma desimal tanpa pemisah ribuan. Harga manual dan alat trailing tetap tersedia di bagian tambahan. Tidak ada order nyata.
+- usePaperTrading.js memisahkan alur dari view: version guard untuk daftar/detail, menolak respons lama, retry halaman detail yang gagal, lock busy sebelum dialog, payload/account snapshot sebelum konfirmasi, serta pencegahan submit/pembuatan akun ganda ketika sedang diproses. Request UUID transaksi gagal tetap disimpan per akun/payload agar retry identik tidak menggandakan transaksi, termasuk setelah membatalkan dialog payload berbeda. Endpoint pembuatan akun belum punya idempotensi backend; timeout pembuatan akun tetap memerlukan pemeriksaan daftar sebelum mencoba ulang.
+- shared/paperInput.js memvalidasi nama, nominal, persen, lot bulat, lot_size, batas jumlah saham, stop di bawah beli dan posisi jual. Perhitungan finansial, fee/slippage, otorisasi dan isolasi backend tetap memakai implementasi yang ada.
+- Menambah 10 regression tests pada tests/paper.test.js: konversi/validasi, lot_size khusus, perpindahan akun cepat dengan respons sukses/gagal lama, retry histori, lock/snapshot konfirmasi, cancel, klik ganda, list pagination dan UUID retry. Seluruh frontend terakhir: 48 lulus.
+- Backend tanpa database: 24 test lulus (test_paper_risk_engine_accounts_for_fees_and_slippage serta 23 test_risk_calculator_unit). Proses memakai URL test dummy port 1; tidak menjalankan test_paper integrasi/concurrency database karena lingkungan test belum tersedia. Build dan diff check diperiksa. Browser, tema, breakpoint dan alur pengguna end-to-end belum diperiksa.
+
+- Memperbaiki border dropdown Beli atau jual: reset global button border:0 menimpa utility berlayer. Menambahkan aturan dasar trigger BaseSelect pada stylesheet bersama dengan token --line; hover/focus/error tetap mengikuti state komponen. Build diperiksa; perubahan CSS saja, test logika tidak diulang. Pemeriksaan browser belum dilakukan.
+
+
+## 2026-11-29 - Konsistensi kontrol global
+
+- BaseInput/BaseButton/BaseSelect/MarketDatePicker memakai ui-control, dengan ukuran/font/padding/radius/state dasar dari style.css dan token --control-*. Compact 26px khusus tombol, standar 32px, multiline minimum 64px. Tidak menambah dependency.
+- Layer theme/base/components/utilities dinyatakan eksplisit; geometry komponen diprioritaskan atas utility lama. Membersihkan override PortfolioTradeForm/PositionTrailing/Portofolio/Screener/filter Stocks dan panah dropdown khusus Stocks. Native checkbox, ikon dan kalender tetap khusus. Border dropdown kini ditangani baseline bersama.
+- 48 test frontend lulus; build akhir berhasil (1834 modul); diff check diperiksa. tests/control-styles.browser.mjs lulus pada 8 kombinasi light/dark dan viewport tepat 375/768/1366/1920px, masing-masing 45 kontrol dari komponen asli yang dirender SSR dan CSS hasil build di Edge. Memeriksa border, geometry, font/padding/radius antar konteks, disabled/error, textarea dan tombol tabel.
+- Browser harness tidak memakai akun/data aplikasi; belum menggantikan pemeriksaan alur halaman serta interaksi popup end-to-end.
+
+
+## 2026-11-29 - Caps Lock, tampilkan password dan tombol login
+
+- AuthForm.vue menambah indikator Caps Lock berbasis getModifierState pada focus/keydown/keyup password dan konfirmasi; indikator dibersihkan saat blur. Tombol mata memakai BaseButton type=button, label aksesibel, aria-pressed dan ikon Lucide yang sudah tersedia. Password tetap tersembunyi secara default; status tampil/Caps Lock direset saat submit, pergantian mode, busy atau user. Nilai password tetap dikelola parent melalui emit dan tidak dicatat ke log.
+- Tombol Masuk/Daftar menjadi primary selebar form, tombol ganti mode secondary di bawahnya dengan gap seragam. Email/password/konfirmasi memakai label terhubung dan margin input dirapikan agar ikon sejajar. Kontrol tetap memakai komponen/token global; tidak mengubah API/autentikasi.
+- Menambah regression test Caps Lock on/off, field konfirmasi, event tanpa dukungan modifier, blur dan reset visibility saat submit. Seluruh frontend: 49 test lulus; build dan diff diperiksa. Pemeriksaan browser/keyboard fisik/mobile belum dilakukan.
+
+- Ikon tampil/sembunyikan password dipindahkan ke dalam sisi kanan input login/konfirmasi. Menggunakan pola bersama input-with-action di style.css, reservasi padding teks dan tombol BaseButton aksesibel tanpa border tambahan; indikator Caps Lock tetap tersedia. Build dan test komponen login diperiksa; belum melakukan pemeriksaan browser khusus perubahan ini.
+
+- Peringatan Caps Lock login/konfirmasi memakai warna teks --error, latar dan border tipis dari token tema pada stylesheet bersama agar terlihat dalam light/dark. Perubahan styling saja; build dan diff diperiksa, test logika tidak diulang.
+
+- Sesuai koreksi pengguna, Caps Lock memakai teks merah kecil (0.7rem) dengan jarak 4px di bawah input; kotak/latar/border dihapus.
+
+- Warna Caps Lock diganti ke amber/kuning warning memakai token --action-edit yang juga dipakai notifikasi warning; ukuran kecil tanpa kotak tetap. Diff check dijalankan; build/test tidak diulang untuk perubahan warna saja.
+
+
+## 2026-11-29 - Tooltip kanan sidebar
+
+- Nama menu tampil di kanan sidebar pada hover/fokus keyboard, baik sidebar lebar maupun ringkas. Tooltip memakai Teleport/body dan posisi fixed agar tidak terpotong overflow sidebar; lebar dibatasi viewport. Native title dihapus untuk menghindari tooltip ganda; aria-label/describedby dan role tooltip disediakan. Tooltip ditutup saat blur, pointer keluar, klik, pergantian rute, resize, scroll dan Escape. Styling mengikuti token light/dark pada style.css. Build/diff diperiksa; interaksi browser belum diverifikasi.
+
+
+## 2026-11-29 - Rapikan Market Intelligence untuk impor BEI EOD
+
+- MarketIntelligence.vue menghapus meter/request kuota Api.co.id, form trading plan ATR dan grafik historis provider lama. Label konfigurasi ALL BEI/Balanced/night yang tidak membuktikan kesiapan pipeline dihapus. Sumber halaman dinyatakan BEI EOD/historis, tanggal awal dari daftar impor BEI terbaru, date picker global digunakan. Tombol refresh juga mengambil ulang tanggal impor. Tidak memanggil provider atau menjalankan publikasi sinyal.
+- Sinyal, coverage dan market breadth diminta dengan source=bei.public.eod. API signals/coverage menambah query source opsional tanpa mengubah default caller lama. list_signals memfilter source sebelum ranking/pagination; market_coverage membatasi sinyal serta kedua cabang union harga dan agregasi sumber. Backend authorization tetap berlaku; tidak mengubah schema/database atau menghapus riwayat provider lama.
+- Menghapus kartu SMA/regime dan kolom confidence yang tidak didukung untuk ringkasan BEI. State kosong menjelaskan impor harga tidak otomatis mempublikasikan sinyal; tidak mengganti sumber secara diam-diam jika hasil BEI belum ada. Menambahkan version guard agar respons filter lama tidak menimpa data terbaru.
+- Test frontend sebelumnya 51 lulus, ditambah test transport source/date ketiga endpoint lulus. Backend tests/test_intelligence_source.py: 3 lulus dengan mock (query params/SQL scope, route dan kompatibilitas tanpa source). Build/diff diperiksa. Database test, data snapshot nyata, dan browser end-to-end belum diverifikasi.
+
+
+## 2026-11-29 - Samakan refresh, tabel dan layout Market Intelligence
+
+- Tombol refresh Dashboard, Analisis Pasar, Berita, Data Saham, ringkasan BEI serta toolbar semua menu memakai BaseButton primary dengan teks Perbarui/Memuat... tanpa variasi ikon/gaya khusus. Handler/invalidation masing-masing tetap sama.
+- Menghapus padding luar clamp 18-30px dan override mobile khusus Market Intelligence; header mengikuti page-heading. Tabel memakai market-table-wrap yang sama dengan Data Saham (font 0.78rem, padding sel global 6px 12px, scroll internal). Membersihkan aturan table-layout/font lama dan selector tersisa agar tidak menimpa standar.
+- Menambahkan BasePagination setelah pencarian tidak menemukan komponen pagination yang tersedia. Digunakan untuk sinyal BEI, memakai tombol global, nomor halaman aktif, halaman sebelumnya yang diketahui dan satu halaman berikutnya hanya jika has_more. Tidak menebak total halaman.
+- MarketDatePicker popup dipindah ke body dengan Teleport/fixed, lebar/posisi dibatasi area app-content dan viewport serta flip vertikal. Focusout mempertimbangkan trigger dan popup, klik luar/Escape/scroll luar/resize menutup, scroll internal tidak menutup. Ini menghindari overlap ke sidebar dari align-right popup lama dan tidak terpotong overflow tabel/card.
+- Menambahkan kartu Ringkasan data BEI: tanggal acuan, tanggal data tersimpan terbaru, waktu impor WIB, jumlah saham dengan pembanding (naik/turun/tetap). Semua memakai response yang sudah dimuat; data yang belum ada tetap kosong, tanpa request provider tambahan.
+- 53 test frontend lulus (termasuk pagination dinamis). Build/diff diperiksa. Pemeriksaan browser end-to-end untuk popup dan layout baru belum dijalankan; test komponen bukan bukti verifikasi visual seluruh menu. Tidak ada perubahan database/API pada tahap ini.
+
+
+## 2026-11-29 - Data Saham sebagai acuan tabel Market Intelligence
+
+- Memakai panel dan aturan tabel bersama langsung: collapse, font 0.78rem, padding 6px/12px, border bawah, alignment dan nowrap; detail terbuka tetap dapat wrap. Sebelumnya panel Market Intelligence tidak memiliki kelas panel sehingga sebagian aturan tabel global tidak terpasang.
+- Mengganti tombol besar di kolom alasan dengan teks ringkas; detail diakses lewat kode saham seperti Data Saham dan klik baris. Nama emiten dipindah ke detail untuk menjaga tinggi baris. Pagination berbagi kelas table-pagination dengan Data Saham (gap6px, min-width34px, scroll internal). Tidak mengubah data atau request. Build/test diperiksa; belum verifikasi visual browser khusus halaman ini.
+
+
+## 2026-11-29 - Pisahkan tanggal analisis dan tanggal harga Market Intelligence
+
+- Diagnosis read-only: BEI memiliki 218 sesi (2026-01-02 sampai 2026-11-27), 965 simbol; 945 snapshot BEI lama bertanggal analisis 2026-11-27 masih menyatakan 19 observasi. Histori lengkap memiliki fetched_at 2026-11-28, sesudah snapshot tersebut. Dengan cutoff 2026-11-27, BBCA memiliki 0 sesi eligible; cutoff analisis sekarang memiliki 218 sesi. Tidak menghapus/memalsukan fetched_at untuk melewati guard historis.
+- MarketIntelligence.vue kini membuka/reset filter ke tanggal analisis hari ini Asia/Jakarta, bukan tanggal harga/impor terbaru. Calendar tidak lagi menandai tanggal harga sebagai tanggal publikasi analisis. Kartu/kolom tetap memisahkan tanggal analisis, tanggal data dan waktu impor; detail menampilkan created_at hasil. Tombol Perbarui dijelaskan sebagai reload snapshot tersimpan, bukan publikasi.
+- CLI publish_market_intelligence default ke source BEI EOD jika tidak ada --source; override eksplisit masih kompatibel. Engine/backtest cutoff point-in-time tidak dilonggarkan. Publikasi BEI saat ini dijalankan melalui CLI atas permintaan pengguna; snapshot lama dipertahankan, tanpa mutasi ledger/portofolio atau panggilan provider.
+- 53 test frontend lulus; 5 test backend terkait lulus, termasuk penggunaan 218 observasi untuk analisis sekarang, penolakan histori yang belum tersedia pada tanggal lampau, serta default sumber CLI. Build dan diff check lulus. Pemeriksaan sampel read-only sebelum publikasi: BBCA/AADI BUY, TLKM HOLD dari harga 2026-11-27. Hasil penuh publikasi dicatat setelah proses selesai.
+
+- Publikasi BEI selesai dan dicocokkan kembali melalui SELECT read-only: snapshot analisis 2026-11-29 memuat 945 emiten (BUY 158, HOLD 562, SELL 121, NO SIGNAL 104), seluruhnya bertanggal harga 2026-11-27. Semua 104 NO SIGNAL tersisa memiliki alasan indikator volume_ratio_20 belum tersedia. Snapshot 2026-11-27 tetap 945 baris; tidak dihapus/ditulis ulang. CLI tidak menghubungi provider atau menulis ledger keuangan.
+
+- Filter sinyal Market Intelligence dirapikan menjadi grid responsive dengan dua field berlabel terpisah dan tombol reset sejajar bawah. Menghindari label-grid/override flex lama intelligence-filters; kontrol tetap komponen global. Build/diff diperiksa, tampilan browser belum diverifikasi.
+
+
+## 2026-11-29 - Tombol Hitung analisis BEI
+
+- Header Market Intelligence menambah tombol Hitung analisis BEI, terpisah dari Perbarui. Tombol tersedia bagi role.manage (izin sama dengan impor BEI); API memeriksa izin di backend dan Origin. Tidak memberi akses publikasi global pada semua market.view.
+- POST /api/v1/market-intelligence/publish menghitung tanggal hari ini WIB memakai source BEI EOD tetap; tidak menerima tanggal/sumber bebas, tidak memanggil provider, tidak membuat order. Menggunakan publisher yang sudah ada dan mengembalikan tanggal, jumlah emiten serta hitungan hasil. Advisory lock PostgreSQL lintas worker API menolak publikasi paralel (409), memakai autocommit untuk koneksi guard dan dilepas pada sukses/gagal. CLI langsung belum memakai guard endpoint ini. Tidak ada migration atau pengubahan permission database.
+- Frontend menampilkan status beberapa menit, mencegah klik ganda, menampilkan error/summary, menginvalidasi cache dan memuat hasil tanggal publikasi setelah sukses. Request publikasi bukan cached query dan tidak memicu toast umum penyimpanan. Proses sinkron HTTP dapat berlangsung beberapa menit; jika koneksi putus, perbarui hasil sebelum mencoba ulang karena transaksi server bisa tetap selesai.
+- 55 test frontend lulus. 9 test backend terkait lulus dengan mock: Origin, 401/403, izin pengelola, sumber/tanggal tetap, lock 409 dan cleanup error/sukses. Build/diff lulus. Backend lokal dicek lewat OpenAPI (endpoint tersedia) dan POST tanpa sesi menghasilkan 401 tanpa menjalankan publikasi. Tidak menjalankan ulang kalkulasi seluruh emiten pada test ini; pengujian browser klik tombol dengan sesi dan database test belum dilakukan.
+
+- Sesuai permintaan pengguna, tombol Perbarui data halaman pada navbar dihapus beserta import yang tidak dipakai. Tombol Perbarui pada halaman tetap tersedia. Build/diff diperiksa; test logika tidak diulang untuk penghapusan tombol ini.
+
+- Memperbaiki indent kartu Sinyal saham: menghapus padding internal tambahan header, filter, pagination dan empty/loading state. Semua mengikuti satu padding panel global sehingga judul/filter/tabel/pagination rata kiri. Build/diff diperiksa; tidak mengubah logika/data.
+
+
+## 2026-11-29 - Batas publikasi BEI satu kali sehari WIB
+
+- Guard dipindah ke jalur publish_daily untuk API/CLI/scheduler BEI. PostgreSQL advisory lock melindungi pemeriksaan hasil yang sudah tersimpan dan publikasi; jika market_signal BEI untuk tanggal analisis sudah ada, ditolak 409 tanpa overwrite. Transaksi gagal rollback tetap dapat dicoba ulang. Tidak menghapus snapshot lama atau mengubah fetched_at.
+- GET publication-status dengan market.view dan Cache-Control no-store menyediakan status tanggal hari ini. Frontend memuat status tanpa cache dan menonaktifkan tombol dengan label Sudah dihitung hari ini.
+- 56 test frontend dan 10 test backend terkait lulus; build/diff diperiksa. Verifikasi database aktual: status hari ini published=true,total=945; pemanggilan ulang ditolak 409 sebelum kalkulasi, tidak menambah/mengubah hasil. Integrasi concurrency database test belum dijalankan.
+- Pengguna kemudian mempertanyakan pertumbuhan snapshot dan mengusulkan query/penyimpanan hasil terkini. Belum mengubah skema atau menghapus histori; model penyimpanan masih snapshot per tanggal sampai desain penggantinya diputuskan.
+
+
+## 2026-11-29 - Hasil analisis BEI terkini tanpa pertumbuhan snapshot harian
+
+- Atas instruksi pengguna, hasil BEI kini disimpan di market_signal_current, unik (symbol,source). Publisher BEI upsert baris yang sama termasuk signal_date, bukan insert snapshot harian baru; histori harga BEI tetap utuh. Publikasi non-BEI lama tetap kompatibel.
+- Menambah migration 036_current_market_signal (dari 035): tabel baru menyalin struktur/constraints/identity sinyal, unique symbol/source dan index tanggal; seed hasil BEI terbaru dari snapshot lama. Tidak menghapus tabel/data lama. Downgrade menyalin current kembali ke schema snapshot sebelum melepas tabel baru.
+- Sebelum migrasi, membackup 1.890 baris market_signal ke data/backups/market_signal_before_current_20261129T024907Z.json. Migrasi additive 036 diterapkan pada database lokal atas permintaan implementasi pengguna. Verifikasi SELECT: 945 baris current, 945 kunci unik, semuanya analisis 2026-11-29; tabel archive market_signal tetap 1.890 baris.
+- GET signals menambah latest=true opsional: membaca current saja, tanpa harus memilih snapshot tanggal harian. Caller lama tetap dapat membaca snapshot legacy dengan filter tanggal (union current+legacy). Coverage mengambil sinyal terbaru hingga tanggal acuan. Frontend memakai latest=true dan menampilkan tanggal analisis sebagai info, bukan filter arsip. Coverage/breadth tetap menggunakan acuan hari ini WIB.
+- Status dan guard publikasi harian membaca current; percobaan ulang hari ini terverifikasi ditolak 409 tanpa menghitung ulang. Jalur current tidak menerima tanggal publikasi selain hari ini, mencegah backfill menimpa hasil terkini. Snapshot lama dipertahankan sebagai arsip tetap; tidak menghapus data finansial/personal.
+- 57 test frontend dan 11 test backend terkait lulus; build/diff diperiksa. Query aktual current list dan coverage berhasil (coverage 945 sinyal). Test database terisolasi, downgrade aktual dan browser end-to-end belum dijalankan.
+
+
+## 2026-11-29 - Audit DB dan query global histori BEI
+
+- Audit read-only: bei_eod_summary 209.184 baris dan 209.184 kunci unik (symbol,market_date,source), 965 kode historis/218 sesi, ukuran total sekitar 74 MB termasuk indeks. Master aktif 945 kode; perbedaan kode historis tidak dianggap duplikasi dan tidak dihapus. Current signal 945 baris, arsip 1.890 baris. Tidak ditemukan alasan untuk menghapus histori atau mengemasnya menjadi JSON per saham.
+- Constraint unik histori dan current serta indeks tanggal/kode sudah tersedia; dipertahankan. Tidak menambah indeks redundan atau mengubah ledger/personal tables. Audit terstruktur ada di docs/DB_STORAGE_AUDIT_2026-11-29.json.
+- Menambah dan menerapkan migration 037_shared_bei_history dari 036: ordinary view bei_price_history membaca satu tabel harga BEI, menyediakan provenance/historical/source_timestamp null secara konsisten. View tidak menyalin data; downgrade hanya melepas view. Tabel asal, semua harga dan arsip tetap utuh.
+- app/modules/market/bei_queries.py menjadi pintu query terparameter untuk data saham/date list dan pembacaan indikator: simbol, sumber, rentang tanggal, cutoff fetched_at, projection allowlist, limit/offset dan timeout 8 detik. Filter satu hari memakai equality agar indeks tanggal/kode dapat dipakai tanpa sort tambahan. JSON conversion seluruh row untuk open_price diganti pembacaan kolom langsung; format respons uang tetap string.
+- bei_eod_repository dan repository.recent_bei_eod_closes memakai query bersama. Aggregate Screener, Market Intelligence/coverage/breadth dan valuasi list Portofolio membaca view yang sama. Query personal Portofolio tetap dibatasi user_id; route authorization dan kontrak API tidak diubah. Insert/import tetap menulis tabel asal dengan constraint conflict yang sudah ada. Tidak ada snapshot/price table baru.
+- Verifikasi actual read-only: view kind v dan 209.184 baris, base tetap 209.184, current tetap945, arsip tetap1890; list100, histori BBCA218, screener50, breadth945, latest signals10 berhasil. Query portofolio owner yang tidak ada mengembalikan0. EXPLAIN single-day page memakai ix_bei_eod_summary_date_symbol, execution 0.131ms pada satu observasi lokal; bukan benchmark/garansi.
+- 57 test frontend dan 37 test backend terpilih lulus. Menambah10 kasus query bersama (bind injection-safe, cutoff, batas, projection, consumer/format kompatibel, timeout, equality tanggal). Syntax8file/diffcheck lolos. Tidak menjalankan write/concurrency database integration test karena database test terisolasi belum tersedia; tidak memakai database aplikasi untuk test mutasi. Build frontend tidak diulang karena tidak ada perubahan frontend/dependency di tugas ini.
+- PROJECT_CONTEXT.md tetap tidak ditemukan di lokasi acuan/pencarian induk. README, docs/bei-eod-summary.md dan arsitektur diperbarui.
+
+## 2026-11-29 - Lanjutan trailing BEI dan rencana penyederhanaan tabel
+
+- Atas permintaan melanjutkan pekerjaan dan menghapus/menggabungkan tabel tidak terpakai, membaca ulang README, log, architecture, trailing dan backtest docs. PROJECT_CONTEXT tetap tidak tersedia. Mempertahankan seluruh perubahan pengguna yang sudah ada. Pengujian tetap menggunakan izin eksplisit sebelumnya.
+- Audit read-only 43 tabel publik: jumlah baris, referensi runtime app/scripts dan constraint kedua arah tersimpan di docs/DB_TABLE_DEPENDENCIES_2026-11-29.json. Hanya xbrl_document dan xbrl_fact yang kosong serta tanpa referensi runtime; parser XBRL bekerja pada file. Tabel lain masih dipakai atau menyimpan data/audit. Tidak menggabungkan ledger/posisi/histori yang memiliki semantik berbeda.
+- Backup custom PostgreSQL kedua tabel dibuat di data/backups/unused_xbrl_before_cleanup_20261129T030604Z.dump (8.972 byte), berhasil diperiksa pg_restore --list dan memuat kedua tabel. Draft038 di docs/migration-drafts mengambil lock eksklusif timeout5s, menolak tabel nonempty, drop fact sebelum document tanpa CASCADE, serta downgrade mengembalikan schema/index/constraint asli. Draft sengaja di luar rantai Alembic sampai persetujuan konkret sesuai AGENTS2.13/11. Active revision tetap037, jumlah tabel43. Tidak ada drop, penggabungan fisik atau kehilangan data.
+- Trailing BEI kini memakai history_query dari view bersama, pada connection transaksi posisi yang sudah memeriksa ownership dan mengunci akun. Source default BEI (source lama eksplisit tetap kompatibel). Tidak mengubah paper_position.stop_price atau risk_at_stop dan tidak membuat order. UI menghapus input sumber, memilih posisi aktif pertama, memakai label harga tertinggi sejak beli, mencegah double submit dan mengabaikan respons akun lama.
+- Memperbaiki fixture 11 kasus batas sinyal: candle memiliki close_price valid dan tanggal berurutan, sumber BEI pembanding dimock agar tidak mengakses DB. Ekspektasi sinyal/batas skor tidak dilonggarkan. Menambah5 test trailing (dua jenis akun, BEI/legacy, ownership-before-read, monotonic stop, default source),2 test frontend (submit tunggal/source dan stale account response),3 test draft migration (nonempty guard/order dan downgrade PostgreSQL DDL).
+- Validasi: 59 test frontend lulus;85 test backend terpilih lulus ditambah3 test draft migration lulus; build frontend1835module lulus; shared control browser45control per skenario lulus pada375/768/1366/1920px terang/gelap; git diff --check kedua repo lulus. Ada deprecation warning Starlette/anyio dan cookie test, bukan kegagalan. Read-only histori BBCA20bar menghasilkan ATR14=192.86 dari harga terakhir2026-11-27 tanpa menyimpan trailing pengguna.
+- Belum menjalankan transaksi/concurrency integration DB karena konfigurasi test DB dinonaktifkan sebelumnya; test backend menggunakan URL dummy port1 berakhiran_test dan mock, bukan DB aplikasi. Browser di atas memeriksa komponen global, belum seluruh alur login/transaksi/popup interaktif. Tidak mengaktifkan scheduler. Backtest BEI belum diaktifkan karena waktu publikasi sumber tidak tersedia dan waktu impor histori tidak boleh dimundurkan untuk melewati guard point-in-time; perubahan mode/kontrak memerlukan keputusan terpisah. Rencana/detail tersisa di docs/DB_SIMPLIFICATION_PLAN_2026-11-29.md.
+
+## 2026-11-29 - Pagination FDS, total hasil dan formula SQL tersimpan
+
+- Pengguna meminta nomor pagination tidak bertambah satu-satu dan menjadikan FDS acuan. Membaca D:/Office/FDS/fds-jateng/fds-fe-new/src/components/ui/BasePagination.vue. Komponen lokal kini menampilkan rentang/total, pilihan10/25/50/100, window5nomor sesuai algoritma FDS, tombol arah ikon pada mobile. Tetap BaseButton/BaseSelect/token aplikasi; tidak menyalin mekanisme auto-fit/dependency FDS. Mengubah page size mereset offset; tanpa total tidak menebak nomor halaman.
+- GET signals menambah opt-in include_total=true dengan meta.total sesudah filter/ranking sebelum pagination; caller lama tetap memiliki kontrak yang sama. Frontend Market Intelligence memakai total terfilter. Actual read-only945sinyal=>95halaman pada10baris; BUY158/HOLD562/SELL121/NO SIGNAL104. Offset940 menghasilkan5baris. Tidak menyimpan count atau menambah snapshot.
+- Pengguna kemudian meminta SQL disimpan di tabel agar dapat diubah/test langsung di DB, lalu menetapkan nama formula. Menambah dan menerapkan migration038_formula additive dari037: satu tabel formula, seed market.signals berisi SQL filter/ranking/order yang sebelumnya di Python. Tidak menghapus harga, sinyal, ledger atau tabel lama. Current revision038_formula; jumlah tabel44. Draft penghapusan XBRL yang belum disetujui dipindah nomor039(parent038), tetap di docs/migration-drafts dan di luar chain aktif.
+- app/db/formula.py mengeksekusi nama tetap dari backend dengan parameter bound; transaksi READ ONLY sebelum SELECT pertama, timeout8s, pagination terbatas, pemeriksaan parameter dan kolom respons tepat. Formula invalid/disabled/hilang/errorDB menjadi503 tanpa SQL/error sensitif. Tidak ada endpoint SQL/nama bebas dan tidak memindahkan query personal. List/count menggunakan satu definisi dariDB tanpa cachekode/fallbackSQLPython. Scope awal hanya sinyal Market Intelligence, query modul lainnya belum dipindahkan.
+- Formula memiliki version,updated_at,updated_by(session_user) dan historyJSONB versi konfigurasi. Trigger UPDATE menyimpan versi sebelumnya; nama/scope immutable dan DELETEditolak. Downgrade menolak konfigurasi yang telah berubah/bertambah hingga diekspor dan direview. Audit actor adalah akunDB, belum aktor aplikasi individual karena belum ada editor UI/API.
+- Menambah docs/FORMULA.md, probeSQL docs/sql/test_market_signals_formula.sql (BEGIN/SET READ ONLY,timeout,NOTICE total,ROLLBACK), dan CLI scripts.database.test_formula yang hanya membaca formula tersimpan. Probe aktual read-only menghasilkanNOTICE945; CLI filterBUY total158/returned10. Tidak menguji perubahan SQL/trigger/DML dengan mutasi padaDBaplikasi.
+- Validasi frontend60testlulus, build1835modulelulus, browser45kontrol+skenario paginationFDS lulus375/768/1366/1920 terang/gelap tanpa overflowpagination. Backend44testterpilih lulus mencakup formula guards/read-only ordering/binds/count/shareddefinition/errorredaction/scope/resultcontract, APIkompatibilitas/total/filter, sinyal dan draftcleanup; masih ada deprecationwarning anyio. Konfigurasi DBtestterisolasi tetapdinonaktifkan, maka testmutasi/concurrency/audittriggerintegrasi belum dijalankan. Pemeriksaan actualDB terbatas migrasi additiveyangdiminta dan read-only probes. README dan dokumentasi architecture/API/DBplan diperbarui.
+
+
+## 2026-11-29 - Kelanjutan dokumentasi formula bersama039
+
+- Membaca aturan, README, log, arsitektur, executor, kontrak, migration039 dan consumer. PROJECT_CONTEXT.md tidak ditemukan pada lokasi acuan. Perubahan yang sudah ada dipertahankan.
+- Menemukan implementasi039 dan artefak FORMULA_GLOBAL_VALIDATION_2026-11-29.json sudah tersedia, sementara panduan masih menyatakan hanya satu formula. Menyelaraskan FORMULA.md, README dan FRONTEND_ARCHITECTURE dengan sepuluh kontrak runtime, batas hasil, cutoff histori, pemisahan query personal dan langkah penambahan formula.
+- Artefak validasi sebelumnya mencatat revision039, 209184 harga dan945 current signal; angka ini tidak diverifikasi ulang pada sesi ini. Tidak menjalankan migration, publikasi, mutasi database, test, build atau lint. Test ditunda karena belum ada persetujuan eksplisit pada percakapan ini. Pemeriksaan diff dokumentasi dilakukan terpisah.
+- Tersisa: pengujian integrasi audit trigger/DML/concurrency pada database test terisolasi setelah persetujuan. Draft040 penghapusan XBRL tetap di luar chain aktif dan tidak diterapkan.
+
+
+## 2026-11-29 - Rapikan tabel BEI dan cleanup database040
+
+- Pengguna mengizinkan penyederhanaan struktur DB dan penghapusan yang diperlukan. Audit ulang read-only pada039:44 tabel, xbrl_fact/document kosong dan tidak dipakai runtime; FK hanya fact ke document. Tidak menggabungkan histori/ledger/identitas atau menghapus tabel kosong yang masih dirujuk layanan.
+- Backup baru data/backups/unused_xbrl_before_cleanup_20261129T033942Z.dump (8972byte), pg_restore --list berhasil membaca kedua tabel. Memindahkan draft040 ke migrations/versions, menyesuaikan lokasi fixture test, lalu menerapkan Alembic040. Guard lock5s/empty-check/drop tanpaCASCADE tetap tersedia; downgrade mengembalikan schema.
+- Verifikasi read-only pascamigrasi: revision040_remove_unused_xbrl,42 tabel, kedua tabel hilang dan jumlah baris semua tabel lain sama. Bukti docs/DB_CLEANUP_2026-11-29.json; DB_SIMPLIFICATION_PLAN diperbarui. Tidak mengubah ledger atau mempublikasikan sinyal.
+- BeiEodSummary.vue memakai market-table-wrap dan baseline Data Saham di style.css; menghapus override ukuran/padding lokal, mempertahankan angka rata kanan/tabular. Menambah scope header, aria-busy, region scroll fokus keyboard dan loading awal agar tidak menampilkan empty saat request berlangsung.
+- Test otomatis, browser responsive/tema dan downgrade aktual tidak dijalankan karena belum ada persetujuan pengujian. Build serta pemeriksaan diff dicatat setelah selesai. Tidak menambah dependency atau mengubah kontrak API.
+- Hasil validasi akhir: npm.cmd run build berhasil (1835 modul); git diff --check frontend untuk file terkait dan backend berhasil, hanya peringatan konversi LF/CRLF. Test suite dan pemeriksaan browser tidak dijalankan.
+
+
+## 2026-11-29 - Jarak pagination Data Saham
+
+- Menemukan table-pagination (justify-content:space-between untuk wrapper info/nav) dipasang langsung pada nav tombol Data Saham, sehingga tombol tersebar selebar panel. Mengganti kelas menjadi pagination-navigation yang juga mengelompokkan tombol Market Intelligence dengan gap4px. Tidak mengubah chunk/cache, nomor halaman atau request API.
+- Test tidak dijalankan karena belum ada persetujuan eksplisit; perubahan satu kelas layout. Build dan diff diperiksa setelah perubahan. Pemeriksaan visual browser belum dijalankan.
+
+
+## 2026-11-29 - Pagination global rata kanan
+
+- Sesuai instruksi pengguna, navigation pagination global memakai margin-left:auto dan justify-content:flex-end, termasuk breakpoint mobile. Menyamakan nav standalone Data Saham/favorit/portofolio dan kelompok tombol Berita. Informasi jumlah data tetap terpisah; tidak mengubah pagination API atau state.
+- Test dan browser tidak dijalankan karena belum ada persetujuan pengujian. Validasi build dan diff dicatat setelah selesai.
+
+
+## 2026-11-29 - Standar lima nomor dan struktur pagination FDS
+
+- Membaca ulang BasePagination FDS. Menyamakan struktur info kiri, nav kanan, tombol arah dan kelompok maksimal5nomor dengan window bergeser mengikuti halaman aktif. Jumlah baris per halaman tetap10; angka5 adalah jumlah nomor navigasi.
+- Data Saham kini memakai BasePagination bersama Market Intelligence; availablePages menyediakan nomor yang sudah diketahui dari chunk, tanpa mengarang total. Klik nomor chunk tetap melalui loadEodPage/cache yang ada, next tetap mengikuti hasMore. BasePagination mempertahankan include_total caller Market Intelligence dan pilihan page size.
+- Test/browser ditunda karena belum ada persetujuan eksplisit. Build dan diff diperiksa setelah perubahan.
+- Validasi akhir: npm.cmd run build berhasil (1835 modul), git diff --check file frontend terkait berhasil. Test otomatis dan browser tidak dijalankan.
+
+
+## 2026-11-29 - Konsolidasi penyimpanan sinyal dan kerapian formula041
+
+- Pengguna mengizinkan penggabungan data ke tabel yang ada untuk menyederhanakan struktur. Memilih satu domain sinyal yang kolomnya identik dan tidak memiliki incoming FK. Rencana041 ditulis sebelum penerapan; table personal/ledger/RBAC tidak digabung karena semantik dan ownership berbeda.
+- Backup seluruh DB format custom dibuat di data/backups/before_signal_merge_20261129T034813Z.dump (6135963byte), katalog pg_restore --list terbaca. Menambah ignore khusus data/backups agar backup privat tidak ikut commit.
+- Migration041 menambah is_current pada market_signal, memindahkan945current tanpa menghapus1890arsip, membuat unique index parsial per jenis, memeriksa count/content, memperbarui dua formula via trigger audit lalu drop market_signal_current tanpaCASCADE. Guard advisory publication/lock5s dan penolakan SQL custom tersedia. Downgrade memisahkan schema/current kembali dan mengembalikan formula; belum dijalankan.
+- Publisher memilih conflict index sesuai current/arsip pada satu tabel; status dan guard harian membaca is_current. Kontrak respons API/permission/cutoff/once-daily tetap. Tidak menjalankan publikasi atau provider.
+- Verifikasi operasi read-only setelah penerapan: revision041_unified_market_signal,41tabel,2835sinyal (1890arsip/945current). Fingerprint SHA256 seluruh kolom bisnis+is_current sama sebelum/sesudah; semua count tabel lain tetap. Dua formula terkait versi2, delapan lainnya tetapversi1. Bukti docs/DB_SIGNAL_MERGE_2026-11-29.json.
+- Merapikan README, FORMULA, DB_SIMPLIFICATION_PLAN dan menambah DATABASE_STRUCTURE sebagai acuan schema terkini. Menambah regression tests formula contracts/guards/audited updates tetapi TIDAK menjalankannya karena belum ada izin pengujian. Syntax AST dan diff diperiksa; tidak menjalankan test/build/lint/browser atau downgrade aktual. Pengujian write/upsert/concurrency/downgrade terisolasi masih tersisa.
+
+
+## 2026-11-29 - Pengujian konsolidasi041 disetujui
+
+- Pengguna memberi izin eksplisit pengujian. Test unit backend dijalankan dengan APP_ENV=test dan URL dummy port1 berakhiran_test agar koneksi tak disengaja tidak mencapai DB aplikasi:50lulus (unified/formula/publication/source/analysis-date/BEI-query/cleanup040). Satu warning deprecation anyio/Starlette.
+- Menambah tests/test_signal_merge_integration.py dan runner scripts/database/run_signal_merge_tests.py. Runner membuat database acak codex_signal_*_test, restore schema-only dari backup pra041, seed10formula serta3sinyal sintetis tanpa data pengguna, dan selalu drop database buatan sendiri di finally. Tidak mengubah .env atau DB aplikasi.
+- Integrasi PostgreSQL final:1test lulus mencakup upgrade041, pemisahan downgrade040 dan upgrade ulang dengan isi sama, formula current/arsip/count/coverage, audit version/history, dua upsert paralel tanpa duplikasi/current growth, archive conflict update, penolakan DML readonly, lock publikasi menolak migrasi, serta downgrade menolak SQL custom tanpa merusak schema/data. Runner final exit0 dan database test terhapus. Downgrade hanya dijalankan pada DB sementara, bukan DB aplikasi.
+- Frontend node --test tests/*.test.js:60lulus. README/prosedur pengujian dan laporan041 diperbarui. Diff check dijalankan. Tidak ada pengujian browser baru, provider fetch atau publikasi sinyal aplikasi.
+
+
+## 2026-11-29 - Aktivasi RSS Berita CNBC/CNN
+
+- Membaca implementasi/runtime/doc berita. RSS CNBC/CNN dan ANTARA tersedia; ketentuan CNBC/CNN403, ANTARA membatasi pribadi/nonkomersial. Pengguna kemudian menyatakan sudah memiliki izin dan menginstruksikan pengambilan CNBC/CNN; konfirmasi dicatat di config/news_sources.json/katalog. ANTARA tidak diaktifkan. GDELT terms terbuka dengan atribusi, namun percobaan live gagal dan pemeriksaan berikutnyaHTTP429; tidak melakukan retry agresif/bypass.
+- Sinkronisasi backend yang sudah ada menyimpan100CNBC+100CNN, headline/link/provenance/timestamp saja. Ulang melalui worker --once --skip-gdelt:0baru/200valid. Repository list_articles(20,0) menghasilkan20baris; tidak ada timestamp null. Tidak menambah tabel/migration/dependency atau menyentuh sinyal/ledger.
+- Worker membaca daftar feed konfigurasi, RSS didahulukan dan gagal provider tidak menghentikan sumber lain; menambah --once/--skip-gdelt. HTTP429 GDELT punya pesan khusus. UI menyatakan sumber utama/pelengkap, atribusi GDELT serta ringkasan status lintas provider dan last-success terbaru; gagal GDELT tidak menutupi RSS sukses.
+-11test backend unit berita/worker lulus;1test integrasi permission database lama sengaja deselected agar tidak menyentuh DB aplikasi.62test frontend lulus. Build/diff diperiksa setelah implementasi. Belum verifikasi browser login; tidak mendaftarkan scheduler atau menyalakan worker background. Bukti docs/NEWS_INGESTION_2026-11-29.json.
+- Validasi akhir build frontend berhasil (1836 modul); diff check file terkait berhasil.62test frontend dan11unit backend lulus sebagaimana hasil proses aktual.
+
+
+## 2026-11-29 - Tombol ambil berita dan penyederhanaan header
+
+- Pengguna meminta pengambilan berita saat klik. Menambah POST /api/v1/news/sync: Origin/news.view/role.manage di backend; sumber tetap dari config, bukan URL request. Claim atomik news.manual pada provider_sync membatasi5menit global tanpa tabel/migration baru. Sukses parsial tetap menyimpan data, semua gagal503, cooldown429; error provider sensitif tidak dibocorkan. Actor ID dicatat logger tanpa token.
+- Memindahkan implementasi RSS dan pembacaan sumber ke app/modules/news/rss.py/sources.py agar API tidak bergantung CLI. scripts/news/sync_rss.py menjadi wrapper kompatibel dan worker memakai modul runtime bersama.
+- Frontend services/news.js menyediakan POST eksplisit; tombol pengelola mencegah submit ganda, menampilkan busy/error/summary, reset filter dan reload offset0 setelah sukses. GET memakai apiCache:false untuk membaca hasil baru. Perbarui tetap hanya reload cache backend, tanpa provider.
+- Atas koreksi pengguna, menghapus hanya paragraf sumber dan badge status mentah; kartu jumlah artikel/publisher/bahasa/status ringkasan dikembalikan. Atribusi GDELT di footer hanya bila halaman memuat data GDELT.
+- Backend unit berita/worker/ingestion16lulus,1test DB lama deselected untuk menghindari DB aplikasi.65test frontend lulus sebelum koreksi kartu, lalu5test news terkait diulang dan lulus setelah koreksi. Build/diff akhir diperiksa. Belum menjalankan klik browser login atau test request provider melalui endpoint baru; pengambilan RSS nyata sudah diperiksa melalui CLI pada tahap sebelumnya. Tidak menyalakan scheduler/background worker.
+
+
+## 2026-11-29 - Filter relevansi berita pasar042
+
+- Pengguna menemukan promo TV/kulkas Transmart di menu Berita. Menambah policy judul versi1 di config/news_relevance.json, helper relevance.py untuk allowlist pasar/keuangan/makro dan veto kombinasi promo+retail. Batas token; nama retailer saja tidak diblokir. Filter heuristik, bukan ML/confidence atau pembaca isi artikel.
+- RSS.store dan repository.store_articles GDELT memfilter sebelum INSERT. list_articles dan load_market_news_contexts kini memakai named formula news.articles/news.market-context dariDB; filter diSQL sebelumLIMIT/OFFSET, kontrak kolom tetap dan cutoff konteks dipertahankan. Migration042 additive diterapkan;41tabel tetap, formula10menjadi12. Tidak menghapus berita lama atau mengubah sinyal/ledger.
+- Verifikasi read-only200judul tersimpan:66relevan/134ditolak, semua7promo Transmart ditolak; hasilPython danPostgreSQL identik. list_articles(20,0) menghasilkan20judul relevan. Bukti docs/NEWS_RELEVANCE_2026-11-29.json. Perubahan kebijakan juga berlaku pada arsip melalui query saat dibaca.
+-55test backend unit terkait lulus (relevance/promo false positives, RSS/GDELT storage, cutoff, formula contract, ingestion/source isolation);1test permissionDB lama deselected, tidak menjalankan testmutasi padaDBaplikasi. Satu warning deprecation anyio/Starlette. Diff diperiksa. Frontend/build/browser tidak diulang karena tidak ada perubahanfrontend/dependency. Judul ambigu tanpa keyword dapat terlewat; policy dapat disesuaikan beserta regressiontest.
+
+
+## 2026-11-29 - Nama emiten berita dan lebar Publisher
+
+- Atas contoh Bank Mandiri dari pengguna, tag_issuers mengenali nama master tanpa awalanPT/akhiranPersero/Tbk. Bank Mandiri(Persero)Tbk. menjadi Bank Mandiri ->BMRI; tidak menebak Mandiri/BRI/BCA sebagai alias. Pencocokan berbasis batas token dan master aktif; payload tag tetap sama, tagging_method diperbarui issuer_master_legal_name_v2. Berlaku pada pembacaan berita lama tanpa menulis ulang artikel. Filter relevansi pasar sebelumnya tetap berlaku.
+-36test backend news/relevance lulus,1test DB lama deselected; mencakup nama pendek/legal/case/multi-emiten dan contoh ambigu MandiriUtamaFinance/BankSyariahMandiri/substrings. Tidak melakukan mapping berdasarkan nama bebas atau memanggil provider.
+- Pengguna meminta Publisher diperlebar. Mengganti grid desktop7kolom sempit menjadi4kolom dengan Publisher minimum240px; breakpoint3/2/1kolom tetap. Menghapus deklarasi grid lama yang redundan. Style memakai stylesheet bersama dan kontrol/token global; tidak membuat komponen baru. Build/diff diperiksa setelah perubahan; browser belum diverifikasi.
+
+
+## 2026-11-29 - Koreksi lebar dropdown Publisher
+
+- Sesuai koreksi pengguna, mengembalikan grid filter Berita sebelumnya. Hanya popup Publisher diberi minimum260px lewat prop opsional menuMinWidth pada BaseSelect. Trigger/form tidak diperlebar; popup tetap diclamp ke visual viewport dengan margin8px. Select lain memakai default0 sehingga lebar lama tetap. Build/diff diperiksa; browser belum diverifikasi.
+
+
+## 2026-11-29 - Lebar popup select mengikuti teks secara global
+
+- Atas instruksi pengguna, BaseSelect mengukur lebar intrinsik menu max-content setelah dirender, termasuk font aktual/padding/checkmark. Popup minimal selebar trigger dan maksimal visual viewport dengan margin8px; long label wrap setelah mencapai batas layar. Posisi dan tinggi flip dihitung ulang setelah lebar akhir agar tetap terlihat. Berlaku juga saat opsi/search berubah.
+- Menghapus menuMinWidth dan override260px Publisher karena sudah digantikan perilaku global. Ukuran trigger/grid form tetap. Build/test frontend dan diff diperiksa setelah perubahan; pemeriksaan browser khusus sizing belum dilakukan.
+
+
+## 2026-11-29 - Hindari kata Naik menjadi ticker NAIK
+
+- Laporan pengguna: judul asli artikel61 HargaMinyakNaikLagi mendapat tagNAIK. Penyebab ticker dibandingkan ke token casefold. Mempertahankan case ticker dan batas token; nama emiten tetap dinormalisasi tanpa suffix hukum.
+- Ticker ambigu (kata sentimen dan kata umum sepertiNAIK/AMAN/SINI/CASH/DATA/BANK) memerlukan penanda eksplisit (NAIK), IDX:NAIK, $NAIK atau saham/emiten NAIK. Judul seluruhnya kapital hanya memakai marker terstruktur/nama emiten, bukan kata uppercase biasa. method issuer_master_explicit_ticker_v3. Tidak mengubah sentiment lexicon atau membuat hubungan harga minyak->sahamNAIK.
+-50test unit news/relevance lulus,1testDB permission deselected.14kasus baru meliputi judul asli, variasi kapital, penanda ticker, nama perusahaan, kata umum dan tickernormal. Verifikasi read-only artikel61 terhadap semua master emiten aktif:issuer_tags kosong. Tidak mengubah/menghapus artikel; tagging ulang saat dibaca. Diff diperiksa; frontend/build/browser tidak diulang karena backend saja.
+
+
+## 2026-11-29 - Hasil ambil berita memakai notifikasi global
+
+- Sesuai permintaan pengguna, menghapus paragraf busy/sukses/error sinkronisasi di bawah header yang menambah jarak vertikal. Busy tetap pada tombol; hasil memakai notify global:success hijau (termasuk0berita baru),warning untuk sukses parsial/cooldown409/429,error untuk kegagalan lain. Tidak menambah komponen/warna lokal atau mengubah API. POST sudah menonaktifkan notifikasi otomatis sehingga tidak ada toastganda.
+- Menyesuaikan regressiontest notifikasi sukses0insert/parsial/cooldown/gagal dan submitganda/reload. Test frontend, build dan diff diperiksa setelah perubahan. Browser belum diverifikasi.
+
+
+## 2026-11-29 - Hapus keterangan sumber di Market Intelligence
+
+- Sesuai instruksi pengguna, menghapus paragraf sumber BEI/perbedaan tanggal/perilaku Perbarui di bawah header. Tidak mengubah tanggal, sumber data, API atau kalkulasi. Diff diperiksa; test/build tidak diulang untuk penghapusan satu paragraf statis.
+
+
+## 2026-11-29 - Banner hasil proses di bawah judul dan jarak tab
+
+- Pengguna meminta banner panjang setelah eyebrow/h1/deskripsi pada setiap menu. GlobalNotification kini normal-flow/full-width, bukan toastabsolute320px. Komponen yang sama ditempatkan setelah header18halaman dan dihapus dariAppLayout agar tidak ganda. Pesan panjang wrap tanpa line-clamp; ikon/tombol tutup, tone sukses/error/warning/info berbasis token, aria role, timer serta pause hover/focus tetap. Saat kosong tidak ada slot yang memakan ruang.
+- DataSaham: kedua tab memakai grid2kolom sama lebar. Sesuai koreksi terakhir pengguna, padding dan ukuranstandar tombol dipertahankan; yang dirapatkan jarak eksternal layout (gap14menjadi8px), bukan padding tab. Tidak mengubah tab/state/cache atau alur API.
+-68testfrontend lulus setelah penempatanbanner. Buildakhir1836modul dan diffcheck lulus. BrowserEdge memakai komponenSSR asli/CSSbuild:45kontrol, pagination,4banner(sukses/error/warning/info) dan2tab sama ukuran/paddingsemula lulus pada375/768/1366/1920px light/dark. Pemeriksaan banner mencakup fullwidth konten dengan memperhitungkan gutter scrollbar, urutan setelahheader/sebelumkonten, role, normalflow dan tanpa overflow. Ini fixturekomponen, bukan alur halaman/login/API end-to-end.
+
+
+## 2026-11-29 - Samakan jarak tab ke panel dan label Riwayat harga
+
+- Pengguna mengklarifikasi jarak tab ke panel, bukan jarak baris tabel. Browser fixture menemukan EOD28px vs Riwayat14px: margin14px .stocks-page .panel menambah gap global14px padaEOD, sedangkan panelRiwayat margin0. Menambahkan margin0 khusus stocks-table-panel di dalam stocks-tab-content dan membuang utility margin20px lama yang redundan. Paddingtab/panel/baris tabel tidak diubah.
+- Jarak akhir14px sama untuk kedua tab. Catatan gap8px tugas sebelumnya bukan ukuran efektif karena aturan .app-content .market-data-page menetapkan gap14px; koreksi ini mengikuti ukuran Riwayat aktual.
+- Atas permintaan berikutnya, menambah eyebrow DATA HISTORIS di atas Riwayat harga, memakai class/token hijau(teal) yang sama dengan headingBEIEOD. Tidak mengubah query/state/API.
+- BrowserEdge fixture CSSbuild lulus8kombinasi375/768/1366/1920px light/dark untuk jarak kedua tab14px, selain kontrol/banner/pagination sebelumnya. Build dan diff diperiksa. Penambahan label statis tidak memerlukan testlogika baru; belum memeriksa alur halaman dengan login/data nyata.
+
+
+## 2026-11-29 - Konsistensi padding dan jarak heading Data Saham
+
+- Pengguna melihat perbedaan padding/jarak judul antartab. PanelEOD sebelumnya efektif16px, Riwayat14px; class p22/p14 dan radius14/radius8 bertumpuk. Menyamakan panel dalam stocks-tab-content ke margin0/padding14px/radius8px dan membersihkan utility panelEOD/formRiwayat yang bertentangan.
+- Heading memakai jarak4px antara eyebrow/judul/deskripsi dan margin12px ke form. Menghapus margin18/mb0important yang berbeda; aturan h2/p lebih spesifik agar margin lama tidak menimpa. Struktur aksi/tanggal dan isi tetap, paddingtab/baristabel tidak berubah.
+- Build1836modul/diff lulus. BrowserEdge8kombinasi375/768/1366/1920px light/dark lulus: padding kedua panel14px, gapeyebrow->judul4px, heading->form12px dan tab->panel14px sama, selain fixturekontrol/banner/pagination sebelumnya. Fixturekomponen/CSSbuild, bukan akun/halamanE2E.
+
+
+## 2026-11-29 - Tanggal Kalender Ekonomi memakai komponen global
+
+- Mengganti dua BaseInput type=date (Dari/Sampai) di Calendar.vue dengan MarketDatePicker yang sudah dipakai menu lain. Label aksesibel dan disabled saatloading eksplisit; tidak membatasi ke tanggalimpor BEI karena kalender ekonomi memiliki jadwal tersendiri. v-modelYYYY-MM-DD, konversiWIB dan inclusive-end di services/calendar.js tetap. Tidak membuat datepicker/style/dependency baru. Build/diff diperiksa; alur browser Kalender khusus belum diverifikasi.
+
+
+## 2026-11-29 - Rencana kalender resmi otomatis043
+
+- Pengguna meminta pengambilan jadwal tanpa CSVmanual. Memeriksa kalenderpublikBI/BPS dan robots. BI page/resmi200 dan robotsAllow/ (path/Lists dan_layouts dilarang, tidak diakses); parser memakai tabelpublik RDG No/Bulan/Waktu,24hari dari12rentang bulan2026. BPS page200 client-rendered tanpa jadwal tabel diHTML; integrasiBPS tetapdisabled sampai kontrakstabil/akses diverifikasi, bukan menebak endpointinternal.
+- Rencana043: satu kolom scheduled_date opsional pada calendar_event yang sudahada, scheduled_at nullable dengan checkminimal salahsatu tersedia dan unique/indexparsial date-only. DataCSVlamaberjam tetapkompatibel dan importerlamatetapjalan. ResponsAPI menambah scheduled_date/time_precision/importance_basis; scheduled_at dapatnull untukperistiwabaru date-only, frontendditangani bersama. Jam tidakdiisi00:00palsu. Downgrade menolak saatdate-only masihada untukmencegahkehilangandata.
+- calendar.events disimpan pada tabel formula; parameterstart/end bound, date-only pakairentangtanggalWIB dan datetime tetappakairentangtimestamp. Formula/error/read-onlyexecutor tetap. Tidakmenambah tabel/dependency/providerberbayar.
+- AdapterBI dibatasitimeout/ukuran4MB, formatberubah/jadwaltidaklengkap ditolak sebelumwrite. Konfigurasienable/source/importance/cooldown; importancehigh adalahpolicyaplikasi, bukanlabeldariBI. POSTsync membutuhkanOrigin, market.view danrole.manage; claimglobalprovider_sync satupengambilan/jam. Upsertdate-only berdasarURL+judulbulanan/hari agarperubahantanggal tidakmembuatduplikat. Sumbergagal mempertahankanhasillama. Tidakmengaktifkanscheduler.
+- BackupDB dilakukansebelummigrasi/pengisian. Testunit28lulus sebelumimplementasidatabase; pengujianintegrasiterisolasi danverifikasihasil dicatatsetelahnya.
+
+- Penerapan043 selesai setelah backup penuh data/backups/before_calendar_auto_20261129T044823Z.dump(6148035byte), katalogbackupterbaca. Pengambilan nyataBI menyimpan24date-onlyRDG2026; querydefault90hari menghasilkan15/16Desember2026. Database tetap41tabel,formula13definisi. Bukti docs/CALENDAR_AUTOMATIC_2026-11-29.json; tidak memalsukanjam.
+-28testunitbackend lulus; integrasiPostgreSQLdisposable1test lulus untukmigrasi,upsert0duplikat,cooldown,revision/range/date-only+datetime,downgradeguard dan roundtrip. Runner schema-only diperluas dengan--suitecalendar; database temporerterhapus.71testfrontend lulus danbuild1836modul berhasil. Satu warningdeprecation anyio. Tidak menjalankan testmutasi/downgrade diDBaplikasi; pengisiannyata melalui serviceCLIoperator sesuai permintaanpengguna.
+- README/FORMULA/DATABASE_STRUCTURE dan panduan CALENDAR_AUTOMATIC diperbarui. Klikbrowserlogin belum diperiksa; BPSbelumterhubung dan schedulerbackground tidakdiaktifkan. Fileprobesementara dihapus; tidak menyimpan credential/HTMLsumber di repository.
+
+
+## 2026-11-29 - Kalender mengikuti tabel global
+
+- Sesuai arahan pengguna, Calendar.vue tetap memakai baseline market-table-wrap/tableglobal tanpa style baru. Merapikan template, scopeheader dan regionscroll yang fokuskeyboard. Nama sumber bi.calendar.rdg ditampilkan Bank Indonesia; separator jadwal tanpa jam diperbaiki dan nilai tanggal/kepentingan kosong punya fallback.
+- Mengganti tombolpagination lokal dengan BasePagination global,20baris/halaman dan hasMoreberdasar panjangresponse tanpa totalpalsu. Header/filter/API/pengambilan tetap. Testcalendarfrontend,build dan diff diperiksa setelahperubahan; pemeriksaanbrowser khusushalamanKalender belum dilakukan.
+
+
+## 2026-11-29 - Spacing, pagination dan perataan jadwal Kalender
+
+- Pengguna menilai filter terlalu dekat dan meminta standarDataSaham. Calendar memakai panel14px/radius8 serta pengelompokan headinggap4px. Marginform16pxatas/8pxbawah kini aturanbersama market-table-filters dan stocks-search; tabel tetapglobalpadding6px12px/font/lineheight yang sama. Tidak mengubah pad/barisDataSaham atau layouttab.
+- Memperbaiki paginationKalender agar punya totalterfilter: GETcalendar menambah include_total opt-in, meta.total dihitung dari formula calendar.events yang sama. Caller lama tanpaoptin tetap kompatibel. Frontend meminta total, mendukung10/20/25/50/100(default20), nomorhalamanmaks5mengikutiglobal, next/previous serta resetoffsetsaat sizechange. Perpindahanhalaman/size mempertahankan filteryang sudahditerapkan, bukan draftbelumdisubmit.
+- Pengguna meminta tanda pemisah JadwalWIB sejajar meski panjangbulanberbeda. Tanggalbulanpanjang, separator dan jam dipisah inline-grid; kolomtanggal18ch tetap, gap8px. Jam tidakdiada-adakan untukdate-only. scheduleParts dipakai render, helper schedule tetaptersedia untukkonsistensiformat/test.
+-6testfrontend Kalender lulus;30testbackend calendar/formula lulus denganURLtestdummy. Verifikasiread-only data2026: total24, halaman0=20 danoffset20=4, tanpaIDberirisan. Tidak melakukanmutasiDB/testAPIberakun.
+- Build1836modul/diff lulus. BrowserEdgefixture8kombinasi375/768/1366/1920 light/dark lulus: panel14px,margintanggal16/8,sel6/12,font/lineheight samaDataSaham serta posisi separatorJuni/Agustus sama. Fixtureawal diperbaiki agar hierarkiCalendar sesuaihalamanasli(tanpawrappertambahan); bukanalurakunend-to-end.
+
+
+## 2026-11-29 - Ringkas keterangan filter Kalender
+
+- Mengganti paragraf panjang tentang default/WIB/policykepentingan dengan keterangan ringkas default90hari dan arahan memilih rentangtanggal. Perubahan teks saja; tidak mengubah filter, sumber, tanggal atau query. Diff diperiksa; test/build tidak diulang.
+
+
+## 2026-11-29 - Default tabel Kalender10baris
+
+- Mengubah pageSizeawalCalendar dan defaultargservicescalendar menjadi10sesuai permintaanpengguna; pilihan20/25/50/100 tetap tersedia. Tidak mengubah defaultbackend untukcallerlama; frontend mengirimlimit10 eksplisit. Regressionpagination disesuaikan10->halamanberikutnya->ganti20/resetoffset. Testterkait/build/diff diperiksa.
+
+
+## 2026-11-29 - Animasi notifikasi dan modal SweetAlert2
+
+- Pengguna meminta animasimasuk/keluar notifikasi/modal, lalu mengarahkan agar dialogbrowser dihapus dan memakaiSweetAlert2. GlobalNotification memakai Transitionfade-slide(180msmasuk/140mskeluar) dengan appear/out-in; panelhasilimpor memakai transitionbersama. Banner tetapfullwidth di bawahheading, bukanfloatbaru.
+- Semua wrapperSweetAlertglobal memakai showClass/hideClass bersama untuk fade/translate/scale kecil serta backdropfade. Reducedmotion menonaktifkan transition/animation diCSS. Tidak menambah dependency/warna lokal atau mengubahtimer/pause/tutupnotifikasi.
+- StockEodDetail dipindahkan dariHTMLdialog/showModal keSweetAlert2 via helper showContentDialog/closeContentDialog. Data direnderVue melaluiTeleport keHTMLElement, bukan interpolasiHTMLmentah. Eventclose dikirim setelahdidDestroy sehingga isi tidak hilang sebelum animasikeluar selesai. Cleanupdeactivate/unmount hanya menutup dialog yang memuat kontenkomponen tersebut; tidak menutup popup lain. Labelaksesibel tetapmengacu juduldetail. Helper/nativeCSSsementara yang tidakdipakai dihapus; tidak adaHTMLdialog lagi disrc.
+-74testfrontend lulus; build1836modul dan diffcheck lulus. BrowserEdge dengan fixtureinteraktif komponenVue asli memverifikasi notifikasienter/leave serta modalSweetAlertdetail/konfirmasienter/leave pada light/dark, menahanpopup selamaexit dan melepassetelahnya,0dialognative. Reducedmotion diuji menutupmodal tanpa animasi. Fixture memakai datatest dan tanpa akun/backend/provider; bukan alurhalamanberakunend-to-end.

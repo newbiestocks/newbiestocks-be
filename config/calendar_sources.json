@@ -1,0 +1,9 @@
+{
+  "bi_rdg_enabled": true,
+  "bi_rdg_url": "https://www.bi.go.id/id/publikasi/kalender/default.aspx",
+  "importance": "high",
+  "importance_basis": "app_policy_rdg",
+  "cooldown_seconds": 3600,
+  "bps_enabled": false,
+  "bps_note": "Not connected: no verified stable calendar API contract yet."
+}

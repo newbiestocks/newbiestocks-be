@@ -1,9 +1,23 @@
 from datetime import date, datetime, timezone
 
 from fastapi.testclient import TestClient
+from fastapi import HTTPException
 
 from app.main import app
 from app.modules.market import bei_eod_route
+
+
+def test_bei_eod_dates_require_permission_and_return_dates(monkeypatch):
+    monkeypatch.setattr(bei_eod_route.service, "authorize", lambda token: 7)
+    monkeypatch.setattr(bei_eod_route, "list_dates", lambda limit, offset: [date(2026, 11, 26)])
+    response = TestClient(app).get("/api/v1/market/bei-eod/dates?limit=20&offset=0")
+    assert response.status_code == 200
+    assert response.json()["data"] == ["2026-11-26"]
+    assert TestClient(app).get("/api/v1/market/bei-eod/dates?limit=501").status_code == 422
+    def deny(token):
+        raise HTTPException(403, "Tidak memiliki izin")
+    monkeypatch.setattr(bei_eod_route.service, "authorize", deny)
+    assert TestClient(app).get("/api/v1/market/bei-eod/dates").status_code == 403
 
 
 def test_bei_eod_endpoint_returns_historical_summary(monkeypatch):
